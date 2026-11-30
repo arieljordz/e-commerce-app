@@ -48,3 +48,10 @@ Decision: npm workspaces (`client`, `server`) in one repository; ESLint 10 flat 
 Alternatives considered: react-router 8 and jsdom 30+ need Node 22.22+; pinned to react-router 7 and jsdom 29 to match the current development machine (Node 22.18). Upgrade both after moving to a newer Node LTS.
 Consequences: One lockfile; CI runs lint, format check, tests and build. Playwright for E2E is added in Phase 7.
 Date: 2026-12-01
+
+## ADR-011 — v1 business rules
+Context: Product discovery (prompt 01) needed decisions that shape schema, checkout and operations.
+Decision: Adopt the rules in `docs/BUSINESS_RULES.md`. Key points: flat nationwide shipping fee with optional free-shipping threshold; COD everywhere with a ₱5,000 default cap; stock decremented at order placement for all payment methods; unpaid online orders auto-cancel after 30 minutes; customer cancellation until `processing`; manual refunds via gateway dashboard; one non-stacking voucher per order on item subtotal; reviews only after delivery, admin-moderated.
+Alternatives: Area-based shipping table and admin-entered per-order fees (rejected for v1; admin-entered fees would block online prepayment); reservation-with-expiry stock model (decrement + auto-cancel is simpler with the same customer outcome).
+Consequences: `storeSettings` holds shippingFee, freeShippingThreshold, codMaxOrderTotal and onlinePaymentHoldMinutes. A scheduled job is needed in Phase 5 to cancel expired unpaid online orders. Area-based fees can be added later without changing order snapshots.
+Date: 2026-12-01

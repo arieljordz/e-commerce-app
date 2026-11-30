@@ -36,4 +36,4 @@
 - Shipping fee is calculated/entered by server/admin according to store policy.
 - Store `shippingFeeCentavos` and policy/method snapshot on order.
 - Admin updates fulfillment timeline and optional tracking reference manually.
-- Editing shipping fee after payment must be restricted, reasoned and audited; define whether customer consent/additional collection/refund is required.
+- Shipping fee is a flat store setting (BUSINESS_RULES.md). A per-order change is allowed only on an unpaid COD order that has not shipped, with a reason, and is audited. Fees on paid orders cannot be changed.

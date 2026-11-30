@@ -5,7 +5,7 @@ Build in vertical slices. Do not generate the whole app in one prompt.
 ## Phase 0 — Discovery and foundation
 Confirm guest checkout, shipping fee policy, gateway/provider, COD serviceability, cancellation/refund policy and admin bootstrap. Create repo, lint/format, environment validation, health endpoint, DB connection and CI baseline.
 
-Status (2026-12-01): foundation implemented. Decided: Atlas dev cluster (ADR-008), default vercel.app/onrender.com domains with same-origin rewrite (ADR-007), account required for checkout (ADR-009). Still open before Phase 3/4: shipping fee policy, COD areas/limits, unpaid online-order hold time, cancellation/refund policy, admin bootstrap; before Phase 5: gateway.
+Status (2026-12-01): foundation implemented. Decided: Atlas dev cluster (ADR-008), default vercel.app/onrender.com domains with same-origin rewrite (ADR-007), account required for checkout (ADR-009), v1 business rules (ADR-011, `docs/BUSINESS_RULES.md`). Still open: payment gateway (Phase 5), production email provider (Phase 7).
 
 ## Phase 1 — Authentication and layouts
 Customer registration/login/logout/reset, secure cookie strategy, admin seed/bootstrap procedure, authorization middleware, storefront/admin layouts and route guards.
