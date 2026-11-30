@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { requestPasswordReset } from '../../services/authApi.js';
+import { TextField } from '../../components/ui/TextField.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { toFormErrors } from '../../utils/formErrors.js';
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState('');
+  const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
+  const [submitting, setSubmitting] = useState(false);
+  const [sentMessage, setSentMessage] = useState(null);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setErrors({ fieldErrors: {}, formError: null });
+    try {
+      setSentMessage(await requestPasswordReset({ email }));
+    } catch (err) {
+      setErrors(toFormErrors(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Reset your password</h1>
+        <p className="text-sm text-slate-600">
+          Enter your email and we&apos;ll send you a link to choose a new password.
+        </p>
+      </div>
+
+      {sentMessage ? (
+        <div className="space-y-4">
+          <FormAlert tone="success">{sentMessage}</FormAlert>
+          <p className="text-sm text-slate-600">The link expires in 30 minutes.</p>
+          <Link to="/login" className="text-sm font-medium underline">
+            Back to sign in
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <FormAlert>{errors.formError}</FormAlert>
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={errors.fieldErrors.email}
+          />
+          <div className="flex items-center justify-between">
+            <Link to="/login" className="text-sm underline">
+              Back to sign in
+            </Link>
+            <Button type="submit" loading={submitting} loadingText="Sending…">
+              Send reset link
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

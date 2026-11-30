@@ -17,7 +17,7 @@ Hosting uses the default domains: `<project>.vercel.app` for the client and `<se
 - Build command: `npm ci --workspace server --include-workspace-root=false --omit=dev`
 - Start command: `npm start --workspace server`
 - Node version comes from `engines` (`>=22.13.0`); pin with `NODE_VERSION` if Render picks something else.
-- Environment: `NODE_ENV=production`, `CLIENT_ORIGIN=https://<project>.vercel.app`, `MONGODB_URI`, `TRUST_PROXY` and secrets. Render sets `PORT`.
+- Environment: `NODE_ENV=production`, `CLIENT_ORIGIN=https://<project>.vercel.app`, `MONGODB_URI`, `TRUST_PROXY`, `ACCESS_TOKEN_SECRET`, `IP_HASH_SECRET` (new random values, not the development ones). Render sets `PORT`.
 - `TRUST_PROXY`: requests pass through Vercel and then Render's proxy. Start with `1`; confirm the correct hop count in Phase 1 (rate limiting relies on the client IP) by logging `req.ip` on staging.
 - Health check path: `/api/v1/health` (always 200 while the process is serving; body reports `database` state).
 - CORS is restricted to `CLIENT_ORIGIN`. Vercel preview deployments have their own URLs; add them to `CLIENT_ORIGIN` only if previews must call the API.
@@ -28,7 +28,8 @@ Hosting uses the default domains: `<project>.vercel.app` for the client and `<se
 - Restrict network access. Render's outbound IPs are listed in the service settings; avoid `0.0.0.0/0` where possible.
 - Enable backups appropriate to business risk.
 - Transactions are supported on all Atlas cluster tiers (replica sets).
-- In production, Mongoose `autoIndex` is off. Create indexes through a controlled step (a `syncIndexes` script run deliberately during deploy) — added when the first models land in Phase 1.
+- In production, Mongoose `autoIndex` is off. Create indexes deliberately on each deploy that adds models or indexes: run `npm run db:sync-indexes -w server -- --dry-run` against production (from a machine with the production `MONGODB_URI`), review, then run it without `--dry-run`. It only creates indexes; `--drop-extra` is needed to drop undeclared ones.
+- First admin: run `npm run admin:create -w server -- --email … --name …` once against production.
 
 ## Launch checks
 - HTTPS everywhere.

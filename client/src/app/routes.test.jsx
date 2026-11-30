@@ -1,29 +1,72 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { RouterProvider, createMemoryRouter } from 'react-router';
-import { routes } from './routes.jsx';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { adminUser, customerUser, mockSession, renderApp } from '../test/renderApp.jsx';
 
-function renderAt(path) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-}
+afterEach(() => vi.unstubAllGlobals());
 
-describe('app routes', () => {
-  it.each([
-    ['/', 'Welcome', 'Main'],
-    ['/account', 'My account', 'Account'],
-    ['/admin', 'Dashboard', 'Admin'],
-  ])('renders %s inside its layout', (path, heading, navLabel) => {
-    renderAt(path);
+const heading = (name) => screen.findByRole('heading', { level: 1, name });
 
-    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: navLabel })).toBeInTheDocument();
+describe('routing and guards', () => {
+  it('shows the storefront to guests with sign-in links', async () => {
+    mockSession(null);
+    renderApp('/');
+
+    expect(await heading('Welcome')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toBeInTheDocument();
   });
 
-  it.each(['/nope', '/admin/nope'])('shows not found for %s', (path) => {
-    renderAt(path);
+  it.each(['/account', '/account/security', '/admin'])(
+    'sends guests from %s to sign in, remembering where they were going',
+    async (path) => {
+      mockSession(null);
+      const router = renderApp(path);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+      expect(await heading('Sign in')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/login');
+      expect(router.state.location.search).toBe(`?redirect=${encodeURIComponent(path)}`);
+    },
+  );
+
+  it('shows the account area to a signed-in customer', async () => {
+    mockSession(customerUser);
+    renderApp('/account');
+
+    expect(await heading('Profile')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('hides the admin area from customers', async () => {
+    mockSession(customerUser);
+    renderApp('/admin');
+
+    expect(await heading('Page not found')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('shows the admin dashboard to admins', async () => {
+    mockSession(adminUser);
+    renderApp('/admin');
+
+    expect(await heading('Dashboard')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Admin' })).toBeInTheDocument();
+    expect(screen.getByText(adminUser.email)).toBeInTheDocument();
+  });
+
+  it('sends signed-in users away from the sign-in page', async () => {
+    mockSession(customerUser);
+    const router = renderApp('/login');
+
+    expect(await heading('Profile')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/account');
+  });
+
+  it.each(['/nope', '/admin/nope'])('shows not found for %s', async (path) => {
+    mockSession(adminUser);
+    renderApp(path);
+
+    expect(await heading('Page not found')).toBeInTheDocument();
   });
 });

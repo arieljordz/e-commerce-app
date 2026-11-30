@@ -1,76 +1,349 @@
 # MongoDB database architecture
 
-All monetary fields are integer centavos (e.g. ₱125.50 = 12550) plus `currency: "PHP"`. Use UTC timestamps. Mongoose schemas should use strict validation and explicit writable fields.
+> **Status: Approved 2026-12-01 (prompt 02).** No collections exist yet; each is created in the phase that first needs it.
 
-## Collections
+## Conventions
+- Money: integer centavos in fields ending `Centavos` (₱125.50 = `12550`), with `currency: "PHP"` on documents that carry prices or amounts. Validated as non-negative safe integers.
+- Rates: basis points (`1000` = 10%).
+- Timestamps: UTC `Date`. Mongoose `timestamps: true` (`createdAt`, `updatedAt`) unless noted.
+- IDs: `ObjectId`; references are named `<thing>Id`.
+- Strings are trimmed; codes (SKU, voucher) are stored upper-case; emails lower-case.
+- Mongoose `strict: true`. Writable fields come only from zod request schemas.
+- Append-only collections (`inventoryMovements`, `auditLogs`, `paymentEvents`) have no update/delete code paths; their models reject `updateOne`/`deleteOne` via middleware.
+- Every index below lists the query it serves. No other indexes are added without a measured query.
+- Transactions require a replica set — all Atlas clusters qualify (ADR-008).
 
-### users
-`_id, name, email (normalized unique), passwordHash, role(customer|admin), phone, isActive, emailVerifiedAt, createdAt, updatedAt`
-Never return passwordHash. Add indexes on normalized unique email and role/status only if queried.
+## Changes from the starter-kit schema
+| Change | Reason |
+|---|---|
+| `productVariants.reservedStock` removed | Stock is decremented at placement (ADR-011); unpaid online orders hold stock by being `pending_payment` until they expire |
+| Payment states removed from order status | Order and payment status are separate fields (ARCHITECTURE §6) |
+| `orders.paymentChannel` added | Distinguish GCash from Maya |
+| `addresses` kept as a separate collection (not embedded) | Address book CRUD and default flag with a partial unique index |
+| `wishlists` stores product IDs | Product-level wishlist (BUSINESS_RULES) |
+| New: `sessions`, `passwordResetTokens`, `voucherUsages` | Refresh rotation, reset tokens, race-free per-user voucher limits |
+| `inventoryMovements.dedupeKey` added | Restock exactly once |
+| `orders.idempotencyKey` + request hash | Idempotent order creation |
 
-### addresses
-`_id, userId, recipientName, phone, line1, line2, barangay, city, province, region, postalCode, countryCode, isDefault, createdAt, updatedAt`
-Index `{ userId: 1, isDefault: -1 }`. Verify address belongs to customer at checkout. Alternatively embed a bounded address list in users; choose one pattern, do not duplicate both.
+---
 
-### categories
-`_id, name, slug, description, image, parentId, isActive, sortOrder`
-Unique slug; index active/sort order. Keep hierarchy shallow for v1.
+## Identity
 
-### products
-`_id, name, slug, description, categoryIds[], images[], brand?, tags[], status(draft|active|archived), hasVariants, priceMinCentavos, priceMaxCentavos, currency, seo?, createdAt, updatedAt`
-Unique slug; indexes for status/category and search strategy. Use Atlas Search for richer search if needed; otherwise implement bounded text search with documented limitations.
+### users (Phase 1)
+| Field | Type | Rules |
+|---|---|---|
+| `email` | String | required, lower-case, valid email, max 254 |
+| `name` | String | required, 1–100 |
+| `phone` | String | optional, PH mobile `^(09\|\+639)\d{9}$` |
+| `passwordHash` | String | required, `select: false`, never serialized |
+| `role` | String | `customer` \| `admin`, default `customer` |
+| `isActive` | Boolean | default `true` |
+| `privacyConsentAt` | Date | required for customers (set at registration) |
+| `passwordChangedAt`, `lastLoginAt` | Date | optional |
 
-### productVariants
-`_id, productId, sku (unique), optionValues[{name,value}], priceCentavos, compareAtPriceCentavos?, stockOnHand, reservedStock, isActive, weightGrams?, createdAt, updatedAt`
-Index `{ productId: 1, isActive: 1 }`; unique SKU. For products without variants, create one default variant/SKU to keep inventory logic consistent. Stock must not be stored only on the product parent.
+Indexes:
+- `{ email: 1 }` unique — login, registration uniqueness.
+- `{ role: 1, createdAt: -1 }` — admin customer list (newest first).
 
-### carts
-`_id, userId, items[{variantId, productId, quantity, addedAt}], updatedAt`
-Unique userId. Revalidate active product, variant, price and stock at checkout.
+### sessions (Phase 1)
+| Field | Type | Rules |
+|---|---|---|
+| `userId` | ObjectId → users | required |
+| `familyId` | String (UUID) | required; shared by all rotations of one login |
+| `tokenHash` | String | SHA-256 of the refresh token |
+| `expiresAt` | Date | login time + 30 days (absolute) |
+| `replacedAt`, `revokedAt`, `lastUsedAt` | Date | optional |
+| `userAgent` | String | truncated to 200 |
+| `ipHash` | String | HMAC of IP, never the raw IP |
 
-### wishlists
-`_id, userId, variantIds[] or productIds[], updatedAt`
-Unique userId. Choose product-level wishlist unless variant choice is meaningful.
+Indexes:
+- `{ tokenHash: 1 }` unique — refresh lookup.
+- `{ expiresAt: 1 }` TTL (`expireAfterSeconds: 0`) — automatic cleanup.
+- `{ userId: 1 }` — revoke all sessions (password reset, deactivation).
+- `{ familyId: 1 }` — revoke a family on token reuse.
 
-### orders
-`_id, orderNumber (unique), userId, items[{productId, variantId, productName, sku, selectedOptions[], unitPriceCentavos, quantity, lineTotalCentavos, imageSnapshot}], subtotalCentavos, discountCentavos, shippingFeeCentavos, totalCentavos, currency, shippingAddressSnapshot, paymentMethod(cod|online), paymentStatus, orderStatus, voucherSnapshot?, customerNote?, adminNote?, fulfillment[{status,note,actorId,at}], trackingReference?, placedAt, createdAt, updatedAt`
-Indexes: unique orderNumber; `{ userId: 1, createdAt: -1 }`; `{ orderStatus: 1, createdAt: -1 }`. Never rebuild historical line items from current product data.
+### passwordResetTokens (Phase 1)
+`userId`, `tokenHash`, `expiresAt` (+30 min), `usedAt`.
+Indexes: `{ tokenHash: 1 }` unique; `{ expiresAt: 1 }` TTL; `{ userId: 1 }` (invalidate older tokens when a new one is issued).
 
-### payments
-`_id, orderId, provider, providerPaymentId, providerReference, amountCentavos, currency, status, checkoutUrl?, paidAt?, rawStatusCode?, createdAt, updatedAt`
-Unique provider payment ID/reference as appropriate. Store only non-sensitive provider metadata. Never store card numbers, CVV or wallet credentials.
+### addresses (Phase 4)
+| Field | Type | Rules |
+|---|---|---|
+| `userId` | ObjectId | required |
+| `label` | String | optional ("Home"), max 30 |
+| `recipientName` | String | required, max 100 |
+| `phone` | String | required, PH mobile |
+| `line1` | String | required, max 150 (house no., street) |
+| `line2` | String | optional, max 150 |
+| `barangay`, `city`, `province`, `region` | String | required, max 100 |
+| `postalCode` | String | `^\d{4}$` |
+| `countryCode` | String | fixed `PH` |
+| `isDefault` | Boolean | default `false` |
 
-### paymentEvents
-`_id, provider, eventId, eventType, receivedAt, processedAt?, processingStatus, payloadDigest, relatedPaymentId?, failureReason?`
-Unique `{ provider: 1, eventId: 1 }` to deduplicate webhook deliveries. Avoid storing unnecessary raw PII payloads.
+Max 10 per user (checked in the service).
+Indexes:
+- `{ userId: 1, isDefault: -1, createdAt: -1 }` — list a user's addresses, default first.
+- `{ userId: 1 }` unique, **partial** on `{ isDefault: true }` — at most one default per user.
 
-### inventoryMovements
-`_id, variantId, productId, type(purchase|restock|adjustment|return|reservation|release), quantityDelta, referenceType, referenceId, reason, actorId, createdAt`
-Append-only audit history. Index `{ variantId: 1, createdAt: -1 }` and reference lookup as needed.
+Free-text address fields for v1; a PSGC-based region/province/city picker can be added later without changing order snapshots.
 
-### vouchers
-`_id, code (normalized unique), type(fixed|percentage), value, minimumSubtotalCentavos?, maxDiscountCentavos?, startsAt, expiresAt, usageLimit?, perUserLimit?, usageCount, isActive`
-Validate all limits on server and enforce redemption concurrency safely.
+---
 
-### reviews
-`_id, productId, userId, orderId?, rating, title?, body?, status(pending|published|rejected), createdAt, updatedAt`
-Unique rule should prevent duplicate review per eligible order item/user as appropriate.
+## Catalogue
 
-### notifications
-`_id, userId, type, title, body, readAt?, relatedEntityType?, relatedEntityId, createdAt`
-Index `{ userId: 1, createdAt: -1 }`.
+### categories (Phase 2)
+`name` (1–60), `slug` (unique, `^[a-z0-9-]+$`), `description` (≤500), `image` `{ publicId, url }`, `parentId` (null or a top-level category — max depth 2), `isActive`, `sortOrder` (int).
+Index: `{ slug: 1 }` unique. The collection is small; the full active tree is loaded and cached in memory for 60 s.
 
-### auditLogs
-`_id, actorId, action, entityType, entityId, safeMetadata, ipHash?, createdAt`
-Append-only; never include secrets or full payment/customer sensitive payloads.
+### products (Phase 2)
+| Field | Type | Rules |
+|---|---|---|
+| `name` | String | required, 1–150 |
+| `slug` | String | unique, generated from name, editable while `draft` |
+| `description` | String | ≤ 5000, plain text (rendered with line breaks; no HTML) |
+| `categoryIds` | [ObjectId] | 1–5 |
+| `brand` | String | optional, ≤ 60 |
+| `tags` | [String] | ≤ 20, each ≤ 30, lower-case |
+| `images` | [{ publicId, url, alt, sortOrder }] | ≤ 10 |
+| `status` | String | `draft` \| `active` \| `archived` |
+| `options` | [{ name, values: [String] }] | 0–3 options, each 1–20 values; empty = simple product |
+| `priceMinCentavos`, `priceMaxCentavos` | Number | denormalized from active variants; maintained by the variant service |
+| `currency` | String | `PHP` |
+| `ratingAverage` (0–5, 1 decimal), `ratingCount` | Number | denormalized from published reviews |
+| `publishedAt` | Date | set on first activation |
 
-### storeSettings
-One singleton document: `storeName, logo, contact, currency, timezone, shippingPolicy, supportDetails, updatedBy, updatedAt`. Protect writes to admins. Keep gateway secrets in environment/provider secret manager, not here.
+Indexes:
+- `{ slug: 1 }` unique — product detail.
+- `{ status: 1, categoryIds: 1, publishedAt: -1 }` — category listing, newest.
+- `{ status: 1, priceMinCentavos: 1 }` — listing sorted by price (also used descending).
+- Text index `{ name: 'text', brand: 'text', tags: 'text' }`, weights 10/5/3 — search.
 
-## Important constraints
-- Use transactions for order creation + inventory changes + movement records when supported by Atlas deployment.
-- Conditional stock decrement must match `stockOnHand >= requestedQuantity`.
-- Add idempotency keys for checkout/order creation and webhook processing.
-- Use snapshots for product and address data on orders.
-- Use soft archive for products referenced by historical orders.
-- Add indexes based on observed queries and inspect query plans before adding many indexes.
+Products referenced by any order are never deleted, only `archived`.
+
+### productVariants (Phase 2)
+| Field | Type | Rules |
+|---|---|---|
+| `productId` | ObjectId | required |
+| `sku` | String | required, upper-case `^[A-Z0-9-]{3,40}$`, **immutable once `hasBeenOrdered`** |
+| `optionValues` | [{ name, value }] | must match the product's `options` exactly (one value per option) |
+| `optionKey` | String | normalized, e.g. `color=red\|size=m`; `default` for simple products |
+| `priceCentavos` | Number | required, > 0 |
+| `compareAtPriceCentavos` | Number | optional, must be > `priceCentavos` |
+| `currency` | String | `PHP` |
+| `stockOnHand` | Number | integer ≥ 0; changed **only** by the inventory service |
+| `lowStockThreshold` | Number | integer ≥ 0, default 5 |
+| `isActive` | Boolean | inactive combinations can't be bought |
+| `hasBeenOrdered` | Boolean | set on first order; locks `sku` and `optionValues` |
+| `weightGrams` | Number | optional |
+| `imagePublicId` | String | optional: which product image shows for this variant |
+
+Indexes:
+- `{ sku: 1 }` unique — SKU uniqueness, admin lookup.
+- `{ productId: 1, optionKey: 1 }` unique — one variant per option combination; also serves "all variants of a product".
+
+Stock invariant: `stockOnHand >= 0` always, enforced by conditional updates (`stockOnHand: { $gte: qty }`) and schema `min: 0`.
+
+### inventoryMovements (Phase 3)
+| Field | Type | Rules |
+|---|---|---|
+| `variantId`, `productId` | ObjectId | required |
+| `sku` | String | snapshot |
+| `type` | String | `initial` \| `restock` \| `adjustment` \| `order_placed` \| `order_cancelled` \| `return_received` |
+| `quantityDelta` | Number | non-zero integer (negative for decrements) |
+| `stockAfter` | Number | stock immediately after this movement |
+| `referenceType` | String | `order` \| null |
+| `referenceId` | ObjectId | the order, when applicable |
+| `reason` | String | required for `adjustment` and `restock`, ≤ 300 |
+| `actorId` | ObjectId | admin, or null for system/customer actions |
+| `dedupeKey` | String | e.g. `order_cancelled:<orderId>:<variantId>`; set for order-driven types |
+| `createdAt` | Date | no `updatedAt` (append-only) |
+
+Indexes:
+- `{ variantId: 1, createdAt: -1 }` — movement history of a SKU (admin).
+- `{ referenceId: 1 }` partial on `referenceId` existing — movements of an order.
+- `{ dedupeKey: 1 }` unique, partial on `dedupeKey` existing — a restock/decrement for an order line can only be recorded once.
+
+The movement and the stock change are written in the same transaction.
+
+---
+
+## Shopping
+
+### carts (Phase 3)
+`userId` (unique), `items: [{ variantId, productId, quantity (1–99), addedAt }]` (≤ 50 lines, one line per variant), `updatedAt`.
+Index: `{ userId: 1 }` unique.
+No prices are stored; reading the cart returns current prices, availability and warnings (`PRICE_CHANGED`, `OUT_OF_STOCK`, `UNAVAILABLE`, `QUANTITY_REDUCED`).
+
+### wishlists (Phase 3)
+`userId` (unique), `productIds: [ObjectId]` (≤ 100, no duplicates via `$addToSet`).
+Index: `{ userId: 1 }` unique.
+
+### vouchers (Phase 4)
+| Field | Type | Rules |
+|---|---|---|
+| `code` | String | unique, upper-case `^[A-Z0-9]{4,20}$` |
+| `description` | String | ≤ 200 (shown to customers) |
+| `type` | String | `fixed` \| `percentage` |
+| `amountCentavos` | Number | required if `fixed` |
+| `percentBasisPoints` | Number | required if `percentage`, 1–10000 |
+| `maxDiscountCentavos` | Number | optional cap for `percentage` |
+| `minSubtotalCentavos` | Number | optional |
+| `startsAt`, `endsAt` | Date | optional window |
+| `usageLimit` | Number | optional total limit |
+| `perUserLimit` | Number | default 1 |
+| `usageCount` | Number | maintained atomically |
+| `isActive` | Boolean | |
+| `currency` | String | `PHP` |
+
+Index: `{ code: 1 }` unique. (Admin list is small; sorted in memory.)
+
+### voucherUsages (Phase 4)
+`voucherId`, `userId`, `count`.
+Index: `{ voucherId: 1, userId: 1 }` unique.
+
+Race-free redemption inside the checkout transaction:
+1. `Voucher.updateOne({ _id, isActive: true, $or: [{ usageLimit: null }, { $expr: { $lt: ['$usageCount', '$usageLimit'] } }] }, { $inc: { usageCount: 1 } })` — 0 matched → `VOUCHER_LIMIT_REACHED`.
+2. `VoucherUsage.findOneAndUpdate({ voucherId, userId, count: { $lt: perUserLimit } }, { $inc: { count: 1 } }, { upsert: true })` — a duplicate-key error means the existing document is at the limit → `VOUCHER_LIMIT_REACHED`.
+
+Cancellation decrements both counters once (driven by the guarded order transition).
+
+---
+
+## Orders and payments
+
+### orders (Phase 4)
+| Field | Type | Notes |
+|---|---|---|
+| `orderNumber` | String | `ORD-YYMMDD-XXXXXX` (6 random Crockford base-32 chars); regenerated on the rare duplicate-key error |
+| `userId` | ObjectId | owner |
+| `customerSnapshot` | { name, email, phone } | at placement |
+| `items` | [OrderItem] | 1–50 lines, immutable after placement |
+| `currency` | String | `PHP` |
+| `subtotalCentavos` | Number | Σ line totals |
+| `discountCentavos` | Number | ≤ subtotal |
+| `shippingFeeCentavos` | Number | flat fee or 0 (free-shipping threshold); adjustable per BUSINESS_RULES |
+| `totalCentavos` | Number | validator: `subtotal − discount + shipping` |
+| `voucherSnapshot` | { voucherId, code, type, amountCentavos?, percentBasisPoints?, discountCentavos } | optional |
+| `shippingAddressSnapshot` | full address copy | immutable |
+| `paymentMethod` | String | `cod` \| `online` |
+| `paymentChannel` | String | `gcash` \| `maya` \| null |
+| `status` | String | see ARCHITECTURE §6.1 |
+| `paymentStatus` | String | see ARCHITECTURE §6.2 |
+| `paymentDueAt` | Date | online only: placedAt + hold minutes |
+| `statusHistory` | [{ status, paymentStatus, at, actorType (`customer`\|`admin`\|`system`), actorId, note }] | customer-visible timeline |
+| `shipment` | { courierName, trackingReference, shippedAt, deliveredAt } | free text, admin-entered |
+| `shippingFeeAdjustments` | [{ fromCentavos, toCentavos, reason, actorId, at }] | |
+| `codCollection` | { amountCentavos, collectedAt, actorId } | COD only |
+| `cancellation` | { at, actorType, actorId, reason } | |
+| `customerNote` | String | ≤ 500 |
+| `adminNote` | String | ≤ 2000, never shown to customers |
+| `idempotencyKey` | String | UUID from the client |
+| `idempotencyRequestHash` | String | SHA-256 of the normalized request |
+| `placedAt` | Date | |
+
+OrderItem: `{ productId, variantId, sku, productName, variantLabel ("Red / M"), selectedOptions: [{ name, value }], imageUrl, unitPriceCentavos, compareAtPriceCentavos?, quantity, lineTotalCentavos }`.
+
+Indexes:
+- `{ orderNumber: 1 }` unique — detail lookup (customer and admin).
+- `{ userId: 1, createdAt: -1 }` — customer order history.
+- `{ userId: 1, idempotencyKey: 1 }` unique, partial on `idempotencyKey` existing — idempotent placement.
+- `{ status: 1, createdAt: -1 }` — admin queue filtered by status.
+- `{ paymentDueAt: 1 }` partial on `{ status: 'pending_payment' }` — expiry job.
+
+Order documents are never rebuilt from current catalogue data.
+
+### payments (Phase 5)
+| Field | Type | Notes |
+|---|---|---|
+| `orderId` | ObjectId | |
+| `provider` | String | e.g. the chosen gateway's key |
+| `channel` | String | `gcash` \| `maya` |
+| `amountCentavos`, `currency` | | must equal the order total at creation |
+| `status` | String | `created` \| `pending` \| `paid` \| `failed` \| `expired` \| `cancelled` |
+| `providerPaymentId` | String | gateway checkout/intent ID |
+| `providerReference` | String | optional human reference |
+| `checkoutUrl` | String | |
+| `expiresAt`, `paidAt`, `lastEventAt` | Date | |
+| `failure` | { code, message } | provider text, truncated |
+| `refunds` | [{ amountCentavos, providerReference, reason, actorId, at }] | recorded manually by admin |
+
+Indexes:
+- `{ provider: 1, providerPaymentId: 1 }` unique, partial on `providerPaymentId` existing — webhook lookup.
+- `{ orderId: 1, createdAt: -1 }` — attempts of an order.
+
+Never stored: card numbers, CVV, wallet credentials, full webhook payloads containing personal data.
+
+### paymentEvents (Phase 5)
+`provider`, `eventId`, `eventType`, `providerPaymentId`, `receivedAt`, `processedAt`, `processingStatus` (`received` \| `processed` \| `ignored` \| `failed`), `attempts`, `payloadDigest` (SHA-256), `failureReason`.
+Indexes:
+- `{ provider: 1, eventId: 1 }` unique — deduplicate deliveries.
+- `{ receivedAt: 1 }` TTL 400 days — retention.
+
+---
+
+## Engagement and operations
+
+### reviews (Phase 6)
+`productId`, `userId`, `orderId`, `rating` (1–5 integer), `title` (≤ 100), `body` (≤ 2000, plain text), `status` (`pending` \| `published` \| `rejected`), `moderation` { actorId, at, reason }.
+Indexes:
+- `{ orderId: 1, productId: 1 }` unique — one review per product per order.
+- `{ productId: 1, status: 1, createdAt: -1 }` — published reviews on a product page.
+- `{ status: 1, createdAt: 1 }` — moderation queue, oldest first.
+
+Publishing or un-publishing recomputes the product's `ratingAverage`/`ratingCount` from published reviews.
+
+### notifications (Phase 4+)
+`userId`, `type` (`order_status`, `payment`, `review`, `admin_alert`), `title`, `body`, `link`, `relatedEntityType`, `relatedEntityId`, `readAt` (absent while unread).
+Indexes:
+- `{ userId: 1, createdAt: -1 }` — notification list.
+- `{ userId: 1 }` partial on `{ readAt: { $exists: false } }` — unread badge count.
+- `{ createdAt: 1 }` TTL 180 days.
+
+Admin alerts (late payment, failed webhook) are sent to every active admin.
+
+### auditLogs (Phase 1+)
+`actorId`, `actorEmail` (snapshot), `action` (dotted, e.g. `order.status_changed`, `inventory.adjusted`, `settings.updated`), `entityType`, `entityId`, `summary` (≤ 300), `changes` { before, after } — changed fields only, from an allow-list per action, `requestId`, `ipHash`, `createdAt`.
+Indexes:
+- `{ entityType: 1, entityId: 1, createdAt: -1 }` — history of one record.
+- `{ createdAt: -1 }` — admin audit log page.
+- `{ actorId: 1, createdAt: -1 }` — actions by one admin.
+Retention: kept indefinitely in v1.
+
+### storeSettings (Phase 2+)
+Singleton document with `_id: "store"`.
+| Field | Default | Notes |
+|---|---|---|
+| `storeName`, `contactEmail`, `contactPhone`, `supportHours` | — | shown in footer/emails |
+| `logo` | — | `{ publicId, url }` |
+| `currency` | `PHP` | fixed |
+| `timezone` | `Asia/Manila` | display only; storage is UTC |
+| `shippingFeeCentavos` | 0 (must be set before launch) | flat fee |
+| `freeShippingThresholdCentavos` | null | off |
+| `codEnabled` | true | |
+| `codMaxOrderTotalCentavos` | 500000 | ₱5,000 |
+| `onlinePaymentEnabled` | false | true once a gateway is configured |
+| `onlinePaymentHoldMinutes` | 30 | 10–120 |
+| `policyUrls` | { privacy, terms, returns, shipping } | |
+| `version` | 0 | optimistic concurrency: updates must send the version they read |
+
+No secrets are stored here.
+
+---
+
+## Transaction boundaries
+| Operation | Documents changed together |
+|---|---|
+| Place order | variants (stock), products (status read), vouchers + voucherUsages, orders, inventoryMovements, carts, notifications |
+| Cancel order / expire unpaid order | orders, variants, inventoryMovements, vouchers + voucherUsages, notifications |
+| Mark returned | orders, variants, inventoryMovements |
+| Apply payment webhook | payments, orders, paymentEvents, notifications |
+| Admin stock adjustment | variants, inventoryMovements, auditLogs |
+| Product/variant edit | products (price range), variants, auditLogs |
+| Review moderation | reviews, products (rating), auditLogs |
+
+Transactions use `session.withTransaction()`, which retries `TransientTransactionError` and unknown commit results. Inside a transaction: no external calls, no emails, at most a few dozen documents.
+
+## Index management
+- Development: Mongoose `autoIndex` builds indexes on startup.
+- Production: `autoIndex` off (ADR-008). A `npm run db:sync-indexes -w server` script (added with the first model in Phase 1) runs `Model.syncIndexes()` for each model; it is run deliberately during deploy and prints what it would create/drop with a `--dry-run` flag first. It never drops collections.
+- Rollback: indexes are additive; a bad index is dropped by name after review. No migration in this plan changes or deletes existing data, because no data exists yet.

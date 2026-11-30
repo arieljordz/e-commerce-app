@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { validate } from '../src/middleware/validate.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 import { ApiError } from '../src/utils/ApiError.js';
+import { requireRole } from '../src/middleware/authenticate.js';
 
 function appWith(register) {
   const app = express();
@@ -38,6 +39,31 @@ describe('validate middleware', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(res.body.error.details.map((d) => d.path).sort()).toEqual(['name', 'quantity']);
+  });
+});
+
+describe('requireRole', () => {
+  const appAs = (user) =>
+    appWith((a) =>
+      a.get(
+        '/admin-only',
+        (req, _res, next) => {
+          req.user = user;
+          next();
+        },
+        requireRole('admin'),
+        (_req, res) => res.json({ data: 'ok' }),
+      ),
+    );
+
+  it('allows admins, forbids customers and rejects anonymous requests', async () => {
+    expect((await request(appAs({ role: 'admin' })).get('/admin-only')).status).toBe(200);
+
+    const customer = await request(appAs({ role: 'customer' })).get('/admin-only');
+    expect(customer.status).toBe(403);
+    expect(customer.body.error.code).toBe('FORBIDDEN');
+
+    expect((await request(appAs(undefined)).get('/admin-only')).status).toBe(401);
   });
 });
 

@@ -23,12 +23,23 @@ Validated at startup by `server/src/config/env.js`. Invalid or missing values st
 | `MONGODB_URI` | **yes** | — | Atlas connection string (`mongodb+srv://…`). Atlas clusters are replica sets, so transactions work (ADR-008). |
 | `TRUST_PROXY` | no | `0` | Proxy hops to trust for client IP/HTTPS. `0` locally; set on Render (see deployment doc). |
 | `LOG_LEVEL` | no | `info` | `fatal`…`trace` or `silent`. |
+| `ACCESS_TOKEN_SECRET` | **yes** | — | Signs the 15-minute access token (HS256). Random, ≥ 32 characters, different per environment. Rotating it signs everyone out of their access tokens (refresh tokens still work). |
+| `IP_HASH_SECRET` | **yes** | — | Keys the hash stored instead of raw IP addresses (sessions, audit log). Random, ≥ 32 characters. |
+| `APP_URL` | no | first `CLIENT_ORIGIN` | Base URL for links in emails (password reset). |
+| `EMAIL_PROVIDER` | no | `console` | Only `console` exists: prints emails in development, logs a warning and sends nothing in production. |
+
+Generate a secret:
+```sh
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Refresh tokens are random values stored hashed, so they need no signing secret.
 
 ### Added in later phases (not read yet)
-- Phase 1 (auth): access/refresh token signing secrets; `COOKIE_DOMAIN` only if a custom domain is added later.
+- `COOKIE_DOMAIN` only if a custom domain is added later.
 - Phase 2 (images): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
 - Phase 5 (payments): `PAYMENT_PROVIDER`, `PAYMENT_SECRET_KEY`, `PAYMENT_PUBLIC_KEY` (only if the provider needs a browser-safe key), `PAYMENT_WEBHOOK_SECRET`.
-- `EMAIL_PROVIDER_*` only if email is enabled.
+- Phase 7 (deployment): the real email provider's settings, added together with its driver.
 
 Each phase adds its variables to `env.js` validation and `server/.env.example` at the same time.
 

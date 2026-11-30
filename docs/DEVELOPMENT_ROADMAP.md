@@ -10,6 +10,8 @@ Status (2026-12-01): foundation implemented. Decided: Atlas dev cluster (ADR-008
 ## Phase 1 — Authentication and layouts
 Customer registration/login/logout/reset, secure cookie strategy, admin seed/bootstrap procedure, authorization middleware, storefront/admin layouts and route guards.
 
+Status (2026-12-01): implemented on branch `feat/phase-1-auth` — auth endpoints, `/me` profile and password change, rotating refresh sessions, rate limits, origin check, audit log, console email driver, `admin:create` and `db:sync-indexes` scripts, sign-in/register/reset/account pages and route guards. Admin customer management stays in Phase 6.
+
 ## Phase 2 — Catalogue and admin product management
 Categories, products, images, configurable variants, SKU uniqueness, variant stock, product listing/detail and admin CRUD.
 

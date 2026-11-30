@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useAuth } from '../../features/auth/AuthContext.js';
+import { TextField } from '../../components/ui/TextField.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { toFormErrors } from '../../utils/formErrors.js';
+import { safeRedirect } from '../../utils/safeRedirect.js';
+
+export function RegisterPage() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get('redirect');
+  const [form, setForm] = useState({ name: '', email: '', password: '', privacyConsent: false });
+  const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
+  const [submitting, setSubmitting] = useState(false);
+
+  const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setErrors({ fieldErrors: {}, formError: null });
+    try {
+      const user = await register(form);
+      navigate(safeRedirect(redirect, user), { replace: true });
+    } catch (err) {
+      setErrors(toFormErrors(err));
+      setSubmitting(false);
+    }
+  }
+
+  const loginLink = redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login';
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
+        <p className="text-sm text-slate-600">
+          Already have one?{' '}
+          <Link to={loginLink} className="font-medium underline">
+            Sign in
+          </Link>
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormAlert>{errors.formError}</FormAlert>
+        <TextField
+          label="Full name"
+          autoComplete="name"
+          required
+          maxLength={100}
+          value={form.name}
+          onChange={update('name')}
+          error={errors.fieldErrors.name}
+        />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          value={form.email}
+          onChange={update('email')}
+          error={errors.fieldErrors.email}
+        />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          maxLength={128}
+          hint="At least 8 characters."
+          value={form.password}
+          onChange={update('password')}
+          error={errors.fieldErrors.password}
+        />
+        <div>
+          <label className="flex items-start gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              required
+              className="mt-0.5 h-4 w-4"
+              checked={form.privacyConsent}
+              aria-invalid={errors.fieldErrors.privacyConsent ? true : undefined}
+              onChange={(event) => setForm({ ...form, privacyConsent: event.target.checked })}
+            />
+            <span>
+              I have read and agree to the{' '}
+              <Link to="/privacy" className="underline" target="_blank">
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+          {errors.fieldErrors.privacyConsent && (
+            <p className="mt-1 text-xs font-medium text-red-700">
+              {errors.fieldErrors.privacyConsent}
+            </p>
+          )}
+        </div>
+        <Button
+          type="submit"
+          className="w-full"
+          loading={submitting}
+          loadingText="Creating account…"
+        >
+          Create account
+        </Button>
+      </form>
+    </div>
+  );
+}

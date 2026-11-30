@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { resetPassword } from '../../services/authApi.js';
+import { TextField } from '../../components/ui/TextField.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { toFormErrors } from '../../utils/formErrors.js';
+
+/**
+ * The reset token arrives in the URL fragment (#token=…), which is never sent to
+ * servers. It is read once and removed from the address bar.
+ */
+function takeTokenFromHash() {
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('token');
+  if (token) {
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  }
+  return token;
+}
+
+export function ResetPasswordPage() {
+  const [token] = useState(takeTokenFromHash);
+  const [form, setForm] = useState({ password: '', confirm: '' });
+  const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (form.password !== form.confirm) {
+      setErrors({ fieldErrors: { confirm: 'Passwords do not match' }, formError: null });
+      return;
+    }
+    setSubmitting(true);
+    setErrors({ fieldErrors: {}, formError: null });
+    try {
+      await resetPassword({ token, password: form.password });
+      setDone(true);
+    } catch (err) {
+      setErrors(toFormErrors(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (!token) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold tracking-tight">Reset link missing</h1>
+        <p className="text-sm text-slate-600">
+          Open the link from your email again, or request a new one.
+        </p>
+        <Link to="/forgot-password" className="text-sm font-medium underline">
+          Request a new link
+        </Link>
+      </div>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold tracking-tight">Password updated</h1>
+        <FormAlert tone="success">
+          Your password has been changed and you have been signed out on all devices.
+        </FormAlert>
+        <Link to="/login" className="text-sm font-medium underline">
+          Sign in with your new password
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">Choose a new password</h1>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormAlert>
+          {errors.formError}
+          {errors.formError && (
+            <>
+              {' '}
+              <Link to="/forgot-password" className="underline">
+                Request a new link
+              </Link>
+            </>
+          )}
+        </FormAlert>
+        <TextField
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          maxLength={128}
+          hint="At least 8 characters."
+          value={form.password}
+          onChange={(event) => setForm({ ...form, password: event.target.value })}
+          error={errors.fieldErrors.password}
+        />
+        <TextField
+          label="Repeat new password"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={form.confirm}
+          onChange={(event) => setForm({ ...form, confirm: event.target.value })}
+          error={errors.fieldErrors.confirm}
+        />
+        <Button type="submit" className="w-full" loading={submitting} loadingText="Saving…">
+          Save new password
+        </Button>
+      </form>
+    </div>
+  );
+}

@@ -1,6 +1,9 @@
 import { NavLink, Outlet } from 'react-router';
 
-const links = [{ to: '/account', label: 'Overview', end: true }];
+const links = [
+  { to: '/account', label: 'Profile', end: true },
+  { to: '/account/security', label: 'Password' },
+];
 
 export function AccountLayout() {
   return (

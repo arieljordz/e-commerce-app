@@ -1,5 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
+import { useAuth } from '../features/auth/AuthContext.js';
+import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
@@ -7,27 +9,69 @@ function navClass({ isActive }) {
   return `rounded px-2 py-1 text-sm ${isActive ? 'font-semibold text-slate-900' : 'text-slate-600 hover:text-slate-900'}`;
 }
 
+function AccountNav() {
+  const { status, user } = useAuth();
+  // Render nothing while the session is being checked to avoid a sign-in/sign-out flicker.
+  if (status === 'loading') return null;
+
+  if (status === 'anonymous') {
+    return (
+      <>
+        <li>
+          <NavLink to="/login" className={navClass}>
+            Sign in
+          </NavLink>
+        </li>
+        <li>
+          <Link
+            to="/register"
+            className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700"
+          >
+            Create account
+          </Link>
+        </li>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {user.role === 'admin' && (
+        <li>
+          <NavLink to="/admin" className={navClass}>
+            Admin
+          </NavLink>
+        </li>
+      )}
+      <li>
+        <NavLink to="/account" className={navClass}>
+          Account
+        </NavLink>
+      </li>
+      <li>
+        <SignOutButton />
+      </li>
+    </>
+  );
+}
+
 export function StorefrontLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <SkipLink />
       <header className="border-b border-slate-200">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
           <Link to="/" className="text-lg font-bold tracking-tight">
             {APP_NAME}
           </Link>
           <nav aria-label="Main">
-            <ul className="flex items-center gap-2">
+            <ul className="flex flex-wrap items-center gap-2">
               <li>
                 <NavLink to="/" end className={navClass}>
                   Home
                 </NavLink>
               </li>
-              <li>
-                <NavLink to="/account" className={navClass}>
-                  Account
-                </NavLink>
-              </li>
+              <AccountNav />
             </ul>
           </nav>
         </div>
@@ -38,9 +82,14 @@ export function StorefrontLayout() {
       </main>
 
       <footer className="border-t border-slate-200">
-        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-slate-500">
-          © {new Date().getFullYear()} {APP_NAME}
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-slate-500">
+          <p>
+            © {new Date().getFullYear()} {APP_NAME}
+          </p>
+          <Link to="/privacy" className="hover:text-slate-900">
+            Privacy Policy
+          </Link>
+        </div>
       </footer>
     </div>
   );

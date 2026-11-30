@@ -29,7 +29,7 @@ Requirements: Node.js 22.13+ (see `.nvmrc`), npm 10+, and a MongoDB Atlas dev cl
 
 ```sh
 npm install                              # installs client + server (npm workspaces)
-cp server/.env.example server/.env       # then fill in MONGODB_URI from Atlas
+cp server/.env.example server/.env       # then fill in MONGODB_URI and the two secrets (see below)
 npm run dev                              # API on :5000 and storefront on :5173
 ```
 
@@ -37,17 +37,37 @@ Open http://localhost:5173 (storefront), http://localhost:5173/account and http:
 
 In Atlas, add your current IP under **Network Access**, create a database user, and copy the `mongodb+srv://` string from **Connect → Drivers** into `MONGODB_URI`.
 
+Fill `ACCESS_TOKEN_SECRET` and `IP_HASH_SECRET` with two different random values (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`). The server refuses to start without them. See [docs/ENVIRONMENT_VARIABLES.md](docs/ENVIRONMENT_VARIABLES.md).
+
+### First admin account
+
+There is no public admin sign-up. Create the first admin from the command line (the password is asked for, hidden):
+
+```sh
+npm run admin:create -w server -- --email you@example.com --name "Your Name"
+```
+
+Run it again to add more admins, or add `--promote` to turn an existing customer account into an admin. Each run is recorded in the audit log.
+
+### Password reset emails in development
+
+Emails are printed in the API's terminal (console email driver) instead of being sent. Copy the reset link from there.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Server (auto-restart) and Vite dev server together |
 | `npm run dev:server` / `npm run dev:client` | One side only |
 | `npm run lint` | ESLint over the whole repo |
 | `npm run format` / `npm run format:check` | Prettier (code only; Markdown docs are excluded) |
-| `npm run test` | Vitest for client and server (no database needed) |
+| `npm run test` | Vitest for client and server. Server tests use a throwaway in-memory MongoDB (downloaded once, ~75 MB) and never touch Atlas |
+| `npm run admin:create -w server -- …` | Create or promote an admin (see above) |
+| `npm run db:sync-indexes -w server -- --dry-run` | Show index changes; without `--dry-run` creates missing indexes (production has auto-indexing off) |
 | `npm run build` | Production build of the client into `client/dist` |
 | `npm start` | Start the API (production) |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every push to `main` and on pull requests.
+
+> **Adding dependencies:** npm sometimes drops platform-specific optional packages (for example Rolldown's native binding, used by Vite) from `package-lock.json` when installing a single package. After `npm install <pkg>`, check that `npm run build` still works; if it fails with "Cannot find native binding", delete `node_modules` and `package-lock.json` and run `npm install` again.
 
 ## Important payment note
 GCash and Maya are payment methods, not a universal direct API contract. Select a gateway/provider that supports the methods and merchant onboarding available to your business in the Philippines. Keep provider-specific code behind `PaymentProvider`. Use sandbox credentials first and verify webhook signatures using the provider's official documentation.

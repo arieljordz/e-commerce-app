@@ -12,11 +12,7 @@ export class ApiClientError extends Error {
   }
 }
 
-/**
- * Calls the API. Cookies are always sent (auth is cookie-based, never localStorage).
- * Resolves with `{ data, meta }`; rejects with ApiClientError.
- */
-export async function apiRequest(path, { method = 'GET', body, signal, headers } = {}) {
+async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) {
   let response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
@@ -39,7 +35,7 @@ export async function apiRequest(path, { method = 'GET', body, signal, headers }
     });
   }
 
-  const payload = await response.json().catch(() => null);
+  const payload = response.status === 204 ? null : await response.json().catch(() => null);
 
   if (!response.ok) {
     const error = payload?.error ?? {};
@@ -53,4 +49,61 @@ export async function apiRequest(path, { method = 'GET', body, signal, headers }
   }
 
   return { data: payload?.data, meta: payload?.meta };
+}
+
+// Endpoints where a 401 means "wrong credentials / no session", never "access token expired".
+const NO_REFRESH_PATHS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+]);
+
+let refreshInFlight = null;
+const sessionExpiredListeners = new Set();
+
+/** Called when the session can't be refreshed any more (signed out elsewhere, expired, revoked). */
+export function onSessionExpired(listener) {
+  sessionExpiredListeners.add(listener);
+  return () => sessionExpiredListeners.delete(listener);
+}
+
+/** One refresh at a time; concurrent 401s wait for the same attempt. */
+function refreshSession() {
+  refreshInFlight ??= rawRequest('/auth/refresh', { method: 'POST' })
+    .then(
+      () => true,
+      // Another tab rotated the token a moment ago; our cookie is already the new one.
+      (err) => err instanceof ApiClientError && err.code === 'SESSION_ROTATED',
+    )
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
+
+/**
+ * Calls the API. Cookies are always sent (auth is cookie-based, never localStorage).
+ * An expired access token is refreshed once and the request retried.
+ * Resolves with `{ data, meta }`; rejects with ApiClientError.
+ */
+export async function apiRequest(path, options = {}) {
+  try {
+    return await rawRequest(path, options);
+  } catch (err) {
+    const shouldRefresh =
+      err instanceof ApiClientError &&
+      err.status === 401 &&
+      !options.isRetry &&
+      !NO_REFRESH_PATHS.has(path);
+    if (!shouldRefresh) throw err;
+
+    if (!(await refreshSession())) {
+      for (const listener of sessionExpiredListeners) listener();
+      throw err;
+    }
+    return apiRequest(path, { ...options, isRetry: true });
+  }
 }

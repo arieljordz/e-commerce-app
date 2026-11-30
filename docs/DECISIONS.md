@@ -55,3 +55,22 @@ Decision: Adopt the rules in `docs/BUSINESS_RULES.md`. Key points: flat nationwi
 Alternatives: Area-based shipping table and admin-entered per-order fees (rejected for v1; admin-entered fees would block online prepayment); reservation-with-expiry stock model (decrement + auto-cancel is simpler with the same customer outcome).
 Consequences: `storeSettings` holds shippingFee, freeShippingThreshold, codMaxOrderTotal and onlinePaymentHoldMinutes. A scheduled job is needed in Phase 5 to cancel expired unpaid online orders. Area-based fees can be added later without changing order snapshots.
 Date: 2026-12-01
+
+## ADR-012 — Cookie sessions with rotating refresh tokens (Accepted)
+Context: CLAUDE.md requires HttpOnly cookies and no long-lived credentials in browser storage.
+Decision: 15-minute JWT access cookie plus an opaque 30-day refresh cookie stored hashed in `sessions`, rotated on every use with reuse detection that revokes the session family. `authenticate` reloads the user on each request so deactivation is immediate. CSRF defence: same-origin API, `SameSite=Lax`, `Origin` check on non-GET requests. Details: ARCHITECTURE §4.
+Alternatives: Server-side session store only (simpler, but needs a lookup and store on every request anyway); long-lived JWT (cannot be revoked).
+Consequences: One extra indexed read per authenticated request. Rate limits use an in-memory store, valid while the API runs as a single Render instance.
+Date: 2026-12-01
+
+## ADR-013 — Separate order and payment status; checkout orchestrator (Accepted)
+Context: The starter-kit lifecycle mixed payment states (`payment_failed`, `refunded`) into order status, and placing an order needs carts, pricing, inventory, orders and payments together.
+Decision: `orders.status` tracks fulfillment only; `orders.paymentStatus` tracks payment; payment attempts and webhook events live in `payments`/`paymentEvents`. A `checkout` module orchestrates order placement so `orders` never depends on `payments` (payments → orders only). All transitions are conditional updates on the current state. Details: ARCHITECTURE §3, §5, §6.
+Consequences: Admin and customer UIs show two badges (order and payment). Late payments after expiry become `refund_pending` instead of silently reviving a cancelled order.
+Date: 2026-12-01
+
+## ADR-014 — MongoDB text index for product search (Accepted)
+Decision: Use a weighted text index on name/brand/tags for v1 search.
+Alternatives: Atlas Search (typo tolerance, autocomplete; extra index configuration and cost); regex search (no index use).
+Consequences: Whole-word matches only. Swapping to Atlas Search later changes only the catalog service, not the API.
+Date: 2026-12-01

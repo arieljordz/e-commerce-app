@@ -4,6 +4,8 @@ import { loadEnv } from '../src/config/env.js';
 const base = {
   CLIENT_ORIGIN: 'http://localhost:5173',
   MONGODB_URI: 'mongodb+srv://user:topsecret@cluster.example.mongodb.net/db',
+  ACCESS_TOKEN_SECRET: 'a'.repeat(32),
+  IP_HASH_SECRET: 'b'.repeat(32),
 };
 
 describe('loadEnv', () => {
@@ -32,6 +34,28 @@ describe('loadEnv', () => {
     expect(message).toContain('MONGODB_URI');
     expect(message).toContain('PORT');
     expect(message).not.toContain('topsecret');
+  });
+
+  it('derives appUrl and cookie security from the environment', () => {
+    expect(loadEnv(base)).toMatchObject({
+      appUrl: 'http://localhost:5173',
+      cookieSecure: false,
+      emailProvider: 'console',
+    });
+    expect(
+      loadEnv({ ...base, NODE_ENV: 'production', APP_URL: 'https://shop.example/' }),
+    ).toMatchObject({ appUrl: 'https://shop.example', cookieSecure: true });
+  });
+
+  it('rejects short secrets without echoing them', () => {
+    let message = '';
+    try {
+      loadEnv({ ...base, ACCESS_TOKEN_SECRET: 'short-secret-value' });
+    } catch (err) {
+      message = err.message;
+    }
+    expect(message).toContain('ACCESS_TOKEN_SECRET: must be at least 32 characters');
+    expect(message).not.toContain('short-secret-value');
   });
 
   it('requires MONGODB_URI and CLIENT_ORIGIN', () => {
