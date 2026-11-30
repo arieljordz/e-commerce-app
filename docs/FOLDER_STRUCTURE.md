@@ -14,10 +14,8 @@ ecommerce-store/
 ├── client/
 │   ├── index.html
 │   ├── vite.config.js
-│   ├── tailwind.config.js
-│   ├── postcss.config.js
 │   └── src/
-│       ├── app/                 # router, providers, app bootstrap
+│       ├── app/                 # router, providers, app bootstrap (Tailwind v4: no tailwind/postcss config files, ADR-010)
 │       ├── assets/
 │       ├── components/          # shared UI primitives
 │       ├── layouts/             # StorefrontLayout, AdminLayout, AuthLayout

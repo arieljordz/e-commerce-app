@@ -25,3 +25,26 @@ Reason: GCash/Maya support, fees, onboarding and API details depend on provider 
 ## ADR-006 — Manual shipping and fulfillment
 Decision: Store-managed shipping fee and admin-updated fulfillment timeline; no courier API in v1.
 Reason: Keep operations simple while validating demand.
+
+## ADR-007 — Same-origin API through a Vercel rewrite
+Context: v1 uses default domains (`*.vercel.app` client, `*.onrender.com` API). Calling the API cross-site would need `SameSite=None` cookies, which browsers increasingly block as third-party cookies.
+Decision: The client calls a relative `/api/v1`. `client/vercel.json` rewrites `/api/*` to Render; Vite's dev proxy does the same locally. Auth cookies (Phase 1) will be first-party on the Vercel origin with `HttpOnly; Secure; SameSite=Lax`.
+Alternatives: Direct cross-site calls with `SameSite=None` (fragile); custom domain with `shop.` / `api.` subdomains (best long-term; revisit when a domain is bought).
+Consequences: The Render URL is committed in `vercel.json`. Requests pass two proxies, so `TRUST_PROXY` must be verified on staging. Webhooks still call Render directly.
+Date: 2026-12-01
+
+## ADR-008 — MongoDB Atlas dev cluster; controlled index builds
+Decision: Local development uses an Atlas dev cluster (a replica set, so transactions behave as in production). Mongoose `autoIndex` is on outside production and off in production, where indexes are built by a deliberate deploy step.
+Consequences: Developers need network access to Atlas. Automated tests in Phase 0 do not touch a database; tests that need transactions (Phase 3+) will use an in-memory replica set or a dedicated test database — decided when they are written.
+Date: 2026-12-01
+
+## ADR-009 — Account required for checkout
+Decision: Guests may browse only. Cart, wishlist and checkout require a customer account.
+Consequences: No guest/session cart and no guest order lookup. Carts are always keyed by `userId`.
+Date: 2026-12-01
+
+## ADR-010 — Tooling baseline
+Decision: npm workspaces (`client`, `server`) in one repository; ESLint 10 flat config and Prettier at the root; Vitest for both client and server (Supertest for HTTP, Testing Library + jsdom for React); zod for request and environment validation; pino for structured logs with redaction; Tailwind CSS v4 via `@tailwindcss/vite` (no `tailwind.config.js`/`postcss.config.js`). Node `>=22.13`.
+Alternatives considered: react-router 8 and jsdom 30+ need Node 22.22+; pinned to react-router 7 and jsdom 29 to match the current development machine (Node 22.18). Upgrade both after moving to a newer Node LTS.
+Consequences: One lockfile; CI runs lint, format check, tests and build. Playwright for E2E is added in Phase 7.
+Date: 2026-12-01
