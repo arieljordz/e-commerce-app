@@ -186,8 +186,11 @@ describe('product detail', () => {
     expect(screen.getByRole('button', { name: /^M.*not available/ })).toBeDisabled();
     expect(screen.getByText('In stock')).toBeInTheDocument();
 
-    // Ordering arrives in Phase 3.
-    expect(screen.getByRole('button', { name: 'Add to cart' })).toBeDisabled();
+    // Guests are sent to sign in and brought back here.
+    expect(screen.getByRole('link', { name: 'Sign in to add to cart' })).toHaveAttribute(
+      'href',
+      '/login?redirect=%2Fproducts%2Flinen-shirt',
+    );
     expect(screen.getByRole('link', { name: 'Shirts' })).toHaveAttribute(
       'href',
       '/products?category=shirts',

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireRole } from '../../middleware/authenticate.js';
 import { createAdminCategoriesRouter } from '../categories/categories.routes.js';
+import { createAdminInventoryRouter } from '../inventory/inventory.routes.js';
 import {
   createAdminProductsRouter,
   createAdminVariantsRouter,
@@ -16,5 +17,6 @@ export function createAdminRouter({ authenticate, services }) {
   router.use('/categories', createAdminCategoriesRouter(services));
   router.use('/products', createAdminProductsRouter(services));
   router.use('/variants', createAdminVariantsRouter(services));
+  router.use('/inventory', createAdminInventoryRouter(services));
   return router;
 }

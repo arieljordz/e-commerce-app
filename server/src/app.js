@@ -19,6 +19,10 @@ import { createCatalogService } from './modules/products/catalog.service.js';
 import { createProductsRouter } from './modules/products/products.routes.js';
 import { createInventoryService } from './modules/inventory/inventory.service.js';
 import { createAdminRouter } from './modules/admin/admin.routes.js';
+import { createCartService } from './modules/cart/cart.service.js';
+import { createCartRouter } from './modules/cart/cart.routes.js';
+import { createWishlistService } from './modules/wishlist/wishlist.service.js';
+import { createWishlistRouter } from './modules/wishlist/wishlist.routes.js';
 import { createEmailService } from './integrations/email/index.js';
 import { createStorage, LOCAL_UPLOAD_DIR } from './integrations/storage/index.js';
 import { createAuthenticate } from './middleware/authenticate.js';
@@ -42,11 +46,13 @@ export function createServices({ config, logger, emailService, storage }) {
   const authService = createAuthService({ config, emailService: email, logger });
   const usersService = createUsersService({ auditLogs });
   const imageStorage = storage ?? createStorage({ config });
-  const inventoryService = createInventoryService();
+  const inventoryService = createInventoryService({ auditLogs });
   const categoriesService = createCategoriesService({ auditLogs });
   const productsService = createProductsService({ auditLogs, storage: imageStorage, logger });
   const variantsService = createVariantsService({ auditLogs, inventoryService });
   const catalogService = createCatalogService({ categoriesService });
+  const cartService = createCartService();
+  const wishlistService = createWishlistService();
   return {
     emailService: email,
     storage: imageStorage,
@@ -58,6 +64,8 @@ export function createServices({ config, logger, emailService, storage }) {
     productsService,
     variantsService,
     catalogService,
+    cartService,
+    wishlistService,
   };
 }
 
@@ -136,6 +144,11 @@ export function createApp({ config, logger, emailService, storage, rateLimits })
   );
   api.use('/categories', createCategoriesRouter(services));
   api.use('/products', createProductsRouter(services));
+  api.use('/cart', createCartRouter({ authenticate, cartService: services.cartService }));
+  api.use(
+    '/wishlist',
+    createWishlistRouter({ authenticate, wishlistService: services.wishlistService }),
+  );
   api.use('/admin', createAdminRouter({ authenticate, services }));
   app.use('/api/v1', api);
 

@@ -20,6 +20,8 @@ Status (2026-12-01): implemented on branch `feat/phase-2-catalog` — two-level 
 ## Phase 3 — Cart and inventory
 Persistent cart, server-side price refresh, stock validation, inventory movement records, atomic adjustment and concurrency tests.
 
+Status (2026-12-01): implemented on branch `feat/phase-3-cart` — customer cart re-priced on every read with one-time warnings (price changed, quantity reduced, out of stock, unavailable) and quantities capped at stock and 99; wishlist of active products; admin restock/correction with a required reason, applied atomically with a movement record and audit entry (concurrency-tested: stock never goes below zero and the ledger always matches stock); admin inventory page with low-stock list and filterable stock history; "Adjust" on each variant in the product editor. Stock is checked in the cart but only reserved when an order is placed (Phase 4).
+
 ## Phase 4 — Checkout and orders
 Address book, checkout preview, shipping fee policy, voucher rules if needed, order snapshots, idempotent order creation and COD.
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createVariants, updateVariant } from '../../services/adminCatalogApi.js';
 import { useProductMutation } from './useProductMutation.js';
 import { variantChanges } from './variantForm.js';
+import { StockAdjustForm } from './StockAdjustForm.jsx';
 import { describeOptions, missingCombinations, optionKeyOf, suggestSku } from './variantMatrix.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
@@ -24,6 +25,7 @@ function fromVariant(variant) {
 function VariantRow({ product, variant }) {
   const [form, setForm] = useState(() => fromVariant(variant));
   const [localError, setLocalError] = useState(null);
+  const [adjusting, setAdjusting] = useState(false);
   const save = useProductMutation(product.id, (body) => updateVariant(variant.id, body), {
     returnsProduct: false,
   });
@@ -76,7 +78,17 @@ function VariantRow({ product, variant }) {
             onChange={set('compareAt')}
           />
         </td>
-        <td className="px-2 py-2 text-right tabular-nums">{variant.stockOnHand}</td>
+        <td className="px-2 py-2 text-right whitespace-nowrap">
+          <span className="tabular-nums">{variant.stockOnHand}</span>{' '}
+          <Button
+            variant="link"
+            className="ml-1 text-xs"
+            aria-expanded={adjusting}
+            onClick={() => setAdjusting((open) => !open)}
+          >
+            Adjust<span className="sr-only"> stock for {label}</span>
+          </Button>
+        </td>
         <td className="px-2 py-2">
           <input
             aria-label={`Low-stock alert for ${label}`}
@@ -106,6 +118,18 @@ function VariantRow({ product, variant }) {
           </Button>
         </td>
       </tr>
+      {adjusting && (
+        <tr>
+          <td colSpan={8} className="px-2 pb-3">
+            <StockAdjustForm
+              productId={product.id}
+              variant={variant}
+              label={label}
+              onDone={() => setAdjusting(false)}
+            />
+          </td>
+        </tr>
+      )}
       {error && (
         <tr>
           <td colSpan={8} className="px-2 pb-2">
@@ -239,8 +263,8 @@ function NewVariantsForm({ product, missing }) {
         </table>
       </div>
       <p className="text-xs text-slate-500">
-        Opening stock is recorded in the inventory history. Later stock changes are made as
-        inventory adjustments.
+        Opening stock is recorded in the inventory history. Change stock later with “Adjust” on a
+        variant.
       </p>
       <Button type="submit" loading={create.isPending} loadingText="Creating…">
         Create variants

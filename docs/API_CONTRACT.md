@@ -32,6 +32,7 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | 404 | `NOT_FOUND` | Missing or not yours |
 | 409 | `OUT_OF_STOCK`, `PRICE_CHANGED`, `PRODUCT_UNAVAILABLE`, `VOUCHER_INVALID`, `VOUCHER_LIMIT_REACHED`, `COD_LIMIT_EXCEEDED`, `INVALID_STATE_TRANSITION`, `IDEMPOTENCY_KEY_REUSED`, `VERSION_CONFLICT`, `EMAIL_TAKEN`, `SKU_TAKEN`, `SKU_LOCKED` | Business rule conflicts |
 | 409 | `SLUG_TAKEN`, `SLUG_LOCKED`, `CATEGORY_IN_USE`, `CATEGORY_HAS_CHILDREN`, `CATEGORY_TOO_DEEP`, `PRODUCT_INCOMPLETE` (`details`: what is missing), `OPTIONS_LOCKED`, `VARIANT_EXISTS`, `LAST_ACTIVE_VARIANT`, `IMAGE_LIMIT_REACHED`, `IMAGE_REQUIRED`, `DUPLICATE` (unique-index race) | Catalogue conflicts (Phase 2) |
+| 409 | `INSUFFICIENT_STOCK` (`details: { stockOnHand }`), `CART_FULL` (50 lines), `WISHLIST_FULL` (100 products) | Cart and inventory conflicts (Phase 3) |
 | 400 | `INVALID_UPLOAD` | Multipart request without exactly one file in the `image` field |
 | 413 | `PAYLOAD_TOO_LARGE` | Body over 100 KB (image uploads have their own limit) |
 | 413 | `FILE_TOO_LARGE` | Image over 5 MB |
@@ -79,17 +80,23 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | `GET /products/:slug` | 🌐 | — | Card fields plus `description, tags, images[{ id, url, alt }], options, categories[{ id, name, slug }]` and active variants `{ id, sku, optionValues, priceCentavos, compareAtPriceCentavos, currency, available, lowStock }`. Exact stock counts are not exposed; `lowStock` is true when in stock and ≤ threshold. Drafts and archived products return 404 |
 | `GET /products/:slug/reviews` | 🌐 | `?page&limit` | Published reviews only |
 
-## Cart and wishlist — Phase 3
+## Cart and wishlist — Phase 3 (implemented)
+Customer accounts only: admins get `403 FORBIDDEN`, guests `401`. Every cart response is the whole cart, re-priced from the catalogue (`Cache-Control: no-store`). The client never sends prices; stock is checked here but only reserved when an order is placed (Phase 4).
+
 | Method & path | Role | Request | Notes |
 |---|---|---|---|
-| `GET /cart` | 👤 | — | Lines with live price/availability, `subtotalCentavos`, `warnings[]` |
-| `POST /cart/items` | 👤 | `{ variantId, quantity }` | Adds to existing line; capped at available stock and 99 |
-| `PATCH /cart/items/:variantId` | 👤 | `{ quantity }` | `0` removes |
-| `DELETE /cart/items/:variantId` | 👤 | — | |
-| `DELETE /cart` | 👤 | — | Clear |
-| `GET /wishlist` | 👤 | — | Product cards |
-| `PUT /wishlist/:productId` | 👤 | — | Idempotent add |
-| `DELETE /wishlist/:productId` | 👤 | — | |
+| `GET /cart` | 👤 | — | `{ items, itemCount, subtotalCentavos, currency, warnings[] }` |
+| `POST /cart/items` | 👤 | `{ variantId, quantity? (1–99, default 1) }` | Adds to an existing line. Capped at available stock and 99 (warning `QUANTITY_LIMITED`). `409 PRODUCT_UNAVAILABLE` (inactive variant, product not active), `409 OUT_OF_STOCK`, `409 CART_FULL` |
+| `PATCH /cart/items/:variantId` | 👤 | `{ quantity (0–99) }` | `0` removes; capped like add; `404` if not in the cart |
+| `DELETE /cart/items/:variantId` | 👤 | — | Returns the cart |
+| `DELETE /cart` | 👤 | — | Clears; returns the empty cart |
+| `GET /wishlist` | 👤 | — | Product cards of saved **active** products, newest first |
+| `PUT /wishlist/:productId` | 👤 | — | `204`. Idempotent. `404` unless the product is active; `409 WISHLIST_FULL` |
+| `DELETE /wishlist/:productId` | 👤 | — | `204`. Idempotent |
+
+Cart line: `{ variantId, productId, productName, productSlug (null unless active), image, sku, optionValues, unitPriceCentavos, compareAtPriceCentavos, quantity, maxQuantity, lowStock, lineTotalCentavos, status: ok | out_of_stock | unavailable }`. Lines that are not `ok` stay in the cart but are left out of `itemCount` and `subtotalCentavos`; checkout will refuse them.
+
+Warnings (`{ code, variantId, message, ... }`), each reported once: `PRICE_CHANGED` (`previousPriceCentavos`, `priceCentavos`; compared with the price the customer last saw), `QUANTITY_REDUCED` (stock fell below the line quantity; the line is lowered), `OUT_OF_STOCK`, `UNAVAILABLE`, `QUANTITY_LIMITED` (on add/update only).
 
 ## Checkout and orders — Phase 4 (online payment parts Phase 5)
 | Method & path | Role | Request | Notes |
@@ -131,12 +138,12 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | `POST /admin/products/:id/variants` | `{ variants: [{ optionValues, sku, priceCentavos, compareAtPriceCentavos?, initialStock?, lowStockThreshold?, isActive? }] }` (1–200). Variants, `initial` movements (stock > 0), price range and audit entry commit in one transaction. `409 SKU_TAKEN` / `VARIANT_EXISTS` |
 | `PATCH /admin/variants/:id` | `{ sku?, priceCentavos?, compareAtPriceCentavos? (null clears), lowStockThreshold?, isActive? }` — stock is not editable here (Phase 3 adjustments); `409 SKU_LOCKED` once ordered; `409 LAST_ACTIVE_VARIANT` when deactivating the only active variant of an active product |
 
-**Inventory (Phase 3)**
+**Inventory (Phase 3, implemented)**
 | Method & path | Notes |
 |---|---|
-| `POST /admin/inventory/adjustments` | `{ variantId, quantityDelta, type: restock\|adjustment, reason }` — reason required; can't go below 0 |
-| `GET /admin/inventory/movements` | `?variantId&type&page&limit` |
-| `GET /admin/inventory/low-stock` | Variants at or below threshold |
+| `POST /admin/inventory/adjustments` | `{ variantId, quantityDelta (non-zero integer), type: restock|adjustment, reason (3–300 chars) }`. A restock must be positive. Applied atomically with its movement record and an `inventory.adjusted` audit entry. `201 { data: { variant: { id, sku, stockOnHand }, movement } }`. `409 INSUFFICIENT_STOCK` if it would go below 0; `404` unknown variant |
+| `GET /admin/inventory/movements` | `?variantId&type&page&limit (default 50, max 100)`, newest first. Each: `{ id, variantId, productId, productName, sku, type, quantityDelta, stockAfter, reason, referenceType, referenceId, actorEmail, createdAt }` |
+| `GET /admin/inventory/low-stock` | `?page&limit`. Active variants of non-archived products with `stockOnHand <= lowStockThreshold`, lowest stock first |
 
 **Orders (Phase 6)**
 | Method & path | Request | Notes |

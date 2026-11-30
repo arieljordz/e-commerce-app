@@ -38,6 +38,9 @@ const inventoryMovementSchema = new mongoose.Schema(
 
 // Movement history of one SKU (admin).
 inventoryMovementSchema.index({ variantId: 1, createdAt: -1 });
+// Store-wide history, newest first (admin inventory page; a type filter is applied while
+// walking this index). The ledger only grows, so this avoids an in-memory sort.
+inventoryMovementSchema.index({ createdAt: -1, _id: -1 });
 // Movements belonging to one order.
 inventoryMovementSchema.index(
   { referenceId: 1 },

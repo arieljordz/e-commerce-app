@@ -1,6 +1,6 @@
 # MongoDB database architecture
 
-> **Status: Approved 2026-12-01 (prompt 02).** Each collection is created in the phase that first needs it. Implemented: identity and audit collections (Phase 1); `categories`, `products`, `productVariants`, `inventoryMovements` (Phase 2).
+> **Status: Approved 2026-12-01 (prompt 02).** Each collection is created in the phase that first needs it. Implemented: identity and audit collections (Phase 1); `categories`, `products`, `productVariants`, `inventoryMovements` (Phase 2); `carts`, `wishlists` and restock/adjustment movements (Phase 3).
 
 ## Conventions
 - Money: integer centavos in fields ending `Centavos` (₱125.50 = `12550`), with `currency: "PHP"` on documents that carry prices or amounts. Validated as non-negative safe integers.
@@ -144,7 +144,7 @@ Indexes:
 
 Stock invariant: `stockOnHand >= 0` always, enforced by conditional updates (`stockOnHand: { $gte: qty }`) and schema `min: 0`.
 
-### inventoryMovements (Phase 2: `initial` only; other types from Phase 3)
+### inventoryMovements (`initial` from Phase 2; `restock`, `adjustment` from Phase 3; order types from Phase 4)
 | Field | Type | Rules |
 |---|---|---|
 | `variantId`, `productId` | ObjectId | required |
@@ -161,19 +161,22 @@ Stock invariant: `stockOnHand >= 0` always, enforced by conditional updates (`st
 
 Indexes:
 - `{ variantId: 1, createdAt: -1 }` — movement history of a SKU (admin).
+- `{ createdAt: -1, _id: -1 }` — store-wide history, newest first (admin inventory page); a `type` filter is applied while walking it. Added in Phase 3; production builds it with `npm run db:sync-indexes -w server` (non-blocking on Atlas; rollback: drop the index).
 - `{ referenceId: 1 }` partial on `referenceId` existing — movements of an order.
 - `{ dedupeKey: 1 }` unique, partial on `dedupeKey` existing — a restock/decrement for an order line can only be recorded once.
 
-The movement and the stock change are written in the same transaction.
+The movement and the stock change are written in the same transaction. A decrement uses a conditional update (`stockOnHand >= amount`), so concurrent adjustments can never take stock below zero, and every movement's `stockAfter` matches the variant at that moment. Admin adjustments also write an `inventory.adjusted` audit log entry in the same transaction.
+
+The low-stock list (`stockOnHand <= lowStockThreshold` via `$expr`) scans active variants; that is fine for a single-store catalogue and needs no index.
 
 ---
 
 ## Shopping
 
 ### carts (Phase 3)
-`userId` (unique), `items: [{ variantId, productId, quantity (1–99), addedAt }]` (≤ 50 lines, one line per variant), `updatedAt`.
+`userId` (unique), `items: [{ variantId, productId, quantity (1–99), seenPriceCentavos, addedAt }]` (≤ 50 lines, one line per variant), `updatedAt`.
 Index: `{ userId: 1 }` unique.
-No prices are stored; reading the cart returns current prices, availability and warnings (`PRICE_CHANGED`, `OUT_OF_STOCK`, `UNAVAILABLE`, `QUANTITY_REDUCED`).
+Prices are never taken from the cart: reading it re-prices every line from the variant. `seenPriceCentavos` is only the last price shown to the customer, kept so a `PRICE_CHANGED` warning is reported once; it is updated after reporting. Other warnings: `OUT_OF_STOCK`, `UNAVAILABLE`, `QUANTITY_REDUCED` (the stored quantity is lowered). The 50-line cap and one-line-per-variant rule are enforced with conditional updates, so concurrent adds cannot create duplicates or exceed the cap. Customer accounts only.
 
 ### wishlists (Phase 3)
 `userId` (unique), `productIds: [ObjectId]` (≤ 100, no duplicates via `$addToSet`).

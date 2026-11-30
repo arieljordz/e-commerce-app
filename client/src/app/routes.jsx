@@ -10,6 +10,8 @@ import {
 import { HomePage } from '../pages/storefront/HomePage.jsx';
 import { ProductListPage } from '../pages/storefront/ProductListPage.jsx';
 import { ProductDetailPage } from '../pages/storefront/ProductDetailPage.jsx';
+import { CartPage } from '../pages/storefront/CartPage.jsx';
+import { WishlistPage } from '../pages/account/WishlistPage.jsx';
 import { LoginPage } from '../pages/auth/LoginPage.jsx';
 import { RegisterPage } from '../pages/auth/RegisterPage.jsx';
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage.jsx';
@@ -21,6 +23,7 @@ import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage.jsx';
 import { AdminProductsPage } from '../pages/admin/AdminProductsPage.jsx';
 import { AdminProductNewPage } from '../pages/admin/AdminProductNewPage.jsx';
 import { AdminProductEditPage } from '../pages/admin/AdminProductEditPage.jsx';
+import { AdminInventoryPage } from '../pages/admin/AdminInventoryPage.jsx';
 import { PrivacyPage } from '../pages/PrivacyPage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
 
@@ -57,9 +60,15 @@ export const routes = [
             children: [
               { index: true, element: <ProfilePage /> },
               { path: 'security', element: <SecurityPage /> },
+              { path: 'wishlist', element: <WishlistPage /> },
             ],
           },
         ],
+      },
+      {
+        path: 'cart',
+        element: <RequireAuth />,
+        children: [{ index: true, element: <CartPage /> }],
       },
       { path: '*', element: <NotFoundPage /> },
     ],
@@ -76,6 +85,7 @@ export const routes = [
           { path: 'products', element: <AdminProductsPage /> },
           { path: 'products/new', element: <AdminProductNewPage /> },
           { path: 'products/:id', element: <AdminProductEditPage /> },
+          { path: 'inventory', element: <AdminInventoryPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

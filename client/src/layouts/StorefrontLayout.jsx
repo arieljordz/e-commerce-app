@@ -3,6 +3,7 @@ import { SkipLink } from '../components/SkipLink.jsx';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { SearchForm } from '../features/catalog/SearchForm.jsx';
+import { CartLink } from '../features/cart/CartLink.jsx';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
@@ -42,6 +43,11 @@ function AccountNav() {
           <NavLink to="/admin" className={navClass}>
             Admin
           </NavLink>
+        </li>
+      )}
+      {user.role === 'customer' && (
+        <li>
+          <CartLink className={navClass} />
         </li>
       )}
       <li>

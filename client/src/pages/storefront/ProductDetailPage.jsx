@@ -8,6 +8,7 @@ import {
   selectValue,
 } from '../../features/catalog/variantSelection.js';
 import { Price } from '../../components/catalog/Price.jsx';
+import { AddToCart, WishlistButton } from '../../features/cart/AddToCart.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
@@ -161,19 +162,10 @@ function ProductView({ product }) {
             {stockMessage}
           </p>
 
-          <div className="space-y-1">
-            {/* The cart arrives in Phase 3. */}
-            <button
-              type="button"
-              disabled
-              aria-describedby="cart-note"
-              className="w-full rounded-md bg-slate-900 px-4 py-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Add to cart
-            </button>
-            <p id="cart-note" className="text-xs text-slate-500">
-              Online ordering is coming soon.
-            </p>
+          <div className="space-y-3">
+            {/* Keyed by variant so the quantity and messages reset on a new choice. */}
+            <AddToCart key={variant?.id ?? 'none'} variant={variant} />
+            <WishlistButton productId={product.id} />
           </div>
 
           {product.description && (
