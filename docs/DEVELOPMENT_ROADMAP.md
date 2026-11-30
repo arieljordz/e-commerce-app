@@ -1,0 +1,30 @@
+# Development roadmap
+
+Build in vertical slices. Do not generate the whole app in one prompt.
+
+## Phase 0 — Discovery and foundation
+Confirm guest checkout, shipping fee policy, gateway/provider, COD serviceability, cancellation/refund policy and admin bootstrap. Create repo, lint/format, environment validation, health endpoint, DB connection and CI baseline.
+
+## Phase 1 — Authentication and layouts
+Customer registration/login/logout/reset, secure cookie strategy, admin seed/bootstrap procedure, authorization middleware, storefront/admin layouts and route guards.
+
+## Phase 2 — Catalogue and admin product management
+Categories, products, images, configurable variants, SKU uniqueness, variant stock, product listing/detail and admin CRUD.
+
+## Phase 3 — Cart and inventory
+Persistent cart, server-side price refresh, stock validation, inventory movement records, atomic adjustment and concurrency tests.
+
+## Phase 4 — Checkout and orders
+Address book, checkout preview, shipping fee policy, voucher rules if needed, order snapshots, idempotent order creation and COD.
+
+## Phase 5 — Online payments
+Choose gateway after verifying Philippine merchant availability and GCash/Maya support. Implement provider adapter, sandbox checkout, signed webhooks, idempotency, reconciliation and failure tests.
+
+## Phase 6 — Admin operations
+Order queue, manual shipping fee management, packing/shipping/delivery updates, cancellation handling, customer lookup, audit logs and reports.
+
+## Phase 7 — Quality and launch
+E2E critical paths, security review, accessibility, performance, backups, monitoring, production secrets, Vercel/Render/Atlas deployment and rollback checklist.
+
+## Release gate
+No production launch until payment webhook verification, inventory consistency, admin authorization, customer order ownership, privacy policy, terms, refund/cancellation and shipping policies are tested and documented.
