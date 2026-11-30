@@ -1,0 +1,30 @@
+import { NavLink, Outlet } from 'react-router';
+
+const links = [{ to: '/account', label: 'Overview', end: true }];
+
+export function AccountLayout() {
+  return (
+    <div className="flex flex-col gap-6 md:flex-row">
+      <nav aria-label="Account" className="md:w-48 md:shrink-0">
+        <ul className="flex gap-2 md:flex-col">
+          {links.map((link) => (
+            <li key={link.to}>
+              <NavLink
+                to={link.to}
+                end={link.end}
+                className={({ isActive }) =>
+                  `block rounded px-3 py-2 text-sm ${isActive ? 'bg-slate-100 font-semibold' : 'text-slate-600 hover:bg-slate-50'}`
+                }
+              >
+                {link.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <section className="min-w-0 flex-1">
+        <Outlet />
+      </section>
+    </div>
+  );
+}

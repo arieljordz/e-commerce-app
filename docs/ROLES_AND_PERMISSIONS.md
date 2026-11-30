@@ -5,7 +5,7 @@
 |---|---:|---:|---:|
 | Browse active catalogue | Yes | Yes | Yes |
 | Manage own profile/address | No | Yes | Yes (support policy only) |
-| Manage own cart/wishlist | No or session cart | Yes | No |
+| Manage own cart/wishlist | No (ADR-009) | Yes | No |
 | Create/view own orders | No | Yes | Yes |
 | Manage products/categories/variants | No | No | Yes |
 | Adjust stock | No | No | Yes |

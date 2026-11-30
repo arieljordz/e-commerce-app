@@ -6,13 +6,13 @@ A general-purpose, single-store online shop for the Philippine market. The custo
 ## Audiences and roles
 - `customer`: browses, manages own cart/profile/addresses/orders and eligible reviews.
 - `admin`: manages store operations through protected admin routes.
-- Guest: may browse; checkout policy (guest checkout vs account required) is a product decision to finalize.
+- Guest: may browse only. **Confirmed:** an account is required for cart, wishlist and checkout (ADR-009).
 
 Keep role count intentionally small. Do not implement seller accounts in v1.
 
 ## Business assumptions to confirm before launch
 - Gateway/provider and merchant eligibility for GCash/Maya.
-- Whether guest checkout is allowed.
+- ~~Whether guest checkout is allowed.~~ Decided: account required (ADR-009).
 - Shipping fee policy: flat fee, per-area table, or admin-entered per order.
 - COD serviceable areas and order-value limits.
 - Cancellation cutoff and refund handling.

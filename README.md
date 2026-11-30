@@ -23,6 +23,32 @@ This package is a **project guidance and planning kit**, not a prebuilt running 
 6. Start with `prompts/00-repository-audit-and-plan.md`.
 7. Ask Claude to implement one roadmap phase at a time. Do not ask it to generate the whole application in one enormous task.
 
+## Local development
+
+Requirements: Node.js 22.13+ (see `.nvmrc`), npm 10+, and a MongoDB Atlas dev cluster.
+
+```sh
+npm install                              # installs client + server (npm workspaces)
+cp server/.env.example server/.env       # then fill in MONGODB_URI from Atlas
+npm run dev                              # API on :5000 and storefront on :5173
+```
+
+Open http://localhost:5173 (storefront), http://localhost:5173/account and http://localhost:5173/admin. The API health check is http://localhost:5173/api/v1/health (proxied to the server).
+
+In Atlas, add your current IP under **Network Access**, create a database user, and copy the `mongodb+srv://` string from **Connect → Drivers** into `MONGODB_URI`.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Server (auto-restart) and Vite dev server together |
+| `npm run dev:server` / `npm run dev:client` | One side only |
+| `npm run lint` | ESLint over the whole repo |
+| `npm run format` / `npm run format:check` | Prettier (code only; Markdown docs are excluded) |
+| `npm run test` | Vitest for client and server (no database needed) |
+| `npm run build` | Production build of the client into `client/dist` |
+| `npm start` | Start the API (production) |
+
+CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every push to `main` and on pull requests.
+
 ## Important payment note
 GCash and Maya are payment methods, not a universal direct API contract. Select a gateway/provider that supports the methods and merchant onboarding available to your business in the Philippines. Keep provider-specific code behind `PaymentProvider`. Use sandbox credentials first and verify webhook signatures using the provider's official documentation.
 

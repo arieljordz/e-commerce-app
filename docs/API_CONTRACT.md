@@ -2,7 +2,10 @@
 
 Base path: `/api/v1`. Use JSON except provider webhook routes. Return a consistent envelope:
 - Success: `{ "data": ..., "meta": ... }`
-- Error: `{ "error": { "code": "...", "message": "...", "details": ... } }`
+- Error: `{ "error": { "code": "...", "message": "...", "details": ..., "requestId": "..." } }` — `details` only when useful (e.g. validation issues `[{ path, message }]`); `requestId` matches the `X-Request-Id` response header. Unexpected errors return `500 INTERNAL_ERROR` with a generic message.
+
+## Operations
+- `GET /health` — liveness for Render. `200 { data: { status: "ok", database, uptimeSeconds } }`. Implemented (Phase 0).
 
 ## Public
 - `GET /products` — search/filter/sort/paginate active products.
