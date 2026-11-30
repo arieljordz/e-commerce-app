@@ -13,6 +13,8 @@ export class ApiClientError extends Error {
 }
 
 async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) {
+  // FormData (file uploads) is sent as multipart; the browser sets its boundary header.
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   let response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
@@ -21,10 +23,10 @@ async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) 
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
         ...headers,
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch (err) {
     if (err?.name === 'AbortError') throw err;

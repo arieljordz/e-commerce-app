@@ -31,11 +31,33 @@ export function capturingEmailService() {
   };
 }
 
-export function buildTestApp(envOverrides, { emailService, rateLimits } = {}) {
+/** Image storage that keeps uploads in memory; `failRemove` simulates a provider outage. */
+export function memoryStorage() {
+  const files = new Map();
+  let counter = 0;
+  return {
+    provider: 'memory',
+    files,
+    failRemove: false,
+    async upload(buffer, { extension }) {
+      counter += 1;
+      const publicId = `test/image-${counter}.${extension}`;
+      files.set(publicId, buffer);
+      return { publicId, url: `https://images.test/${publicId}` };
+    },
+    async remove(publicId) {
+      if (this.failRemove) throw new Error('storage unavailable');
+      files.delete(publicId);
+    },
+  };
+}
+
+export function buildTestApp(envOverrides, { emailService, rateLimits, storage } = {}) {
   return createApp({
     config: testConfig(envOverrides),
     logger: silentLogger(),
     emailService: emailService ?? capturingEmailService(),
+    storage: storage ?? memoryStorage(),
     rateLimits,
   });
 }

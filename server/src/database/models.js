@@ -3,5 +3,18 @@ import { User } from '../modules/users/user.model.js';
 import { Session } from '../modules/auth/session.model.js';
 import { PasswordResetToken } from '../modules/auth/passwordResetToken.model.js';
 import { AuditLog } from '../modules/audit-logs/auditLog.model.js';
+import { Category } from '../modules/categories/category.model.js';
+import { Product } from '../modules/products/product.model.js';
+import { ProductVariant } from '../modules/products/productVariant.model.js';
+import { InventoryMovement } from '../modules/inventory/inventoryMovement.model.js';
 
-export const models = [User, Session, PasswordResetToken, AuditLog];
+export const models = [
+  User,
+  Session,
+  PasswordResetToken,
+  AuditLog,
+  Category,
+  Product,
+  ProductVariant,
+  InventoryMovement,
+];

@@ -1,6 +1,6 @@
 # MongoDB database architecture
 
-> **Status: Approved 2026-12-01 (prompt 02).** No collections exist yet; each is created in the phase that first needs it.
+> **Status: Approved 2026-12-01 (prompt 02).** Each collection is created in the phase that first needs it. Implemented: identity and audit collections (Phase 1); `categories`, `products`, `productVariants`, `inventoryMovements` (Phase 2).
 
 ## Conventions
 - Money: integer centavos in fields ending `Centavos` (₱125.50 = `12550`), with `currency: "PHP"` on documents that carry prices or amounts. Validated as non-negative safe integers.
@@ -92,8 +92,8 @@ Free-text address fields for v1; a PSGC-based region/province/city picker can be
 ## Catalogue
 
 ### categories (Phase 2)
-`name` (1–60), `slug` (unique, `^[a-z0-9-]+$`), `description` (≤500), `image` `{ publicId, url }`, `parentId` (null or a top-level category — max depth 2), `isActive`, `sortOrder` (int).
-Index: `{ slug: 1 }` unique. The collection is small; the full active tree is loaded and cached in memory for 60 s.
+`name` (1–60), `slug` (unique, `^[a-z0-9-]+$`), `description` (≤500), `parentId` (null or a top-level category — max depth 2), `isActive`, `sortOrder` (int).
+Index: `{ slug: 1 }` unique. The collection is small; the full active tree is loaded and cached in memory for 60 s. The planned category `image` is deferred until a page shows category images.
 
 ### products (Phase 2)
 | Field | Type | Rules |
@@ -104,13 +104,14 @@ Index: `{ slug: 1 }` unique. The collection is small; the full active tree is lo
 | `categoryIds` | [ObjectId] | 1–5 |
 | `brand` | String | optional, ≤ 60 |
 | `tags` | [String] | ≤ 20, each ≤ 30, lower-case |
-| `images` | [{ publicId, url, alt, sortOrder }] | ≤ 10 |
+| `images` | [{ _id, publicId, url, alt }] | ≤ 10, kept in display order (array order replaces `sortOrder`; the first is the cover). The API addresses images by `_id` |
 | `status` | String | `draft` \| `active` \| `archived` |
 | `options` | [{ name, values: [String] }] | 0–3 options, each 1–20 values; empty = simple product |
 | `priceMinCentavos`, `priceMaxCentavos` | Number | denormalized from active variants; maintained by the variant service |
 | `currency` | String | `PHP` |
 | `ratingAverage` (0–5, 1 decimal), `ratingCount` | Number | denormalized from published reviews |
-| `publishedAt` | Date | set on first activation |
+| `publishedAt` | Date | set on first activation; freezes `slug` |
+| `version` | Number | optimistic concurrency for detail, option and status changes |
 
 Indexes:
 - `{ slug: 1 }` unique — product detail.
@@ -143,7 +144,7 @@ Indexes:
 
 Stock invariant: `stockOnHand >= 0` always, enforced by conditional updates (`stockOnHand: { $gte: qty }`) and schema `min: 0`.
 
-### inventoryMovements (Phase 3)
+### inventoryMovements (Phase 2: `initial` only; other types from Phase 3)
 | Field | Type | Rules |
 |---|---|---|
 | `variantId`, `productId` | ObjectId | required |

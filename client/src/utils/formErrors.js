@@ -20,3 +20,8 @@ export function toFormErrors(error) {
     formError: hasFieldErrors && error.code === 'VALIDATION_ERROR' ? null : error.message,
   };
 }
+
+/** Same as toFormErrors, but empty when there is no error yet. */
+export function formErrorsOf(error) {
+  return error ? toFormErrors(error) : { fieldErrors: {}, formError: null };
+}

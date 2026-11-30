@@ -74,3 +74,16 @@ Decision: Use a weighted text index on name/brand/tags for v1 search.
 Alternatives: Atlas Search (typo tolerance, autocomplete; extra index configuration and cost); regex search (no index use).
 Consequences: Whole-word matches only. Swapping to Atlas Search later changes only the catalog service, not the API.
 Date: 2026-12-01
+
+## ADR-015 — Image storage adapter: local disk in development, Cloudinary in production (Accepted)
+Context: Product images need durable hosting; Render's disk is wiped on every deploy, and no Cloudinary account exists yet for development.
+Decision: A storage adapter with two methods (`upload`, `remove`). The `local` driver writes to `server/uploads/`, served at `/uploads`, for development only — the server refuses to start with it in production. The `cloudinary` driver calls Cloudinary's signed REST upload/destroy API with `fetch` (no SDK). Uploads go browser → API (multer, memory, 5 MB) → provider; the type is checked from the file bytes (JPEG/PNG/WebP, never SVG). The API uploads first, attaches with a conditional update, and deletes the upload if attaching fails.
+Alternatives: Cloudinary Node SDK (heavier than needed for two calls); signed direct browser uploads (less API traffic, but the API could not check file contents before storing).
+Consequences: Production needs `STORAGE_PROVIDER=cloudinary` and the Cloudinary secrets. A failed provider delete leaves an orphaned file (logged), never a broken product.
+Date: 2026-12-01
+
+## ADR-016 — Phase 2 dependencies: multer and TanStack Query (Accepted)
+Decision: `multer` 2 (server) parses multipart image uploads into memory with size and count limits; it is maintained by the Express project and supports Express 5. `@tanstack/react-query` 5 (client) caches server state (catalogue, admin editor) with loading/error states and invalidation after mutations; it supports React 19.
+Alternatives: `busboy` directly (more code for the same limits); hand-written fetch hooks (would re-implement caching, deduplication and invalidation).
+Consequences: Server state lives in React Query; auth state stays in `AuthProvider`.
+Date: 2026-12-01

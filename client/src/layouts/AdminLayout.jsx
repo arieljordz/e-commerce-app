@@ -3,7 +3,11 @@ import { SkipLink } from '../components/SkipLink.jsx';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 
-const links = [{ to: '/admin', label: 'Dashboard', end: true }];
+const links = [
+  { to: '/admin', label: 'Dashboard', end: true },
+  { to: '/admin/products', label: 'Products' },
+  { to: '/admin/categories', label: 'Categories' },
+];
 
 export function AdminLayout() {
   const { user } = useAuth();

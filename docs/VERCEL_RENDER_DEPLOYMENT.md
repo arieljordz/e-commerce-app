@@ -17,7 +17,7 @@ Hosting uses the default domains: `<project>.vercel.app` for the client and `<se
 - Build command: `npm ci --workspace server --include-workspace-root=false --omit=dev`
 - Start command: `npm start --workspace server`
 - Node version comes from `engines` (`>=22.13.0`); pin with `NODE_VERSION` if Render picks something else.
-- Environment: `NODE_ENV=production`, `CLIENT_ORIGIN=https://<project>.vercel.app`, `MONGODB_URI`, `TRUST_PROXY`, `ACCESS_TOKEN_SECRET`, `IP_HASH_SECRET` (new random values, not the development ones). Render sets `PORT`.
+- Environment: `NODE_ENV=production`, `CLIENT_ORIGIN=https://<project>.vercel.app`, `MONGODB_URI`, `TRUST_PROXY`, `ACCESS_TOKEN_SECRET`, `IP_HASH_SECRET` (new random values, not the development ones), `STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` (e.g. `store-prod`). Render sets `PORT`. The API refuses to start with local image storage in production because Render's disk is wiped on every deploy.
 - `TRUST_PROXY`: requests pass through Vercel and then Render's proxy. Start with `1`; confirm the correct hop count in Phase 1 (rate limiting relies on the client IP) by logging `req.ip` on staging.
 - Health check path: `/api/v1/health` (always 200 while the process is serving; body reports `database` state).
 - CORS is restricted to `CLIENT_ORIGIN`. Vercel preview deployments have their own URLs; add them to `CLIENT_ORIGIN` only if previews must call the API.

@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { vi } from 'vitest';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '../app/queryClient.js';
 import { routes } from '../app/routes.jsx';
 import { AuthProvider } from '../features/auth/AuthProvider.jsx';
 
@@ -25,9 +27,10 @@ export function mockApi(table) {
     'fetch',
     vi.fn(async (url, init = {}) => {
       const key = `${init.method ?? 'GET'} ${String(url).replace('/api/v1', '')}`;
-      const body = init.body ? JSON.parse(init.body) : undefined;
+      const body = typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? undefined);
       calls.push({ key, body });
-      const entry = table[key];
+      // An exact entry ("GET /products?page=2") wins over one without the query string.
+      const entry = table[key] ?? table[key.split('?')[0]];
       const [status, payload] =
         typeof entry === 'function'
           ? entry(body)
@@ -49,10 +52,14 @@ export function mockSession(user, extra = {}) {
 
 export function renderApp(path) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
+  // A fresh cache per test, without retries, so failures show immediately.
+  const queryClient = createQueryClient({ retry: false });
   render(
-    <AuthProvider>
-      <RouterProvider router={router} />
-    </AuthProvider>,
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </QueryClientProvider>,
   );
   return router;
 }

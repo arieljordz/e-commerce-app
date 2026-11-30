@@ -15,6 +15,8 @@ Status (2026-12-01): implemented on branch `feat/phase-1-auth` — auth endpoint
 ## Phase 2 — Catalogue and admin product management
 Categories, products, images, configurable variants, SKU uniqueness, variant stock, product listing/detail and admin CRUD.
 
+Status (2026-12-01): implemented on branch `feat/phase-2-catalog` — two-level categories; products with optimistic versioning; options (add-only once variants exist); variant matrix with opening-stock `initial` movements in one transaction; image uploads through a storage adapter (local disk in development, Cloudinary in production — ADR-015); public listing with search, category and price filters, sorting and pagination; product detail with variant selection; admin categories page and product editor. Restocks/adjustments and add-to-cart come in Phase 3.
+
 ## Phase 3 — Cart and inventory
 Persistent cart, server-side price refresh, stock validation, inventory movement records, atomic adjustment and concurrency tests.
 

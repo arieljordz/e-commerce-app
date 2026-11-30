@@ -9,6 +9,8 @@ export default defineConfig({
     // Same-origin API in development, mirroring the Vercel rewrite in production.
     proxy: {
       '/api': { target: 'http://localhost:5000', changeOrigin: false },
+      // Images saved by the API's local storage driver (STORAGE_PROVIDER=local).
+      '/uploads': { target: 'http://localhost:5000', changeOrigin: false },
     },
   },
   test: {

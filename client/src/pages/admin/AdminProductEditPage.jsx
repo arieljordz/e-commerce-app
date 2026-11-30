@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { updateProduct } from '../../services/adminCatalogApi.js';
+import { useAdminProduct } from '../../features/admin-catalog/queries.js';
+import { useProductMutation } from '../../features/admin-catalog/useProductMutation.js';
+import { ProductDetailsForm } from '../../features/admin-catalog/ProductDetailsForm.jsx';
+import { toDetailsBody } from '../../features/admin-catalog/productForm.js';
+import { StatusPanel } from '../../features/admin-catalog/StatusPanel.jsx';
+import { ImagesPanel } from '../../features/admin-catalog/ImagesPanel.jsx';
+import { OptionsPanel } from '../../features/admin-catalog/OptionsPanel.jsx';
+import { VariantsPanel } from '../../features/admin-catalog/VariantsPanel.jsx';
+import { Panel } from '../../components/ui/Fields.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { PageLoading } from '../../components/ui/PageLoading.jsx';
+import { NotFoundPage } from '../NotFoundPage.jsx';
+
+function DetailsPanel({ product, refetch }) {
+  const [reloads, setReloads] = useState(0);
+  const save = useProductMutation(product.id, (form) =>
+    updateProduct(product.id, {
+      version: product.version,
+      ...toDetailsBody(form, { includeSlug: product.slugEditable }),
+    }),
+  );
+  const conflict = save.error?.code === 'VERSION_CONFLICT';
+  return (
+    <Panel title="Details">
+      {conflict && (
+        <div className="space-y-2">
+          <FormAlert>
+            Someone else changed this product while you were editing. Reload to see their changes;
+            your unsaved edits will be lost.
+          </FormAlert>
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              await refetch();
+              save.reset();
+              setReloads((n) => n + 1);
+            }}
+          >
+            Reload product
+          </Button>
+        </div>
+      )}
+      <ProductDetailsForm
+        // Remounted after a reload so the form shows the server's latest values.
+        key={`${product.id}-${reloads}`}
+        product={product}
+        submitLabel="Save details"
+        onSubmit={(form) => save.mutate(form)}
+        pending={save.isPending}
+        error={conflict ? null : save.error}
+        success={save.isSuccess ? 'Details saved.' : null}
+      />
+    </Panel>
+  );
+}
+
+export function AdminProductEditPage() {
+  const { id } = useParams();
+  const query = useAdminProduct(id);
+
+  if (query.isPending) return <PageLoading label="Loading product…" />;
+  if (query.isError) {
+    if ([400, 404].includes(query.error.status)) return <NotFoundPage />;
+    return <FormAlert>{query.error.message}</FormAlert>;
+  }
+  const product = query.data;
+
+  return (
+    <div className="max-w-5xl space-y-6">
+      <div>
+        <Link to="/admin/products" className="text-sm text-slate-600 hover:text-slate-900">
+          ← Products
+        </Link>
+        <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="min-w-0 space-y-6">
+          <DetailsPanel product={product} refetch={query.refetch} />
+          <OptionsPanel
+            key={`options-${product.options.map((o) => o.values.join()).join('|')}`}
+            product={product}
+          />
+          <VariantsPanel product={product} />
+        </div>
+        <div className="space-y-6">
+          <StatusPanel product={product} />
+          <ImagesPanel product={product} />
+        </div>
+      </div>
+    </div>
+  );
+}

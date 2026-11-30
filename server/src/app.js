@@ -11,7 +11,16 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createUsersService } from './modules/users/users.service.js';
 import { createMeRouter } from './modules/users/me.routes.js';
 import { createAuditLogService } from './modules/audit-logs/auditLogs.service.js';
+import { createCategoriesService } from './modules/categories/categories.service.js';
+import { createCategoriesRouter } from './modules/categories/categories.routes.js';
+import { createProductsService } from './modules/products/products.service.js';
+import { createVariantsService } from './modules/products/variants.service.js';
+import { createCatalogService } from './modules/products/catalog.service.js';
+import { createProductsRouter } from './modules/products/products.routes.js';
+import { createInventoryService } from './modules/inventory/inventory.service.js';
+import { createAdminRouter } from './modules/admin/admin.routes.js';
 import { createEmailService } from './integrations/email/index.js';
+import { createStorage, LOCAL_UPLOAD_DIR } from './integrations/storage/index.js';
 import { createAuthenticate } from './middleware/authenticate.js';
 import { originCheck } from './middleware/originCheck.js';
 import { createRateLimiters } from './middleware/rateLimit.js';
@@ -21,7 +30,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
 /** Wires services together. Tests can pass replacements (e.g. a capturing email service). */
-export function createServices({ config, logger, emailService }) {
+export function createServices({ config, logger, emailService, storage }) {
   const email =
     emailService ??
     createEmailService({
@@ -32,16 +41,33 @@ export function createServices({ config, logger, emailService }) {
   const auditLogs = createAuditLogService({ ipHashSecret: config.ipHashSecret });
   const authService = createAuthService({ config, emailService: email, logger });
   const usersService = createUsersService({ auditLogs });
-  return { emailService: email, auditLogs, authService, usersService };
+  const imageStorage = storage ?? createStorage({ config });
+  const inventoryService = createInventoryService();
+  const categoriesService = createCategoriesService({ auditLogs });
+  const productsService = createProductsService({ auditLogs, storage: imageStorage, logger });
+  const variantsService = createVariantsService({ auditLogs, inventoryService });
+  const catalogService = createCatalogService({ categoriesService });
+  return {
+    emailService: email,
+    storage: imageStorage,
+    auditLogs,
+    authService,
+    usersService,
+    inventoryService,
+    categoriesService,
+    productsService,
+    variantsService,
+    catalogService,
+  };
 }
 
 /**
  * Builds the Express app without connecting to the database or listening,
  * so tests can exercise it directly with supertest.
  */
-export function createApp({ config, logger, emailService, rateLimits }) {
+export function createApp({ config, logger, emailService, storage, rateLimits }) {
   const app = express();
-  const services = createServices({ config, logger, emailService });
+  const services = createServices({ config, logger, emailService, storage });
   const limiters = createRateLimiters(rateLimits);
   const authenticate = createAuthenticate(services.authService.accessTokens);
 
@@ -108,7 +134,18 @@ export function createApp({ config, logger, emailService, rateLimits }) {
       rateLimits: limiters,
     }),
   );
+  api.use('/categories', createCategoriesRouter(services));
+  api.use('/products', createProductsRouter(services));
+  api.use('/admin', createAdminRouter({ authenticate, services }));
   app.use('/api/v1', api);
+
+  // Development image storage (production uses Cloudinary URLs directly).
+  if (services.storage.provider === 'local') {
+    app.use(
+      '/uploads',
+      express.static(LOCAL_UPLOAD_DIR, { index: false, dotfiles: 'deny', maxAge: '1h' }),
+    );
+  }
 
   app.use(notFound);
   app.use(errorHandler);

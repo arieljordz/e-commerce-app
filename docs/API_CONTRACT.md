@@ -1,6 +1,6 @@
 # API contract
 
-> **Status: Approved 2026-12-01 (prompt 02).** Implemented so far: `GET /health` (Phase 0); auth and `/me` profile/password endpoints (Phase 1). Each endpoint gets concrete zod schemas and tests in the phase that builds it; this document is updated in the same change.
+> **Status: Approved 2026-12-01 (prompt 02).** Implemented so far: `GET /health` (Phase 0); auth and `/me` profile/password endpoints (Phase 1); public and admin catalogue endpoints (Phase 2). Each endpoint gets concrete zod schemas and tests in the phase that builds it; this document is updated in the same change.
 
 Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 
@@ -31,7 +31,11 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | 403 | `FORBIDDEN` | Signed in but wrong role, or `Origin` check failed |
 | 404 | `NOT_FOUND` | Missing or not yours |
 | 409 | `OUT_OF_STOCK`, `PRICE_CHANGED`, `PRODUCT_UNAVAILABLE`, `VOUCHER_INVALID`, `VOUCHER_LIMIT_REACHED`, `COD_LIMIT_EXCEEDED`, `INVALID_STATE_TRANSITION`, `IDEMPOTENCY_KEY_REUSED`, `VERSION_CONFLICT`, `EMAIL_TAKEN`, `SKU_TAKEN`, `SKU_LOCKED` | Business rule conflicts |
+| 409 | `SLUG_TAKEN`, `SLUG_LOCKED`, `CATEGORY_IN_USE`, `CATEGORY_HAS_CHILDREN`, `CATEGORY_TOO_DEEP`, `PRODUCT_INCOMPLETE` (`details`: what is missing), `OPTIONS_LOCKED`, `VARIANT_EXISTS`, `LAST_ACTIVE_VARIANT`, `IMAGE_LIMIT_REACHED`, `IMAGE_REQUIRED`, `DUPLICATE` (unique-index race) | Catalogue conflicts (Phase 2) |
+| 400 | `INVALID_UPLOAD` | Multipart request without exactly one file in the `image` field |
 | 413 | `PAYLOAD_TOO_LARGE` | Body over 100 KB (image uploads have their own limit) |
+| 413 | `FILE_TOO_LARGE` | Image over 5 MB |
+| 415 | `UNSUPPORTED_IMAGE_TYPE` | File bytes are not JPEG, PNG or WebP (declared type and file name are ignored) |
 | 429 | `RATE_LIMITED` | Rate limit hit; `Retry-After` header set |
 
 ---
@@ -67,12 +71,12 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | `GET /me/notifications` | 👤 | `?page&limit&unread=true` | `meta.unreadCount` included |
 | `POST /me/notifications/read` | 👤 | `{ ids: [...] }` or `{ all: true }` | `204` |
 
-## Catalogue (public) — Phase 2
+## Catalogue (public) — Phase 2 (implemented)
 | Method & path | Role | Request | Notes |
 |---|---|---|---|
-| `GET /categories` | 🌐 | — | Active tree |
-| `GET /products` | 🌐 | `?q&category=<slug>&minPrice&maxPrice&sort=newest\|price_asc\|price_desc\|name&page&limit` | Cards: `{ id, slug, name, image, priceMinCentavos, priceMaxCentavos, compareAt?, ratingAverage, ratingCount, available }` |
-| `GET /products/:slug` | 🌐 | — | Product, options, active variants `{ id, sku, optionValues, priceCentavos, compareAtPriceCentavos, available, lowStock }`. Exact stock counts are not exposed; `lowStock` is true when ≤ threshold |
+| `GET /categories` | 🌐 | — | Active tree `[{ id, name, slug, description, parentId, isActive, sortOrder, children }]` sorted by `sortOrder` then name. A hidden parent hides its children. Cached 60 s |
+| `GET /products` | 🌐 | `?q&category=<slug>&minPrice&maxPrice&sort=relevance\|newest\|price_asc\|price_desc\|name&page&limit` | Active products only; `category` includes its subcategories; `minPrice`/`maxPrice` are **whole pesos** and match overlapping price ranges; default sort `relevance` with `q`, else `newest`; `limit` default 24, max 60. Cards: `{ id, slug, name, brand, image, priceMinCentavos, priceMaxCentavos, compareAtPriceCentavos, currency, ratingAverage, ratingCount, available }` (`compareAtPriceCentavos` of the cheapest active variant) |
+| `GET /products/:slug` | 🌐 | — | Card fields plus `description, tags, images[{ id, url, alt }], options, categories[{ id, name, slug }]` and active variants `{ id, sku, optionValues, priceCentavos, compareAtPriceCentavos, currency, available, lowStock }`. Exact stock counts are not exposed; `lowStock` is true when in stock and ≤ threshold. Drafts and archived products return 404 |
 | `GET /products/:slug/reviews` | 🌐 | `?page&limit` | Published reviews only |
 
 ## Cart and wishlist — Phase 3
@@ -110,16 +114,22 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 **Catalogue (Phase 2)**
 | Method & path | Notes |
 |---|---|
-| `GET/POST /admin/categories`, `PATCH/DELETE /admin/categories/:id` | Delete only if no products use it, else `409 CATEGORY_IN_USE` |
-| `GET /admin/products` | `?q&status&category&page&limit` |
-| `POST /admin/products` | Creates `draft`; with no options a default variant is created |
-| `GET/PATCH /admin/products/:id` | `PATCH` requires `version` |
-| `POST /admin/products/:id/status` | `{ status }` — activation requires ≥ 1 active variant with a price and ≥ 1 image |
-| `POST /admin/products/:id/images` | multipart upload (≤ 5 MB, jpeg/png/webp; type checked from file bytes) → Cloudinary |
-| `DELETE /admin/products/:id/images/:publicId` | |
-| `PUT /admin/products/:id/options` | Set options; returns variant combinations to create. Can't remove an option value used by an ordered variant |
-| `POST /admin/products/:id/variants` | Create one or many (generated matrix) with sku, price, initial stock (writes `initial` movement) |
-| `PATCH /admin/variants/:id` | price, compareAt, isActive, lowStockThreshold, sku (→ `409 SKU_LOCKED` once ordered) |
+| `GET /admin/categories` | Full tree including hidden categories |
+| `POST /admin/categories` | `{ name, slug?, description?, parentId?, isActive?, sortOrder? }` — slug generated from the name when omitted; one level of nesting (`409 CATEGORY_TOO_DEEP`) |
+| `PATCH /admin/categories/:id` | Any of the create fields |
+| `DELETE /admin/categories/:id` | Only when unused: `409 CATEGORY_HAS_CHILDREN` / `409 CATEGORY_IN_USE` (any product, including archived); otherwise deactivate it |
+| `GET /admin/products` | `?q&status&category=<id>&page&limit` — `q` matches the name or an exact SKU; most recently edited first; `limit` default 20, max 100 |
+| `POST /admin/products` | `{ name, categoryIds[1–5], description?, brand?, tags? }` → draft with a unique generated slug. **Changed:** no default variant is created automatically; a simple product gets its single variant through `POST …/variants` with empty `optionValues` |
+| `GET /admin/products/:id` | Product with all variants (admin shape includes `stockOnHand`, `hasBeenOrdered`, `version`, `slugEditable`) |
+| `PATCH /admin/products/:id` | `{ version, name?, slug?, description?, categoryIds?, brand? (null clears), tags? }` — stale `version` → `409 VERSION_CONFLICT`; `slug` only until first publication (`409 SLUG_LOCKED`) |
+| `POST /admin/products/:id/status` | `{ status }` — draft→active/archived, active→archived, archived→active (else `409 INVALID_STATE_TRANSITION`). Activation requires ≥ 1 active variant and ≥ 1 image (`409 PRODUCT_INCOMPLETE`); first activation sets `publishedAt` |
+| `POST /admin/products/:id/images` | multipart `image` (one file, ≤ 5 MB, JPEG/PNG/WebP checked from the bytes) and optional `alt` → storage adapter (Cloudinary in production). Max 10 (`409 IMAGE_LIMIT_REACHED`); the upload is deleted again if it cannot be attached |
+| `PUT /admin/products/:id/images/order` | `{ imageIds }` — every image id exactly once; the first is the cover |
+| `PATCH /admin/products/:id/images/:imageId` | `{ alt }` |
+| `DELETE /admin/products/:id/images/:imageId` | **Changed:** addressed by the image id, not the storage public id. An active product keeps at least one image (`409 IMAGE_REQUIRED`) |
+| `PUT /admin/products/:id/options` | `{ version, options: [{ name, values[] }] }` (0–3 options, 1–20 values each, unique case-insensitively, no `\|` or `=`). Free to change until variants exist; then values can only be added (`409 OPTIONS_LOCKED`). Returns the product; the client computes the missing combinations |
+| `POST /admin/products/:id/variants` | `{ variants: [{ optionValues, sku, priceCentavos, compareAtPriceCentavos?, initialStock?, lowStockThreshold?, isActive? }] }` (1–200). Variants, `initial` movements (stock > 0), price range and audit entry commit in one transaction. `409 SKU_TAKEN` / `VARIANT_EXISTS` |
+| `PATCH /admin/variants/:id` | `{ sku?, priceCentavos?, compareAtPriceCentavos? (null clears), lowStockThreshold?, isActive? }` — stock is not editable here (Phase 3 adjustments); `409 SKU_LOCKED` once ordered; `409 LAST_ACTIVE_VARIANT` when deactivating the only active variant of an active product |
 
 **Inventory (Phase 3)**
 | Method & path | Notes |

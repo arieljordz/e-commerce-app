@@ -14,7 +14,8 @@ export function validate(schemas) {
         validated[part] = schemas[part].parse(req[part] ?? {});
       }
     }
-    req.validated = validated;
+    // Merged, so a route can validate params before a multipart body is parsed.
+    req.validated = { ...req.validated, ...validated };
     next();
   };
 }

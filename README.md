@@ -67,7 +67,13 @@ Emails are printed in the API's terminal (console email driver) instead of being
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every push to `main` and on pull requests.
 
-> **Adding dependencies:** npm sometimes drops platform-specific optional packages (for example Rolldown's native binding, used by Vite) from `package-lock.json` when installing a single package. After `npm install <pkg>`, check that `npm run build` still works; if it fails with "Cannot find native binding", delete `node_modules` and `package-lock.json` and run `npm install` again.
+> **Adding dependencies:** npm sometimes drops platform-specific optional packages (native bindings for Rolldown and Lightning CSS, used by Vite and Tailwind) from `package-lock.json` when installing. After installing, check that `npm run build` still works and that `git diff package-lock.json` does not remove `@rolldown/binding-*` or `lightningcss-*` entries (CI on Linux needs them). If it does, stop the dev servers, delete `node_modules` and `package-lock.json`, and run `npm install` again.
+
+### Product images in development
+With the default `STORAGE_PROVIDER=local`, uploaded images are saved in `server/uploads/` (gitignored) and served at `/uploads` through the Vite proxy. To try Cloudinary locally, set `STORAGE_PROVIDER=cloudinary` and the `CLOUDINARY_*` variables in `server/.env` (see `docs/ENVIRONMENT_VARIABLES.md`). Production always uses Cloudinary.
+
+### Indexes for new collections
+Phase 2 adds the `categories`, `products`, `productVariants` and `inventoryMovements` collections. Development builds their indexes on startup. For production, run `npm run db:sync-indexes -w server -- --dry-run`, review, then run it without `--dry-run`.
 
 ## Important payment note
 GCash and Maya are payment methods, not a universal direct API contract. Select a gateway/provider that supports the methods and merchant onboarding available to your business in the Philippines. Keep provider-specific code behind `PaymentProvider`. Use sandbox credentials first and verify webhook signatures using the provider's official documentation.

@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
+import { SearchForm } from '../features/catalog/SearchForm.jsx';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
@@ -64,11 +65,17 @@ export function StorefrontLayout() {
           <Link to="/" className="text-lg font-bold tracking-tight">
             {APP_NAME}
           </Link>
+          <SearchForm />
           <nav aria-label="Main">
             <ul className="flex flex-wrap items-center gap-2">
               <li>
                 <NavLink to="/" end className={navClass}>
                   Home
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/products" className={navClass}>
+                  Shop
                 </NavLink>
               </li>
               <AccountNav />

@@ -7,3 +7,5 @@ coverage/
 .DS_Store
 *.log
 .vercel/
+# Development image uploads (STORAGE_PROVIDER=local)
+server/uploads/

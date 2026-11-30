@@ -27,6 +27,11 @@ Validated at startup by `server/src/config/env.js`. Invalid or missing values st
 | `IP_HASH_SECRET` | **yes** | — | Keys the hash stored instead of raw IP addresses (sessions, audit log). Random, ≥ 32 characters. |
 | `APP_URL` | no | first `CLIENT_ORIGIN` | Base URL for links in emails (password reset). |
 | `EMAIL_PROVIDER` | no | `console` | Only `console` exists: prints emails in development, logs a warning and sends nothing in production. |
+| `STORAGE_PROVIDER` | no | `local` | Product images. `local` saves to `server/uploads/` (development only; refused in production). `cloudinary` uses the variables below (ADR-015). |
+| `CLOUDINARY_CLOUD_NAME` | with `cloudinary` | — | Cloudinary console → Settings → API Keys. |
+| `CLOUDINARY_API_KEY` | with `cloudinary` | — | |
+| `CLOUDINARY_API_SECRET` | with `cloudinary` | — | **Secret.** Signs upload/delete requests on the server; never sent to the browser. |
+| `CLOUDINARY_FOLDER` | no | `store` | Upload folder (letters, numbers, `_`, `-`, `/`). Use one per environment, e.g. `store-dev` and `store-prod`. |
 
 Generate a secret:
 ```sh
@@ -37,7 +42,6 @@ Refresh tokens are random values stored hashed, so they need no signing secret.
 
 ### Added in later phases (not read yet)
 - `COOKIE_DOMAIN` only if a custom domain is added later.
-- Phase 2 (images): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
 - Phase 5 (payments): `PAYMENT_PROVIDER`, `PAYMENT_SECRET_KEY`, `PAYMENT_PUBLIC_KEY` (only if the provider needs a browser-safe key), `PAYMENT_WEBHOOK_SECRET`.
 - Phase 7 (deployment): the real email provider's settings, added together with its driver.
 

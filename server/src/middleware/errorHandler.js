@@ -18,6 +18,22 @@ function toApiError(err) {
     return new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
   }
 
+  // Errors raised by multer (image uploads).
+  if (err?.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return new ApiError(413, 'FILE_TOO_LARGE', 'Images must be 5 MB or smaller');
+    }
+    return new ApiError(400, 'INVALID_UPLOAD', 'Upload one image in the "image" field');
+  }
+  if (err?.message === 'Multipart: Boundary not found') {
+    return new ApiError(400, 'INVALID_UPLOAD', 'Upload one image in the "image" field');
+  }
+
+  // Duplicate key from a unique index that no service-level check caught (a race).
+  if (err?.code === 11000) {
+    return ApiError.conflict('DUPLICATE', 'That value is already in use');
+  }
+
   return null;
 }
 
