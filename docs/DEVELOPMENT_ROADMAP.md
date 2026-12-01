@@ -35,6 +35,8 @@ Status (2026-12-01): implemented — PayMongo Checkout Sessions adapter (ADR-018
 ## Phase 6 — Admin operations
 Order queue, manual shipping fee management, packing/shipping/delivery updates, cancellation handling, customer lookup, audit logs and reports.
 
+Status (2026-12-01): implemented — admin order queue and detail with guarded fulfilment transitions, COD cash collection on delivery, failed delivery and returns (restock once), admin cancellation, per-order shipping fee changes, manual refund recording and internal notes; vouchers (admin screens, checkout, race-free limits, given back on cancel); reviews after delivery with moderation and rating sync; in-app notifications for customers and admin alerts (late payments, amount mismatches); admin customers (lookup, deactivate), admin accounts, audit log page; dashboard. Still open: email/SMS for notifications (only if configured, Phase 7), reports beyond the dashboard.
+
 ## Phase 7 — Quality and launch
 E2E critical paths, security review, accessibility, performance, backups, monitoring, production secrets, Vercel/Render/Atlas deployment and rollback checklist.
 

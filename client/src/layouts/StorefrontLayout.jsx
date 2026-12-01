@@ -4,6 +4,7 @@ import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { SearchForm } from '../features/catalog/SearchForm.jsx';
 import { CartLink } from '../features/cart/CartLink.jsx';
+import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
@@ -46,9 +47,14 @@ function AccountNav() {
         </li>
       )}
       {user.role === 'customer' && (
-        <li>
-          <CartLink className={navClass} />
-        </li>
+        <>
+          <li>
+            <CartLink className={navClass} />
+          </li>
+          <li>
+            <NotificationsLink className={navClass} />
+          </li>
+        </>
       )}
       <li>
         <NavLink to="/account" className={navClass}>

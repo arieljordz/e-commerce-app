@@ -14,6 +14,9 @@ import { StoreSettings } from '../modules/settings/storeSettings.model.js';
 import { Order } from '../modules/orders/order.model.js';
 import { Payment } from '../modules/payments/payment.model.js';
 import { PaymentEvent } from '../modules/payments/paymentEvent.model.js';
+import { Voucher, VoucherUsage } from '../modules/vouchers/voucher.model.js';
+import { Review } from '../modules/reviews/review.model.js';
+import { Notification } from '../modules/notifications/notification.model.js';
 
 export const models = [
   User,
@@ -31,4 +34,8 @@ export const models = [
   Order,
   Payment,
   PaymentEvent,
+  Voucher,
+  VoucherUsage,
+  Review,
+  Notification,
 ];

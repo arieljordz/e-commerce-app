@@ -71,7 +71,7 @@ Every admin write is recorded in the audit log, including: product price/stock c
 
 ### Admins
 - v1 starts with **one admin** (the store owner), created by the seed script.
-- The screen for adding and removing admins is built in Phase 6. Until then, extra admins are added by running the seed script again.
+- Admins can add other admins from Admin → Team (Phase 6); the seed script still works. Removing admins is not offered in v1.
 
 ## Open (blocks the phase noted)
 | Question | Blocks |

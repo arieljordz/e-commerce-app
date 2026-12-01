@@ -1,5 +1,6 @@
 import { AuditLog } from './auditLog.model.js';
 import { hashIp } from '../../utils/crypto.js';
+import { pageMeta } from '../../utils/schemas.js';
 
 /**
  * actor: { type: 'admin', id, email } | { type: 'cli' } | { type: 'system' }
@@ -31,5 +32,42 @@ export function createAuditLogService({ ipHashSecret }) {
     return entry;
   }
 
-  return { record };
+  /** Admin audit log page, newest first. IP hashes and request ids are not returned. */
+  async function list({ entityType, entityId, actorId, action, from, to, page, limit }) {
+    const filter = {};
+    if (entityType) filter.entityType = entityType;
+    if (entityId) filter.entityId = entityId;
+    if (actorId) filter.actorId = actorId;
+    if (action) filter.action = action;
+    if (from || to) {
+      filter.createdAt = {};
+      if (from) filter.createdAt.$gte = from;
+      if (to) filter.createdAt.$lt = to;
+    }
+    const [entries, total] = await Promise.all([
+      AuditLog.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      AuditLog.countDocuments(filter),
+    ]);
+    return {
+      data: entries.map((e) => ({
+        id: String(e._id),
+        actorType: e.actorType,
+        actorId: e.actorId ? String(e.actorId) : null,
+        actorEmail: e.actorEmail ?? null,
+        action: e.action,
+        entityType: e.entityType,
+        entityId: e.entityId,
+        summary: e.summary ?? null,
+        changes: e.changes ?? null,
+        createdAt: e.createdAt,
+      })),
+      meta: pageMeta({ page, limit }, total),
+    };
+  }
+
+  return { record, list };
 }

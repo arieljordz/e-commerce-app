@@ -27,6 +27,15 @@ export const PAYMENT_STATUSES = Object.freeze([
 export const PAYMENT_METHODS = Object.freeze(['cod', 'online']);
 // Statuses a customer may cancel from (ARCHITECTURE §6.3).
 export const CUSTOMER_CANCELLABLE = Object.freeze(['pending_payment', 'placed']);
+// Statuses an admin may cancel from.
+export const ADMIN_CANCELLABLE = Object.freeze([
+  'pending_payment',
+  'placed',
+  'processing',
+  'packed',
+]);
+// Statuses in which the shipping fee of an unpaid COD order may still change.
+export const SHIPPING_FEE_EDITABLE = Object.freeze(['placed', 'processing', 'packed']);
 export const MAX_ORDER_LINES = 50;
 
 const { ObjectId } = mongoose.Schema.Types;
@@ -97,6 +106,19 @@ const orderSchema = new mongoose.Schema(
     shippingFeeCentavos: centavos,
     totalCentavos: centavos,
     shippingAddressSnapshot: { type: addressSnapshotSchema, required: true },
+    // Voucher applied at placement (one per order).
+    voucherSnapshot: {
+      type: sub({
+        voucherId: { type: ObjectId, required: true },
+        code: { type: String, required: true },
+        type: { type: String, enum: ['fixed', 'percentage'], required: true },
+        amountCentavos: { type: Number, default: null },
+        percentBasisPoints: { type: Number, default: null },
+        maxDiscountCentavos: { type: Number, default: null },
+        discountCentavos: centavos,
+      }),
+      default: undefined,
+    },
     paymentMethod: { type: String, enum: PAYMENT_METHODS, required: true },
     paymentChannel: { type: String, enum: ['gcash', 'maya', null], default: null },
     status: { type: String, enum: ORDER_STATUSES, required: true },
@@ -109,6 +131,41 @@ const orderSchema = new mongoose.Schema(
       shippedAt: Date,
       deliveredAt: Date,
     }),
+    // Admin changes to the shipping fee of an unpaid COD order (BUSINESS_RULES).
+    shippingFeeAdjustments: {
+      type: [
+        sub({
+          fromCentavos: centavos,
+          toCentavos: centavos,
+          reason: { type: String, maxlength: 300, required: true },
+          actorId: { type: ObjectId, required: true },
+          at: { type: Date, required: true },
+        }),
+      ],
+      default: undefined,
+    },
+    // COD: cash the rider collected, confirmed by an admin on delivery.
+    codCollection: {
+      type: sub({
+        amountCentavos: centavos,
+        collectedAt: { type: Date, required: true },
+        actorId: { type: ObjectId, required: true },
+      }),
+      default: undefined,
+    },
+    // Manual refunds issued in the gateway dashboard and recorded here.
+    refunds: {
+      type: [
+        sub({
+          amountCentavos: { ...centavos, min: 1 },
+          providerReference: { type: String, maxlength: 100, required: true },
+          reason: { type: String, maxlength: 300, required: true },
+          actorId: { type: ObjectId, required: true },
+          at: { type: Date, required: true },
+        }),
+      ],
+      default: undefined,
+    },
     cancellation: sub({
       at: Date,
       actorType: { type: String, enum: ['customer', 'admin', 'system'] },
@@ -149,6 +206,10 @@ orderSchema.index(
 );
 // Admin queue filtered by status (Phase 6).
 orderSchema.index({ status: 1, createdAt: -1 });
+// Admin queue: all orders newest first (no status filter), and the dashboard's date ranges.
+orderSchema.index({ createdAt: -1 });
+// Admin search by customer email.
+orderSchema.index({ 'customerSnapshot.email': 1, createdAt: -1 });
 // Unpaid online orders past their hold (Phase 5 expiry job).
 orderSchema.index({ paymentDueAt: 1 }, { partialFilterExpression: { status: 'pending_payment' } });
 

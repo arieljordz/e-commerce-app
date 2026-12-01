@@ -6,7 +6,12 @@ import { ApiError } from '../../utils/ApiError.js';
 import { pageMeta } from '../../utils/schemas.js';
 
 /** A customer's own orders. Every lookup is scoped by userId (others' orders are 404). */
-export function createOrdersService({ inventoryService, paymentsService }) {
+export function createOrdersService({
+  inventoryService,
+  paymentsService,
+  vouchersService,
+  reviewsService,
+}) {
   async function list(userId, { page, limit }) {
     const [orders, total] = await Promise.all([
       Order.find({ userId })
@@ -27,7 +32,17 @@ export function createOrdersService({ inventoryService, paymentsService }) {
     if (!order) throw ApiError.notFound('Order not found');
     const payment =
       order.paymentMethod === 'online' ? await paymentsService?.latestAttempt(order._id) : null;
-    return { ...toCustomerOrder(order), payment: toPaymentDto(payment) };
+    // Delivered orders: which products the customer has reviewed (one review per product per order).
+    const reviews =
+      order.status === 'delivered' && reviewsService
+        ? await reviewsService.forOrder(order._id)
+        : [];
+    return {
+      ...toCustomerOrder(order),
+      payment: toPaymentDto(payment),
+      canReview: order.status === 'delivered',
+      reviews,
+    };
   }
 
   /**
@@ -89,6 +104,7 @@ export function createOrdersService({ inventoryService, paymentsService }) {
         },
         { session },
       );
+      await vouchersService?.release(updated, { session });
       return updated;
     });
     if (order.paymentMethod === 'online') await paymentsService?.closeAttempts(order._id);

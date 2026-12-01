@@ -28,6 +28,12 @@ export function toCustomerOrder(order) {
     discountCentavos: order.discountCentavos,
     shippingFeeCentavos: order.shippingFeeCentavos,
     totalCentavos: order.totalCentavos,
+    voucher: order.voucherSnapshot
+      ? {
+          code: order.voucherSnapshot.code,
+          discountCentavos: order.voucherSnapshot.discountCentavos,
+        }
+      : null,
     shippingAddress: order.shippingAddressSnapshot,
     customerNote: order.customerNote ?? null,
     shipment: order.shipment
@@ -73,5 +79,65 @@ export function toOrderSummary(order) {
     firstItem: first ? { productName: first.productName, imageUrl: first.imageUrl ?? null } : null,
     lineCount: order.items.length,
     placedAt: order.placedAt,
+  };
+}
+
+/** Admin queue row. */
+export function toAdminOrderSummary(order) {
+  return {
+    ...toOrderSummary(order),
+    paymentChannel: order.paymentChannel ?? null,
+    customer: {
+      name: order.customerSnapshot?.name ?? null,
+      email: order.customerSnapshot?.email ?? null,
+    },
+  };
+}
+
+/** Admin detail: everything the customer sees plus internal fields. */
+export function toAdminOrder(order) {
+  const { timeline, canCancel, ...customerView } = toCustomerOrder(order);
+  return {
+    ...customerView,
+    id: String(order._id),
+    customer: {
+      id: String(order.userId),
+      name: order.customerSnapshot?.name ?? null,
+      email: order.customerSnapshot?.email ?? null,
+      phone: order.customerSnapshot?.phone ?? null,
+    },
+    paymentDueAt: order.paymentDueAt ?? null,
+    adminNote: order.adminNote ?? null,
+    voucher: order.voucherSnapshot
+      ? {
+          code: order.voucherSnapshot.code,
+          type: order.voucherSnapshot.type,
+          discountCentavos: order.voucherSnapshot.discountCentavos,
+        }
+      : null,
+    codCollection: order.codCollection
+      ? {
+          amountCentavos: order.codCollection.amountCentavos,
+          collectedAt: order.codCollection.collectedAt,
+        }
+      : null,
+    shippingFeeAdjustments: (order.shippingFeeAdjustments ?? []).map((a) => ({
+      fromCentavos: a.fromCentavos,
+      toCentavos: a.toCentavos,
+      reason: a.reason,
+      at: a.at,
+    })),
+    refunds: (order.refunds ?? []).map((r) => ({
+      amountCentavos: r.amountCentavos,
+      providerReference: r.providerReference,
+      reason: r.reason,
+      at: r.at,
+    })),
+    timeline: timeline.map((entry, i) => ({
+      ...entry,
+      actorId: order.statusHistory[i].actorId ? String(order.statusHistory[i].actorId) : null,
+    })),
+    customerCanCancel: canCancel,
+    createdAt: order.createdAt,
   };
 }

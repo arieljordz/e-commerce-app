@@ -60,6 +60,7 @@ function paymentOptions(totalCentavos, settings, onlineConfigured) {
 export function createCheckoutService({
   storeSettingsService,
   inventoryService,
+  vouchersService,
   paymentsService,
   emailService,
   logger,
@@ -72,7 +73,11 @@ export function createCheckoutService({
    * the order (empty cart, unavailable or short items, missing address, payment
    * method not allowed). Makes no writes.
    */
-  async function quote(userId, { addressId, paymentMethod, paymentChannel }, { session } = {}) {
+  async function quote(
+    userId,
+    { addressId, paymentMethod, paymentChannel, voucherCode },
+    { session } = {},
+  ) {
     const problems = [];
     const settings = await storeSettingsService.get();
     const cart = await Cart.findOne({ userId })
@@ -141,8 +146,16 @@ export function createCheckoutService({
     }
 
     const subtotalCentavos = sumCentavos(0, ...lines.map((line) => line.lineTotalCentavos));
-    // Vouchers are not offered yet (BUSINESS_RULES › Vouchers; admin management in Phase 6).
-    const discountCentavos = 0;
+    // One voucher per order, on the item subtotal only (BUSINESS_RULES › Vouchers).
+    let voucher = null;
+    let discountCentavos = 0;
+    if (voucherCode && lines.length) {
+      const result = await vouchersService.evaluate(voucherCode, userId, subtotalCentavos, {
+        session,
+      });
+      if (result.problem) problems.push(result.problem);
+      else ({ voucher, discountCentavos } = result);
+    }
     const shippingFeeCentavos = lines.length
       ? shippingFeeFor(subtotalCentavos - discountCentavos, settings)
       : 0;
@@ -167,6 +180,7 @@ export function createCheckoutService({
       settings,
       subtotalCentavos,
       discountCentavos,
+      voucher,
       shippingFeeCentavos,
       totalCentavos,
       currency: 'PHP',
@@ -192,6 +206,13 @@ export function createCheckoutService({
       })),
       subtotalCentavos: q.subtotalCentavos,
       discountCentavos: q.discountCentavos,
+      voucher: q.voucher
+        ? {
+            code: q.voucher.code,
+            description: q.voucher.description ?? null,
+            discountCentavos: q.discountCentavos,
+          }
+        : null,
       shippingFeeCentavos: q.shippingFeeCentavos,
       totalCentavos: q.totalCentavos,
       currency: q.currency,
@@ -225,11 +246,13 @@ export function createCheckoutService({
   async function placeOrder(user, body, idempotencyKey) {
     const { addressId, paymentMethod, customerNote = null, expectedTotalCentavos } = body;
     const paymentChannel = paymentMethod === 'online' ? (body.paymentChannel ?? null) : null;
+    const voucherCode = body.voucherCode ? body.voucherCode.toUpperCase() : null;
     const requestHash = sha256(
       JSON.stringify({
         addressId,
         paymentMethod,
         paymentChannel,
+        voucherCode,
         customerNote,
         expectedTotalCentavos,
       }),
@@ -298,6 +321,8 @@ export function createCheckoutService({
 
     const orderId = new mongoose.Types.ObjectId();
     const orderNumber = generateOrderNumber();
+    // Counts against the voucher's limits in this transaction (conditional updates).
+    if (q.voucher) await vouchersService.redeem(q.voucher, user._id, { session });
     await inventoryService.takeForOrder(
       {
         orderId,
@@ -324,6 +349,17 @@ export function createCheckoutService({
           discountCentavos: q.discountCentavos,
           shippingFeeCentavos: q.shippingFeeCentavos,
           totalCentavos: q.totalCentavos,
+          voucherSnapshot: q.voucher
+            ? {
+                voucherId: q.voucher._id,
+                code: q.voucher.code,
+                type: q.voucher.type,
+                amountCentavos: q.voucher.amountCentavos ?? null,
+                percentBasisPoints: q.voucher.percentBasisPoints ?? null,
+                maxDiscountCentavos: q.voucher.maxDiscountCentavos ?? null,
+                discountCentavos: q.discountCentavos,
+              }
+            : undefined,
           shippingAddressSnapshot: toAddressSnapshot(q.address),
           paymentMethod: body.paymentMethod,
           paymentChannel: online ? body.paymentChannel : null,

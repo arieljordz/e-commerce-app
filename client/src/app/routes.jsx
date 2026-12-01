@@ -25,6 +25,13 @@ import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage.jsx';
 import { ProfilePage } from '../pages/account/ProfilePage.jsx';
 import { SecurityPage } from '../pages/account/SecurityPage.jsx';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage.jsx';
+import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage.jsx';
+import { AdminOrderDetailPage } from '../pages/admin/AdminOrderDetailPage.jsx';
+import { AdminVouchersPage } from '../pages/admin/AdminVouchersPage.jsx';
+import { AdminReviewsPage } from '../pages/admin/AdminReviewsPage.jsx';
+import { AdminCustomerDetailPage, AdminCustomersPage } from '../pages/admin/AdminCustomersPage.jsx';
+import { AdminTeamPage } from '../pages/admin/AdminTeamPage.jsx';
+import { NotificationsPage } from '../pages/account/NotificationsPage.jsx';
 import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage.jsx';
 import { AdminProductsPage } from '../pages/admin/AdminProductsPage.jsx';
 import { AdminProductNewPage } from '../pages/admin/AdminProductNewPage.jsx';
@@ -70,6 +77,7 @@ export const routes = [
               { path: 'orders/:orderNumber', element: <OrderDetailPage /> },
               { path: 'addresses', element: <AddressesPage /> },
               { path: 'wishlist', element: <WishlistPage /> },
+              { path: 'notifications', element: <NotificationsPage /> },
             ],
           },
         ],
@@ -98,6 +106,14 @@ export const routes = [
         element: <AdminLayout />,
         children: [
           { index: true, element: <AdminDashboardPage /> },
+          { path: 'orders', element: <AdminOrdersPage /> },
+          { path: 'orders/:orderNumber', element: <AdminOrderDetailPage /> },
+          { path: 'vouchers', element: <AdminVouchersPage /> },
+          { path: 'reviews', element: <AdminReviewsPage /> },
+          { path: 'customers', element: <AdminCustomersPage /> },
+          { path: 'customers/:id', element: <AdminCustomerDetailPage /> },
+          { path: 'team', element: <AdminTeamPage /> },
+          { path: 'notifications', element: <NotificationsPage /> },
           { path: 'categories', element: <AdminCategoriesPage /> },
           { path: 'products', element: <AdminProductsPage /> },
           { path: 'products/new', element: <AdminProductNewPage /> },

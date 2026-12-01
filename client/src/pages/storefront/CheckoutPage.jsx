@@ -13,6 +13,7 @@ import { goToCheckout, placeOrder, previewCheckout } from '../../services/orders
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { TextAreaField } from '../../components/ui/Fields.jsx';
+import { TextField } from '../../components/ui/TextField.jsx';
 import { QueryState } from '../../components/ui/QueryState.jsx';
 import { CHANNEL_LABELS } from '../../features/orders/orderStatus.js';
 import { formatPHP } from '../../utils/money.js';
@@ -109,7 +110,7 @@ function Summary({ quote }) {
       </div>
       {quote.discountCentavos > 0 && (
         <div className="flex justify-between text-emerald-700">
-          <dt>Discount</dt>
+          <dt>{quote.voucher ? `Voucher ${quote.voucher.code}` : 'Discount'}</dt>
           <dd>−{formatPHP(quote.discountCentavos)}</dd>
         </div>
       )}
@@ -141,14 +142,22 @@ function CheckoutForm({ addresses }) {
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [channel, setChannel] = useState(null);
   const [note, setNote] = useState('');
+  // The code typed in the box, and the code applied to the quote.
+  const [voucherInput, setVoucherInput] = useState('');
+  const [voucherCode, setVoucherCode] = useState('');
   const paymentChannel = paymentMethod === 'online' ? (channel ?? undefined) : undefined;
   // One key per checkout visit: retries and double clicks can never create two orders.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
 
   const preview = useQuery({
-    queryKey: ['checkout', user.id, addressId, paymentMethod, paymentChannel],
+    queryKey: ['checkout', user.id, addressId, paymentMethod, paymentChannel, voucherCode],
     queryFn: () =>
-      previewCheckout({ addressId: addressId ?? undefined, paymentMethod, paymentChannel }),
+      previewCheckout({
+        addressId: addressId ?? undefined,
+        paymentMethod,
+        paymentChannel,
+        voucherCode: voucherCode || undefined,
+      }),
     staleTime: 0,
   });
 
@@ -159,6 +168,7 @@ function CheckoutForm({ addresses }) {
           addressId,
           paymentMethod,
           ...(paymentChannel && { paymentChannel }),
+          ...(voucherCode && { voucherCode }),
           customerNote: note.trim() || null,
           expectedTotalCentavos: preview.data.totalCentavos,
         },
@@ -225,6 +235,49 @@ function CheckoutForm({ addresses }) {
               </div>
             ))}
           </fieldset>
+        </section>
+
+        <section aria-labelledby="voucher-heading" className="space-y-2">
+          <h2 id="voucher-heading" className="text-lg font-semibold">
+            Voucher
+          </h2>
+          {voucherCode ? (
+            <p className="flex flex-wrap items-center gap-3 text-sm">
+              <span>
+                Code <span className="font-mono font-semibold">{voucherCode}</span>
+                {preview.data?.voucher &&
+                  ` applied: −${formatPHP(preview.data.voucher.discountCentavos)}`}
+              </span>
+              <Button
+                variant="link"
+                onClick={() => {
+                  setVoucherCode('');
+                  setVoucherInput('');
+                }}
+              >
+                Remove voucher
+              </Button>
+            </p>
+          ) : (
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setVoucherCode(voucherInput.trim().toUpperCase());
+              }}
+            >
+              <TextField
+                label="Voucher code"
+                maxLength={20}
+                autoCapitalize="characters"
+                value={voucherInput}
+                onChange={(e) => setVoucherInput(e.target.value)}
+              />
+              <Button type="submit" variant="secondary" disabled={!voucherInput.trim()}>
+                Apply
+              </Button>
+            </form>
+          )}
         </section>
 
         <TextAreaField

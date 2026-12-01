@@ -1,6 +1,6 @@
 # MongoDB database architecture
 
-> **Status: Approved 2026-12-01 (prompt 02).** Each collection is created in the phase that first needs it. Implemented: identity and audit collections (Phase 1); `categories`, `products`, `productVariants`, `inventoryMovements` (Phase 2); `carts`, `wishlists` and restock/adjustment movements (Phase 3); `addresses`, `orders`, `storeSettings` and order-driven movements (Phase 4). `vouchers`, `voucherUsages` and `notifications` moved to Phase 6.
+> **Status: Approved 2026-12-01 (prompt 02).** Each collection is created in the phase that first needs it. Implemented: identity and audit collections (Phase 1); `categories`, `products`, `productVariants`, `inventoryMovements` (Phase 2); `carts`, `wishlists` and restock/adjustment movements (Phase 3); `addresses`, `orders`, `storeSettings` and order-driven movements (Phase 4); `payments`, `paymentEvents` (Phase 5); `vouchers`, `voucherUsages`, `reviews` and `notifications` (Phase 6).
 
 ## Conventions
 - Money: integer centavos in fields ending `Centavos` (₱125.50 = `12550`), with `currency: "PHP"` on documents that carry prices or amounts. Validated as non-negative safe integers.
@@ -182,7 +182,7 @@ Prices are never taken from the cart: reading it re-prices every line from the v
 `userId` (unique), `productIds: [ObjectId]` (≤ 100, no duplicates via `$addToSet`).
 Index: `{ userId: 1 }` unique.
 
-### vouchers (Phase 6 — moved from Phase 4 together with the admin voucher screens)
+### vouchers (Phase 6, implemented)
 | Field | Type | Rules |
 |---|---|---|
 | `code` | String | unique, upper-case `^[A-Z0-9]{4,20}$` |
@@ -196,6 +196,7 @@ Index: `{ userId: 1 }` unique.
 | `usageLimit` | Number | optional total limit |
 | `perUserLimit` | Number | default 1 |
 | `usageCount` | Number | maintained atomically |
+| `hasBeenUsed` | Boolean | set on first redemption; locks code, type and discount |
 | `isActive` | Boolean | |
 | `currency` | String | `PHP` |
 
@@ -209,7 +210,7 @@ Race-free redemption inside the checkout transaction:
 1. `Voucher.updateOne({ _id, isActive: true, $or: [{ usageLimit: null }, { $expr: { $lt: ['$usageCount', '$usageLimit'] } }] }, { $inc: { usageCount: 1 } })` — 0 matched → `VOUCHER_LIMIT_REACHED`.
 2. `VoucherUsage.findOneAndUpdate({ voucherId, userId, count: { $lt: perUserLimit } }, { $inc: { count: 1 } }, { upsert: true })` — a duplicate-key error means the existing document is at the limit → `VOUCHER_LIMIT_REACHED`.
 
-Cancellation decrements both counters once (driven by the guarded order transition).
+Cancellation (customer, admin or expiry) decrements both counters once, inside the same transaction as the guarded status change, so a use is never given back twice. Returned orders keep the use. Implementation note: step 1 also sets `hasBeenUsed: true`; the window and minimum are checked by `evaluate` in the same transaction.
 
 ---
 
@@ -227,7 +228,7 @@ Cancellation decrements both counters once (driven by the guarded order transiti
 | `discountCentavos` | Number | ≤ subtotal |
 | `shippingFeeCentavos` | Number | flat fee or 0 (free-shipping threshold); adjustable per BUSINESS_RULES |
 | `totalCentavos` | Number | validator: `subtotal − discount + shipping` |
-| `voucherSnapshot` | { voucherId, code, type, amountCentavos?, percentBasisPoints?, discountCentavos } | optional |
+| `voucherSnapshot` | { voucherId, code, type, amountCentavos?, percentBasisPoints?, maxDiscountCentavos?, discountCentavos } | optional |
 | `shippingAddressSnapshot` | full address copy | immutable |
 | `paymentMethod` | String | `cod` \| `online` |
 | `paymentChannel` | String | `gcash` \| `maya` \| null |
@@ -238,6 +239,7 @@ Cancellation decrements both counters once (driven by the guarded order transiti
 | `shipment` | { courierName, trackingReference, shippedAt, deliveredAt } | free text, admin-entered |
 | `shippingFeeAdjustments` | [{ fromCentavos, toCentavos, reason, actorId, at }] | |
 | `codCollection` | { amountCentavos, collectedAt, actorId } | COD only |
+| `refunds` | [{ amountCentavos, providerReference, reason, actorId, at }] | recorded manually by admin (Phase 6) |
 | `cancellation` | { at, actorType, actorId, reason } | |
 | `customerNote` | String | ≤ 500 |
 | `adminNote` | String | ≤ 2000, never shown to customers |
@@ -253,10 +255,12 @@ Indexes:
 - `{ userId: 1, idempotencyKey: 1 }` unique, partial on `idempotencyKey` existing — idempotent placement.
 - `{ status: 1, createdAt: -1 }` — admin queue filtered by status.
 - `{ paymentDueAt: 1 }` partial on `{ status: 'pending_payment' }` — expiry job.
+- `{ createdAt: -1 }` — admin queue without a status filter, dashboard date ranges (Phase 6).
+- `{ 'customerSnapshot.email': 1, createdAt: -1 }` — admin search by email prefix (Phase 6).
 
 Order documents are never rebuilt from current catalogue data.
 
-Phase 4 notes: `voucherSnapshot`, `shippingFeeAdjustments` and `codCollection` are not written yet (Phase 6). A model validator enforces `subtotal = Σ lines` and `total = subtotal − discount + shipping`. Placement runs in one transaction: re-quote from the cart, compare with the customer's `expectedTotalCentavos`, decrement each variant with a conditional update (`isActive`, `stockOnHand >= quantity`) and mark it `hasBeenOrdered`, insert `order_placed` movements (`dedupeKey order_placed:<orderId>:<variantId>`), create the order, empty the cart. Concurrent orders for the last units conflict on the variant document; the transaction retries and the loser gets `OUT_OF_STOCK`. Customer cancellation is a conditional update on the current status plus `order_cancelled` movements, each recorded once by its `dedupeKey`.
+Phase 6 writes `voucherSnapshot`, `shippingFeeAdjustments`, `codCollection` and `refunds`; every admin change is a conditional update on the current `status`/`paymentStatus`. Phase 4 notes: a model validator enforces `subtotal = Σ lines` and `total = subtotal − discount + shipping`. Placement runs in one transaction: re-quote from the cart, compare with the customer's `expectedTotalCentavos`, decrement each variant with a conditional update (`isActive`, `stockOnHand >= quantity`) and mark it `hasBeenOrdered`, insert `order_placed` movements (`dedupeKey order_placed:<orderId>:<variantId>`), create the order, empty the cart. Concurrent orders for the last units conflict on the variant document; the transaction retries and the loser gets `OUT_OF_STOCK`. Customer cancellation is a conditional update on the current status plus `order_cancelled` movements, each recorded once by its `dedupeKey`.
 
 Rollback for Phase 4: the new collections can be dropped; product variants keep `hasBeenOrdered` (harmless) and the `order_placed`/`order_cancelled` movements stay in the ledger, which must keep matching stock.
 
@@ -275,7 +279,6 @@ One document per checkout attempt (an order can have several after retries).
 | `checkoutUrl` | String | |
 | `expiresAt`, `paidAt`, `lastEventAt` | Date | |
 | `failure` | { code, message } | provider text, truncated |
-| `refunds` | [{ amountCentavos, providerReference, reason, actorId, at }] | recorded manually by admin — Phase 6, not implemented yet |
 
 Indexes:
 - `{ provider: 1, providerPaymentId: 1 }` unique, partial on `providerPaymentId` existing — webhook lookup.
@@ -295,7 +298,7 @@ Rollback for Phase 5: set `PAYMENT_PROVIDER=none` (online payment disappears fro
 
 ## Engagement and operations
 
-### reviews (Phase 6)
+### reviews (Phase 6, implemented)
 `productId`, `userId`, `orderId`, `rating` (1–5 integer), `title` (≤ 100), `body` (≤ 2000, plain text), `status` (`pending` \| `published` \| `rejected`), `moderation` { actorId, at, reason }.
 Indexes:
 - `{ orderId: 1, productId: 1 }` unique — one review per product per order.
@@ -304,14 +307,16 @@ Indexes:
 
 Publishing or un-publishing recomputes the product's `ratingAverage`/`ratingCount` from published reviews.
 
-### notifications (Phase 6)
-`userId`, `type` (`order_status`, `payment`, `review`, `admin_alert`), `title`, `body`, `link`, `relatedEntityType`, `relatedEntityId`, `readAt` (absent while unread).
+### notifications (Phase 6, implemented)
+`userId`, `type` (`order_status`, `payment`, `review`, `admin_alert`), `title` (≤ 120), `body` (≤ 500), `link` (app-relative path), `relatedEntityType`, `relatedEntityId`, `readAt` (`null` while unread), `createdAt`.
 Indexes:
 - `{ userId: 1, createdAt: -1 }` — notification list.
-- `{ userId: 1 }` partial on `{ readAt: { $exists: false } }` — unread badge count.
+- `{ userId: 1, readAt: 1 }` — unread badge count and unread filter. **Changed:** MongoDB partial indexes cannot express `$exists: false`, so `readAt` is stored as `null` instead of being absent.
 - `{ createdAt: 1 }` TTL 180 days.
 
-Admin alerts (late payment, failed webhook) are sent to every active admin.
+Admin alerts (late or duplicate payment, amount mismatch) are sent to every active admin. Notifications are written after the business transaction commits and are best-effort: a failure is logged and never undoes the order change.
+
+Rollback for Phase 6: the four new collections can be dropped (vouchers in use first: existing orders keep their `voucherSnapshot`); new order fields are optional and ignored by older code; product `ratingAverage`/`ratingCount` would keep their last values. Run `npm run db:sync-indexes -w server -- --dry-run` before production to review the new indexes (and the dropped draft partial index on notifications, which was never created).
 
 ### auditLogs (Phase 1+)
 `actorId`, `actorEmail` (snapshot), `action` (dotted, e.g. `order.status_changed`, `inventory.adjusted`, `settings.updated`), `entityType`, `entityId`, `summary` (≤ 300), `changes` { before, after } — changed fields only, from an allow-list per action, `requestId`, `ipHash`, `createdAt`.

@@ -208,5 +208,7 @@ export function createAuthService({ config, emailService, logger }) {
     forgotPassword,
     resetPassword,
     changePassword,
+    // Admin deactivation signs the account out everywhere.
+    revokeAllForUser,
   };
 }

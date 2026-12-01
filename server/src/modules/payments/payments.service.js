@@ -26,10 +26,13 @@ const history = (status, paymentStatus, note) => ({
 export function createPaymentsService({
   provider,
   inventoryService,
+  vouchersService,
+  notificationsService,
   emailService,
   logger,
   appUrl,
 }) {
+  const adminOrderLink = (orderNumber) => `/admin/orders/${orderNumber}`;
   const providerKey = provider?.key ?? null;
 
   function requireProvider() {
@@ -146,6 +149,7 @@ export function createPaymentsService({
    */
   async function applyPaid(payment, { providerReference }) {
     let confirmedOrder = null;
+    let alert = null;
     await mongoose.connection.transaction(async (session) => {
       const updated = await Payment.findOneAndUpdate(
         { _id: payment._id, status: { $ne: 'paid' } },
@@ -182,6 +186,12 @@ export function createPaymentsService({
           { orderNumber: current.orderNumber, paymentId: String(payment._id) },
           'Duplicate online payment for an already paid order: refund it manually',
         );
+        alert = {
+          title: `Duplicate payment on ${current.orderNumber}`,
+          body: 'A second online payment arrived for an order that is already paid. Refund it in the gateway dashboard.',
+          link: adminOrderLink(current.orderNumber),
+          related: { type: 'order', id: current._id },
+        };
         return;
       }
       await Order.updateOne(
@@ -202,8 +212,23 @@ export function createPaymentsService({
         { orderNumber: current.orderNumber },
         'Late payment on a cancelled order: refund pending',
       );
+      alert = {
+        title: `Late payment on ${current.orderNumber}`,
+        body: 'Payment arrived after the order was cancelled. Refund it in the gateway dashboard, then record the refund.',
+        link: adminOrderLink(current.orderNumber),
+        related: { type: 'order', id: current._id },
+      };
     });
-    if (confirmedOrder) await sendConfirmation(confirmedOrder);
+    if (confirmedOrder) {
+      await sendConfirmation(confirmedOrder);
+      await notificationsService?.orderNotice(
+        confirmedOrder,
+        'Payment received',
+        'Your order is confirmed and will be prepared soon.',
+        'payment',
+      );
+    }
+    if (alert) await notificationsService?.notifyAdmins(alert);
   }
 
   async function applyFailed(payment) {
@@ -287,6 +312,11 @@ export function createPaymentsService({
           { provider: key, eventId: event.eventId, paymentId: String(payment._id) },
           'Webhook amount mismatch: not applied, needs admin review',
         );
+        await notificationsService?.notifyAdmins({
+          title: 'Payment amount mismatch',
+          body: `A ${key} payment event did not match the order amount and was not applied (event ${event.eventId}). Check it in the gateway dashboard.`,
+          related: { type: 'payment', id: payment._id },
+        });
         return { status: 200 };
       }
       await applyPaid(payment, event);
@@ -390,6 +420,7 @@ export function createPaymentsService({
           },
           { session },
         );
+        await vouchersService?.release(updated, { session });
         await Payment.updateMany(
           { orderId: updated._id, status: { $in: OPEN_ATTEMPT } },
           { $set: { status: 'expired' } },
@@ -400,6 +431,11 @@ export function createPaymentsService({
       if (cancelled) {
         expired += 1;
         await expireAtGateway(attempts.filter((a) => OPEN_ATTEMPT.includes(a.status)));
+        await notificationsService?.orderNotice(
+          order,
+          'Order cancelled',
+          'We did not receive your payment in time, so the order was cancelled.',
+        );
       }
     }
     return { checked: due.length, expired };

@@ -70,8 +70,10 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | `PATCH /me/addresses/:id` | 👤 customer | any of the fields; `null` or `""` clears `label`/`line2`; `isDefault: true` | Not yours → `404` |
 | `DELETE /me/addresses/:id` | 👤 customer | — | `204`. Past orders keep their snapshot. Deleting the default promotes the newest remaining address |
 | `POST /me/addresses/:id/default` | 👤 customer | — | Sets the default in one transaction (a unique partial index allows only one); returns the list |
-| `GET /me/notifications` | 👤 | `?page&limit&unread=true` | `meta.unreadCount` included. **Moved to Phase 6** (with admin status changes, which produce most notifications) |
-| `POST /me/notifications/read` | 👤 | `{ ids: [...] }` or `{ all: true }` | `204`. Phase 6 |
+| `GET /me/notifications` | 👤 | `?page&limit (default 20, max 50)&unread=true` | **Implemented (Phase 6).** Newest first: `{ id, type: order_status\|payment\|review\|admin_alert, title, body, link, readAt, createdAt }`; `meta.unreadCount` included. Kept 180 days |
+| `GET /me/notifications/unread-count` | 👤 | — | `{ unreadCount }` (the header badge polls this every 60 s) |
+| `POST /me/notifications/:id/read` | 👤 | — | Returns the notification. Not yours → `404`. **Changed** from the planned `POST /me/notifications/read` with ids |
+| `POST /me/notifications/read-all` | 👤 | — | `{ updated }` |
 
 ## Catalogue (public) — Phase 2 (implemented)
 | Method & path | Role | Request | Notes |
@@ -79,7 +81,7 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | `GET /categories` | 🌐 | — | Active tree `[{ id, name, slug, description, parentId, isActive, sortOrder, children }]` sorted by `sortOrder` then name. A hidden parent hides its children. Cached 60 s |
 | `GET /products` | 🌐 | `?q&category=<slug>&minPrice&maxPrice&sort=relevance\|newest\|price_asc\|price_desc\|name&page&limit` | Active products only; `category` includes its subcategories; `minPrice`/`maxPrice` are **whole pesos** and match overlapping price ranges; default sort `relevance` with `q`, else `newest`; `limit` default 24, max 60. Cards: `{ id, slug, name, brand, image, priceMinCentavos, priceMaxCentavos, compareAtPriceCentavos, currency, ratingAverage, ratingCount, available }` (`compareAtPriceCentavos` of the cheapest active variant) |
 | `GET /products/:slug` | 🌐 | — | Card fields plus `description, tags, images[{ id, url, alt }], options, categories[{ id, name, slug }]` and active variants `{ id, sku, optionValues, priceCentavos, compareAtPriceCentavos, currency, available, lowStock }`. Exact stock counts are not exposed; `lowStock` is true when in stock and ≤ threshold. Drafts and archived products return 404 |
-| `GET /products/:slug/reviews` | 🌐 | `?page&limit` | Published reviews only |
+| `GET /products/:slug/reviews` | 🌐 | `?page&limit` | Published reviews only, newest first: `{ id, rating, title, body, authorName (first name only), createdAt }`. **Implemented (Phase 6)** |
 
 ## Cart and wishlist — Phase 3 (implemented)
 Customer accounts only: admins get `403 FORBIDDEN`, guests `401`. Every cart response is the whole cart, re-priced from the catalogue (`Cache-Control: no-store`). The client never sends prices; stock is checked here but only reserved when an order is placed (Phase 4).
@@ -100,7 +102,7 @@ Cart line: `{ variantId, productId, productName, productSlug (null unless active
 Warnings (`{ code, variantId, message, ... }`), each reported once: `PRICE_CHANGED` (`previousPriceCentavos`, `priceCentavos`; compared with the price the customer last saw), `QUANTITY_REDUCED` (stock fell below the line quantity; the line is lowered), `OUT_OF_STOCK`, `UNAVAILABLE`, `QUANTITY_LIMITED` (on add/update only).
 
 ## Checkout and orders — Phases 4 and 5 (implemented)
-Customer accounts only (admins `403`). The API computes every price, fee and total from the catalogue, the cart and store settings. `voucherCode` is not accepted yet (Phase 6).
+Customer accounts only (admins `403`). The API computes every price, fee and total from the catalogue, the cart and store settings. Both `POST /checkout/preview` and `POST /orders` accept an optional `voucherCode` (4–20 letters/digits, case-insensitive) since Phase 6. The preview returns `voucher: { code, description, discountCentavos } | null` and reports a bad code as a problem (`VOUCHER_INVALID`, `VOUCHER_NOT_STARTED`, `VOUCHER_EXPIRED`, `VOUCHER_MIN_SUBTOTAL` with `minSubtotalCentavos`, `VOUCHER_LIMIT_REACHED`); placing an order with such a code → `409` with that code. The voucher is redeemed inside the placement transaction (total and per-customer limits are race-free) and given back when the order is cancelled. Order responses include `voucher: { code, discountCentavos } | null`.
 
 | Method & path | Role | Request | Notes |
 |---|---|---|---|
@@ -110,7 +112,7 @@ Customer accounts only (admins `403`). The API computes every price, fee and tot
 | `GET /orders/:orderNumber` | 👤 | — | `{ orderNumber, status, paymentStatus, paymentMethod, paymentChannel, items[], subtotalCentavos, discountCentavos, shippingFeeCentavos, totalCentavos, currency, shippingAddress, customerNote, shipment, cancellation, timeline: [{ status, paymentStatus, at, by: customer\|admin\|system, note }], canCancel, placedAt, paymentDueAt (only while pending_payment), payment (latest online attempt or null; `checkoutUrl` only while it is open) }`. Admin notes and internal keys are never included. Someone else's order → `404`; malformed number → `400` |
 | `POST /orders/:orderNumber/cancel` | 👤 | `{ reason? (≤ 500) }` | Only from `pending_payment`/`placed`, else `409 INVALID_STATE_TRANSITION`. Returns the order; stock comes back once. An unpaid online order gets `paymentStatus: expired` and its open checkout is closed |
 | `POST /orders/:orderNumber/payment-attempts` | 👤 | — | **Implemented (Phase 5).** `201 { data: { payment } }`. Reuses the open checkout if there is one, otherwise opens a new one. Not `pending_payment` or not online → `409 INVALID_STATE_TRANSITION`; past `paymentDueAt` → `409 PAYMENT_WINDOW_CLOSED`; gateway unreachable → `502 PAYMENT_PROVIDER_UNAVAILABLE` |
-| `POST /products/:productId/reviews` | 👤 | `{ orderNumber, rating, title?, body? }` | Phase 6. Eligible only if that order is delivered and contains the product → else `403 REVIEW_NOT_ELIGIBLE`; duplicate → `409 REVIEW_EXISTS` |
+| `POST /products/:productId/reviews` | 👤 | `{ orderNumber, rating (1–5), title? (≤ 100), body? (≤ 2000, plain text) }` | **Implemented (Phase 6).** `201`, status `pending` until an admin publishes it. Eligible only if that order is yours, delivered and contains the product → else `403 REVIEW_NOT_ELIGIBLE`; one review per product per order → `409 REVIEW_EXISTS`. `GET /orders/:orderNumber` adds `canReview` and `reviews: [{ productId, rating, status }]` |
 
 ## Payment webhooks — Phase 5 (implemented)
 | Method & path | Role | Notes |
@@ -121,7 +123,7 @@ Customer accounts only (admins `403`). The API computes every price, fee and tot
 
 ## Admin — 🛠 all routes
 **Dashboard (Phase 6)**
-- `GET /admin/dashboard` — today/7-day order counts and sales, orders by status, low-stock SKUs, pending reviews, unpaid COD total.
+- `GET /admin/dashboard` — **implemented.** `{ currency, today: { orders, salesCentavos }, last7Days: { orders, salesCentavos }, ordersByStatus, toProcess, refundsPending, unpaidCod: { count, totalCentavos }, pendingReviews, lowStock: { total, items (5) } }`. "Today" is the calendar day in Manila (UTC+8); sales exclude cancelled and `pending_payment` orders.
 
 **Catalogue (Phase 2)**
 | Method & path | Notes |
@@ -150,25 +152,28 @@ Customer accounts only (admins `403`). The API computes every price, fee and tot
 | `GET /admin/inventory/movements` | `?variantId&type&page&limit (default 50, max 100)`, newest first. Each: `{ id, variantId, productId, productName, sku, type, quantityDelta, stockAfter, reason, referenceType, referenceId, actorEmail, createdAt }` |
 | `GET /admin/inventory/low-stock` | `?page&limit`. Active variants of non-archived products with `stockOnHand <= lowStockThreshold`, lowest stock first |
 
-**Orders (Phase 6)**
+**Orders (Phase 6, implemented)**
 | Method & path | Request | Notes |
 |---|---|---|
-| `GET /admin/orders` | `?status&paymentStatus&paymentMethod&q=<orderNumber or email>&from&to&page&limit` | |
-| `GET /admin/orders/:orderNumber` | — | Includes `adminNote`, payment attempts, audit entries |
-| `POST /admin/orders/:orderNumber/transitions` | `{ to, note?, courierName?, trackingReference?, collectedAmountCentavos? }` | Allowed transitions per ARCHITECTURE §6.3, else `409 INVALID_STATE_TRANSITION` |
-| `POST /admin/orders/:orderNumber/cancel` | `{ reason }` | Restocks; paid online → `refund_pending` |
-| `PATCH /admin/orders/:orderNumber/shipping-fee` | `{ shippingFeeCentavos, reason }` | COD, unpaid, not shipped only |
-| `POST /admin/orders/:orderNumber/refunds` | `{ amountCentavos, providerReference, reason }` | Records a manual refund |
-| `PATCH /admin/orders/:orderNumber/note` | `{ adminNote }` | |
+| `GET /admin/orders` | `?status&paymentStatus&paymentMethod&q=<exact orderNumber or email prefix>&from&to&page&limit` | Newest first; summaries add `paymentChannel` and `customer: { name, email }` |
+| `GET /admin/orders/:orderNumber` | — | Customer view plus `id`, `customer`, `adminNote`, `voucher`, `codCollection`, `shippingFeeAdjustments`, `refunds`, `customerCanCancel`, timeline `actorId`, `payments` (attempts) and the last 50 `audit` entries |
+| `POST /admin/orders/:orderNumber/transitions` | `{ to, note? (≤ 500), courierName?, trackingReference?, collectedAmountCentavos? }` | `processing`←placed, `packed`←processing, `shipped`←packed/delivery_failed, `delivered`←shipped, `delivery_failed`←shipped, `returned`←delivery_failed; else `409 INVALID_STATE_TRANSITION` (also when someone else changed the order first). COD `delivered` requires `collectedAmountCentavos` equal to the total (`409 COLLECTION_AMOUNT_MISMATCH`) and sets `paymentStatus: collected`; COD `delivery_failed` sets `failed_collection`. `returned` restocks once; a paid order becomes `refund_pending`. The customer is notified |
+| `POST /admin/orders/:orderNumber/cancel` | `{ reason (3–300, shown to the customer) }` | From `pending_payment`, `placed`, `processing`, `packed`. Restocks once, gives the voucher use back, closes open checkouts; paid → `refund_pending`, unpaid online → `expired` |
+| `PATCH /admin/orders/:orderNumber/shipping-fee` | `{ shippingFeeCentavos, reason }` | COD, unpaid, `placed`–`packed` only, else `409 SHIPPING_FEE_LOCKED`. Recomputes the total and records the adjustment |
+| `POST /admin/orders/:orderNumber/refunds` | `{ amountCentavos (≥ 1, ≤ total), providerReference (3–100), reason }` | Records a refund already made in the gateway dashboard. Only from `refund_pending` (else `409`); sets `refunded` |
+| `PATCH /admin/orders/:orderNumber/note` | `{ adminNote (≤ 2000) \| null }` | Internal; never shown to customers |
 
 **Customers, admins, vouchers, reviews, settings, audit (Phases 1, 4, 6)**
 | Method & path | Notes |
 |---|---|
-| `GET /admin/customers`, `GET /admin/customers/:id` | Profile, addresses, order summary |
-| `POST /admin/customers/:id/status` | `{ isActive }` — deactivating revokes sessions |
-| `GET/POST /admin/admins` | Create admin (Phase 6; seed script before that) |
-| `GET/POST /admin/vouchers`, `GET/PATCH /admin/vouchers/:id` | Code and type immutable once used |
-| `GET /admin/reviews` | `?status=pending` |
-| `POST /admin/reviews/:id/moderate` | `{ status: published\|rejected, reason? }` |
+| `GET /admin/customers` | `?q (name or email)&status=active\|inactive&page&limit`. Each: `{ id, name, email, phone, isActive, createdAt, lastLoginAt, orderCount, totalSpentCentavos }` (spent excludes cancelled and `pending_payment`) |
+| `GET /admin/customers/:id` | Same plus `addresses` and the 10 most recent orders. Admin accounts → `404` |
+| `POST /admin/customers/:id/status` | `{ isActive }` — audited; deactivating signs the customer out everywhere (sessions revoked) and blocks sign-in |
+| `GET /admin/admins`, `POST /admin/admins` | List; create `{ name, email, password }` (`409 EMAIL_TAKEN`), audited. The seed script still works |
+| `GET /admin/vouchers` | `?q&status=active\|inactive&page&limit` |
+| `POST /admin/vouchers` | `{ code, description?, type: fixed\|percentage, amountCentavos (fixed), percentBasisPoints (percentage, 1–10000), maxDiscountCentavos?, minSubtotalCentavos?, startsAt?, endsAt?, usageLimit?, perUserLimit (default 1), isActive }` → `201`; `409 VOUCHER_CODE_TAKEN` |
+| `GET /admin/vouchers/:id`, `PATCH /admin/vouchers/:id` | Same fields except `type`. Once used, code and discount cannot change (`409 VOUCHER_LOCKED`); limits, dates and `isActive` can |
+| `GET /admin/reviews` | `?status=pending\|published\|rejected&page&limit` (pending oldest first) |
+| `POST /admin/reviews/:id/moderate` | `{ status: published\|rejected, reason? (≤ 300) }`. Pending→published/rejected, rejected→published, published→rejected; else `409 INVALID_STATE_TRANSITION`. Recomputes the product rating in the same transaction; audited; the customer is notified |
 | `GET /admin/store-settings`, `PATCH /admin/store-settings` | **Implemented (Phase 4).** `{ storeName, contactEmail, contactPhone, currency, shippingFeeCentavos, freeShippingThresholdCentavos (null = off), codEnabled, codMaxOrderTotalCentavos, onlinePaymentEnabled, onlinePaymentHoldMinutes, onlinePaymentConfigured, version, updatedAt }`. `PATCH` takes `version` plus any of `storeName, contactEmail, contactPhone, shippingFeeCentavos, freeShippingThresholdCentavos, codEnabled, codMaxOrderTotalCentavos, onlinePaymentEnabled, onlinePaymentHoldMinutes (10–120)`; stale `version` → `409 VERSION_CONFLICT`; enabling online payment while the server has no gateway (`onlinePaymentConfigured: false`) → `409 PAYMENT_PROVIDER_NOT_CONFIGURED`; audited as `settings.updated` |
-| `GET /admin/audit-logs` | `?entityType&entityId&actorId&from&to&page&limit` |
+| `GET /admin/audit-logs` | `?entityType&entityId&actorId&action&from&to&page&limit`, newest first. `{ id, actorId, actorEmail, action, entityType, entityId, summary, changes, createdAt }` (no IP hash or request ID) |

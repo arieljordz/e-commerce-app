@@ -6,6 +6,7 @@ const links = [
   { to: '/account/addresses', label: 'Addresses' },
   { to: '/account/security', label: 'Password' },
   { to: '/account/wishlist', label: 'Wishlist' },
+  { to: '/account/notifications', label: 'Notifications' },
 ];
 
 export function AccountLayout() {

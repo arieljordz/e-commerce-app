@@ -17,6 +17,50 @@ import { NotFoundPage } from '../NotFoundPage.jsx';
 import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
 import { goToCheckout, startPayment } from '../../services/ordersApi.js';
+import { ReviewForm } from '../../features/reviews/ReviewForm.jsx';
+
+const REVIEW_STATUS = {
+  pending: 'Thanks! Your review is waiting for approval.',
+  published: 'Your review is published.',
+  rejected: 'Your review was not published.',
+};
+
+/** Delivered orders: one review per product. */
+function OrderReviews({ order }) {
+  const [open, setOpen] = useState(null);
+  const products = [...new Map(order.items.map((i) => [i.productId, i])).values()];
+  const byProduct = new Map((order.reviews ?? []).map((r) => [r.productId, r]));
+  return (
+    <section aria-labelledby="reviews-heading" className="space-y-3">
+      <h2 id="reviews-heading" className="text-lg font-semibold">
+        Review your items
+      </h2>
+      <ul className="space-y-3">
+        {products.map((item) => {
+          const review = byProduct.get(item.productId);
+          return (
+            <li key={item.productId} className="space-y-2 text-sm">
+              <p className="font-medium">{item.productName}</p>
+              {review ? (
+                <p className="text-slate-600">{REVIEW_STATUS[review.status]}</p>
+              ) : open === item.productId ? (
+                <ReviewForm
+                  orderNumber={order.orderNumber}
+                  item={item}
+                  onCancel={() => setOpen(null)}
+                />
+              ) : (
+                <Button variant="secondary" onClick={() => setOpen(item.productId)}>
+                  Write a review<span className="sr-only"> of {item.productName}</span>
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 /** Shown while an online order awaits payment: due time and a way back to the gateway. */
 function PayNow({ order }) {
@@ -177,7 +221,7 @@ export function OrderDetailPage() {
             </div>
             {o.discountCentavos > 0 && (
               <div className="flex justify-between">
-                <dt>Discount</dt>
+                <dt>{o.voucher ? `Voucher ${o.voucher.code}` : 'Discount'}</dt>
                 <dd>−{formatPHP(o.discountCentavos)}</dd>
               </div>
             )}
@@ -243,6 +287,7 @@ export function OrderDetailPage() {
             </ol>
           </section>
 
+          {o.canReview && <OrderReviews order={o} />}
           {o.canCancel && <CancelOrder orderNumber={o.orderNumber} />}
           <Link to="/account/orders" className="block text-sm underline">
             All orders

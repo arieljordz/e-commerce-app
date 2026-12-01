@@ -2,14 +2,23 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
+import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 
 const links = [
   { to: '/admin', label: 'Dashboard', end: true },
+  { to: '/admin/orders', label: 'Orders' },
   { to: '/admin/products', label: 'Products' },
   { to: '/admin/categories', label: 'Categories' },
   { to: '/admin/inventory', label: 'Inventory' },
+  { to: '/admin/vouchers', label: 'Vouchers' },
+  { to: '/admin/reviews', label: 'Reviews' },
+  { to: '/admin/customers', label: 'Customers' },
+  { to: '/admin/team', label: 'Team & audit log' },
   { to: '/admin/settings', label: 'Settings' },
 ];
+
+const linkClass = ({ isActive }) =>
+  `block rounded px-3 py-2 text-sm whitespace-nowrap ${isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'}`;
 
 export function AdminLayout() {
   const { user } = useAuth();
@@ -26,20 +35,17 @@ export function AdminLayout() {
           </Link>
         </div>
         <nav aria-label="Admin">
-          <ul className="flex gap-1 px-2 pb-3 md:flex-col">
+          <ul className="flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible">
             {links.map((link) => (
               <li key={link.to}>
-                <NavLink
-                  to={link.to}
-                  end={link.end}
-                  className={({ isActive }) =>
-                    `block rounded px-3 py-2 text-sm ${isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'}`
-                  }
-                >
+                <NavLink to={link.to} end={link.end} className={linkClass}>
                   {link.label}
                 </NavLink>
               </li>
             ))}
+            <li>
+              <NotificationsLink to="/admin/notifications" className={linkClass} />
+            </li>
           </ul>
         </nav>
         <div className="flex items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 md:block">

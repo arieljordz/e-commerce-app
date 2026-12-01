@@ -101,3 +101,10 @@ Decision: Use PayMongo hosted Checkout Sessions (`payment_method_types` `gcash` 
 Alternatives: Xendit or Maya Business directly (comparable; PayMongo chosen by the owner); PayMongo Payment Intents (more client-side work for the same wallets).
 Consequences: Merchant onboarding with PayMongo is required before live keys exist. Secrets live only in Render (`PAYMONGO_SECRET_KEY`, `PAYMONGO_WEBHOOK_SECRET`). Refunds stay manual in the PayMongo dashboard (ADR-011). Event types beyond `checkout_session.payment.paid` are acknowledged and ignored; reconciliation covers missed events.
 Date: 2026-12-01
+
+## ADR-019 — Admin operations, vouchers, reviews and in-app notifications (Accepted)
+Context: Phase 6 lets admins change orders that customers, the payment webhook and the expiry job can also change, and adds vouchers with usage limits under concurrent checkouts.
+Decision: Every admin order change is a conditional update on the expected state (a lost race answers `409`), restocks and voucher give-backs happen in the same transaction as the cancellation, and refunds are recorded manually after being made in the gateway dashboard. Vouchers are redeemed inside the order transaction with a conditional counter and a unique per-customer usage document. Reviews need a delivered order and admin approval; publishing recomputes the product rating in the same transaction. Notifications are in-app only, written after commit and best-effort; `readAt` is `null` while unread so a normal index serves the badge.
+Alternatives: Optimistic version numbers on orders (the status itself is a sufficient guard); a voucher reservation step at preview (needs expiry handling); auto-published reviews (spam risk for a small store); email/SMS notifications now (no provider yet).
+Consequences: Admins sometimes see "changed meanwhile" and reload. One voucher per order, no stacking. Email/SMS notifications can be added later behind the same service.
+Date: 2026-12-01

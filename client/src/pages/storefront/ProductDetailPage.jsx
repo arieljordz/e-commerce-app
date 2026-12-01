@@ -1,3 +1,4 @@
+import { ProductReviews } from '../../features/reviews/ProductReviews.jsx';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useProduct } from '../../features/catalog/queries.js';
@@ -179,6 +180,11 @@ function ProductView({ product }) {
           )}
         </div>
       </div>
+      <ProductReviews
+        slug={product.slug}
+        ratingAverage={product.ratingAverage ?? 0}
+        ratingCount={product.ratingCount ?? 0}
+      />
     </div>
   );
 }

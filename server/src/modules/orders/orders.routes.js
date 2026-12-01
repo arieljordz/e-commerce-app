@@ -12,10 +12,21 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 const paymentChannel = z.enum(PAYMENT_CHANNELS);
 
+// Unknown codes are reported as a checkout problem, so only the shape is checked here.
+const voucherCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .max(20)
+  .regex(/^[A-Z0-9]*$/, 'Voucher codes use letters and numbers only')
+  .optional()
+  .transform((value) => value || undefined);
+
 export const previewSchema = z.object({
   addressId: objectIdSchema.optional(),
   paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   paymentChannel: paymentChannel.optional(),
+  voucherCode,
 });
 
 export const placeOrderSchema = z.object({
@@ -23,6 +34,7 @@ export const placeOrderSchema = z.object({
   paymentMethod: z.enum(PAYMENT_METHODS),
   // Required for online payment: which wallet the gateway checkout opens with.
   paymentChannel: paymentChannel.optional(),
+  voucherCode,
   customerNote: z
     .string()
     .trim()

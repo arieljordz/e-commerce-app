@@ -3,6 +3,15 @@ import { requireRole } from '../../middleware/authenticate.js';
 import { createAdminCategoriesRouter } from '../categories/categories.routes.js';
 import { createAdminInventoryRouter } from '../inventory/inventory.routes.js';
 import { createAdminSettingsRouter } from '../settings/storeSettings.routes.js';
+import { createAdminOrdersRouter } from '../orders/adminOrders.routes.js';
+import { createAdminVouchersRouter } from '../vouchers/vouchers.routes.js';
+import { createAdminReviewsRouter } from '../reviews/reviews.routes.js';
+import {
+  createAdminAdminsRouter,
+  createAdminCustomersRouter,
+  createAuditLogsRouter,
+  createDashboardRouter,
+} from './adminOps.routes.js';
 import {
   createAdminProductsRouter,
   createAdminVariantsRouter,
@@ -20,5 +29,12 @@ export function createAdminRouter({ authenticate, services }) {
   router.use('/variants', createAdminVariantsRouter(services));
   router.use('/inventory', createAdminInventoryRouter(services));
   router.use('/store-settings', createAdminSettingsRouter(services));
+  router.use('/dashboard', createDashboardRouter(services));
+  router.use('/orders', createAdminOrdersRouter(services));
+  router.use('/vouchers', createAdminVouchersRouter(services));
+  router.use('/reviews', createAdminReviewsRouter(services));
+  router.use('/customers', createAdminCustomersRouter(services));
+  router.use('/admins', createAdminAdminsRouter(services));
+  router.use('/audit-logs', createAuditLogsRouter(services));
   return router;
 }

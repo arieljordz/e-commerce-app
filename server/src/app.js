@@ -32,6 +32,14 @@ import { createCheckoutRouter, createOrdersRouter } from './modules/orders/order
 import { createPaymentsService } from './modules/payments/payments.service.js';
 import { createSandboxRouter, createWebhookRouter } from './modules/payments/payments.routes.js';
 import { createPaymentProvider } from './integrations/payments/index.js';
+import { createVouchersService } from './modules/vouchers/vouchers.service.js';
+import { createNotificationsService } from './modules/notifications/notifications.service.js';
+import { createNotificationsRouter } from './modules/notifications/notifications.routes.js';
+import { createReviewsService } from './modules/reviews/reviews.service.js';
+import { createProductReviewsRouter } from './modules/reviews/reviews.routes.js';
+import { createAdminOrdersService } from './modules/orders/adminOrders.service.js';
+import { createAdminCustomersService } from './modules/admin/adminCustomers.service.js';
+import { createDashboardService } from './modules/admin/dashboard.service.js';
 import { createEmailService } from './integrations/email/index.js';
 import { createStorage, LOCAL_UPLOAD_DIR } from './integrations/storage/index.js';
 import { createAuthenticate } from './middleware/authenticate.js';
@@ -63,6 +71,9 @@ export function createServices({ config, logger, emailService, storage, paymentP
   const cartService = createCartService();
   const wishlistService = createWishlistService();
   const addressesService = createAddressesService();
+  const notificationsService = createNotificationsService({ logger });
+  const vouchersService = createVouchersService({ auditLogs });
+  const reviewsService = createReviewsService({ auditLogs, notificationsService });
   const provider =
     paymentProvider === undefined ? createPaymentProvider({ config }) : paymentProvider;
   const storeSettingsService = createStoreSettingsService({
@@ -72,6 +83,8 @@ export function createServices({ config, logger, emailService, storage, paymentP
   const paymentsService = createPaymentsService({
     provider,
     inventoryService,
+    vouchersService,
+    notificationsService,
     emailService: email,
     logger,
     appUrl: config.appUrl,
@@ -79,12 +92,27 @@ export function createServices({ config, logger, emailService, storage, paymentP
   const checkoutService = createCheckoutService({
     storeSettingsService,
     inventoryService,
+    vouchersService,
     paymentsService,
     emailService: email,
     logger,
     appUrl: config.appUrl,
   });
-  const ordersService = createOrdersService({ inventoryService, paymentsService });
+  const ordersService = createOrdersService({
+    inventoryService,
+    paymentsService,
+    vouchersService,
+    reviewsService,
+  });
+  const adminOrdersService = createAdminOrdersService({
+    inventoryService,
+    vouchersService,
+    paymentsService,
+    notificationsService,
+    auditLogs,
+  });
+  const adminCustomersService = createAdminCustomersService({ auditLogs, authService });
+  const dashboardService = createDashboardService({ inventoryService });
   return {
     emailService: email,
     storage: imageStorage,
@@ -104,6 +132,12 @@ export function createServices({ config, logger, emailService, storage, paymentP
     ordersService,
     paymentsService,
     paymentProvider: provider,
+    vouchersService,
+    notificationsService,
+    reviewsService,
+    adminOrdersService,
+    adminCustomersService,
+    dashboardService,
   };
 }
 
@@ -183,6 +217,13 @@ export function createApp({ config, logger, emailService, storage, rateLimits, p
     createAddressesRouter({ authenticate, addressesService: services.addressesService }),
   );
   api.use(
+    '/me/notifications',
+    createNotificationsRouter({
+      authenticate,
+      notificationsService: services.notificationsService,
+    }),
+  );
+  api.use(
     '/me',
     createMeRouter({
       authenticate,
@@ -193,6 +234,11 @@ export function createApp({ config, logger, emailService, storage, rateLimits, p
     }),
   );
   api.use('/categories', createCategoriesRouter(services));
+  // Reviews first: /products/:slug/reviews and /products/:productId/reviews.
+  api.use(
+    '/products',
+    createProductReviewsRouter({ authenticate, reviewsService: services.reviewsService }),
+  );
   api.use('/products', createProductsRouter(services));
   api.use('/cart', createCartRouter({ authenticate, cartService: services.cartService }));
   api.use(
