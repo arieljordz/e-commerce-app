@@ -278,11 +278,13 @@ describe('admin reviews and dashboard', () => {
     });
     renderApp('/admin');
     expect(await screen.findByText('₱1,300.00')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /To process\s*3/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'To process: 3' })).toHaveAttribute(
       'href',
       '/admin/orders?status=placed',
     );
-    expect(screen.getByRole('link', { name: /Reviews to approve\s*4/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reviews to approve: 4' })).toHaveAccessibleDescription(
+      'Waiting before they go public',
+    );
   });
 });
 
