@@ -18,7 +18,13 @@ export default [
     },
   },
   {
-    files: ['server/**/*.js', 'scripts/**/*.js', '*.config.js', 'client/vite.config.js'],
+    files: [
+      'server/**/*.js',
+      'scripts/**/*.js',
+      'client/scripts/**/*.js',
+      '*.config.js',
+      'client/vite.config.js',
+    ],
     languageOptions: { globals: globals.node },
   },
   {
