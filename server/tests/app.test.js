@@ -5,6 +5,12 @@ import { buildTestApp, ALLOWED_ORIGIN } from './helpers.js';
 const app = buildTestApp();
 
 describe('GET /api/v1/health', () => {
+  it('reports not ready while the database is disconnected', async () => {
+    const res = await request(app).get('/api/v1/health/ready');
+    expect(res.status).toBe(503);
+    expect(res.body.data).toEqual({ status: 'unavailable', database: 'disconnected' });
+  });
+
   it('returns ok with the success envelope', async () => {
     const res = await request(app).get('/api/v1/health');
 

@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { requireRole } from '../../middleware/authenticate.js';
+
+const pass = (_req, _res, next) => next();
 import {
   idParamsSchema,
   objectIdSchema,
@@ -35,7 +37,7 @@ const pageQuery = z.object(paginationSchema({ defaultLimit: 10, maxLimit: 50 }))
  *   GET  /:slug/reviews       public, published only
  *   POST /:productId/reviews  customers with a delivered order containing the product
  */
-export function createProductReviewsRouter({ authenticate, reviewsService }) {
+export function createProductReviewsRouter({ authenticate, reviewsService, rateLimits }) {
   const router = Router();
 
   router.get(
@@ -50,6 +52,7 @@ export function createProductReviewsRouter({ authenticate, reviewsService }) {
     '/:productId/reviews',
     authenticate,
     requireRole('customer'),
+    rateLimits?.review ?? pass,
     validate({ params: z.object({ productId: objectIdSchema }), body: createReviewSchema }),
     async (req, res) => {
       const review = await reviewsService.create(

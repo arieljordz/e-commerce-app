@@ -108,3 +108,10 @@ Decision: Every admin order change is a conditional update on the expected state
 Alternatives: Optimistic version numbers on orders (the status itself is a sufficient guard); a voucher reservation step at preview (needs expiry handling); auto-published reviews (spam risk for a small store); email/SMS notifications now (no provider yet).
 Consequences: Admins sometimes see "changed meanwhile" and reload. One voucher per order, no stacking. Email/SMS notifications can be added later behind the same service.
 Date: 2026-12-01
+
+## ADR-020 — SMTP email through nodemailer (Accepted)
+Context: Password reset and order confirmation emails are required in v1 (BUSINESS_RULES). The store runs on default vercel.app/onrender.com domains, so providers that need a verified custom domain cannot email customers yet. The owner chose SMTP.
+Decision: Add an `smtp` driver to the existing email adapter using `nodemailer` 10 (zero dependencies, maintained, supports Node 22). TLS is mandatory (implicit TLS on 465, required STARTTLS otherwise). The connection is verified once at startup; failures log only the SMTP code. Customer order-status emails are sent when a real provider is configured (`EMAIL_ORDER_UPDATES`), not awaited, best effort.
+Alternatives: Brevo or Resend HTTP APIs (no dependency, but tie the code to one provider; Resend needs a custom domain); keeping console-only email (password reset would not work in production).
+Consequences: Works with any SMTP account (Brevo SMTP relay, Gmail/Workspace app password, a host's mailbox). No sending queue: a failed email is logged, not retried. Deliverability depends on the account and, with a custom domain later, SPF/DKIM.
+Date: 2026-12-01

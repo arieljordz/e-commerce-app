@@ -1,5 +1,8 @@
+import { Suspense } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
+import { RouteTitle } from '../components/RouteTitle.jsx';
+import { PageLoading } from '../components/ui/PageLoading.jsx';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
@@ -25,6 +28,7 @@ export function AdminLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:flex-row">
       <SkipLink />
+      <RouteTitle />
       <aside className="border-b border-slate-200 bg-white md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between px-4 py-4">
           <Link to="/admin" className="font-bold tracking-tight">
@@ -56,7 +60,9 @@ export function AdminLayout() {
         </div>
       </aside>
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 md:px-8">
-        <Outlet />
+        <Suspense fallback={<PageLoading label="Loading page…" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

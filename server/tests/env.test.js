@@ -43,8 +43,50 @@ describe('loadEnv', () => {
       emailProvider: 'console',
     });
     expect(
-      loadEnv({ ...base, NODE_ENV: 'production', APP_URL: 'https://shop.example/' }),
+      loadEnv({
+        ...base,
+        NODE_ENV: 'production',
+        CLIENT_ORIGIN: 'https://shop.example',
+        APP_URL: 'https://shop.example/',
+      }),
     ).toMatchObject({ appUrl: 'https://shop.example', cookieSecure: true });
+  });
+
+  it('requires https origins in production', () => {
+    expect(() => loadEnv({ ...base, NODE_ENV: 'production' })).toThrow(
+      'CLIENT_ORIGIN: must use https:// in production',
+    );
+  });
+
+  it('validates SMTP email settings without echoing secrets', () => {
+    let message = '';
+    try {
+      loadEnv({
+        ...base,
+        EMAIL_PROVIDER: 'smtp',
+        SMTP_USER: 'mailer',
+        SMTP_PASS: 'hunter2-secret',
+      });
+    } catch (err) {
+      message = err.message;
+    }
+    expect(message).toContain('SMTP_HOST: required when EMAIL_PROVIDER=smtp');
+    expect(message).toContain('EMAIL_FROM: required when EMAIL_PROVIDER=smtp');
+    expect(message).not.toContain('hunter2-secret');
+
+    const smtp = {
+      ...base,
+      EMAIL_PROVIDER: 'smtp',
+      SMTP_HOST: 'smtp.example',
+      EMAIL_FROM: 'Shop <shop@example.com>',
+    };
+    expect(() => loadEnv({ ...smtp, SMTP_USER: 'mailer' })).toThrow('SMTP_USER and SMTP_PASS');
+    expect(loadEnv({ ...smtp, SMTP_PORT: '465', SMTP_SECURE: 'true' }).email).toMatchObject({
+      orderUpdates: true,
+      smtp: { host: 'smtp.example', port: 465, secure: true, from: 'Shop <shop@example.com>' },
+    });
+    expect(loadEnv({ ...smtp, EMAIL_ORDER_UPDATES: 'false' }).email.orderUpdates).toBe(false);
+    expect(loadEnv(base).email.orderUpdates).toBe(false);
   });
 
   it('rejects short secrets without echoing them', () => {

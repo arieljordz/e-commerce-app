@@ -1,5 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getCategories, getProduct, listProducts } from '../../services/catalogApi.js';
+import {
+  getCategories,
+  getProduct,
+  getStoreInfo,
+  listProducts,
+} from '../../services/catalogApi.js';
 
 export const catalogKeys = {
   categories: ['categories'],
@@ -28,5 +33,14 @@ export function useProduct(slug) {
   return useQuery({
     queryKey: catalogKeys.product(slug),
     queryFn: ({ signal }) => getProduct(slug, { signal }),
+  });
+}
+
+/** Public store details; rarely change, so cached for 10 minutes. */
+export function useStoreInfo() {
+  return useQuery({
+    queryKey: ['store-info'],
+    queryFn: ({ signal }) => getStoreInfo({ signal }),
+    staleTime: 10 * 60_000,
   });
 }

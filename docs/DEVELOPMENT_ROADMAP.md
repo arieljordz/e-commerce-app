@@ -40,5 +40,7 @@ Status (2026-12-01): implemented — admin order queue and detail with guarded f
 ## Phase 7 — Quality and launch
 E2E critical paths, security review, accessibility, performance, backups, monitoring, production secrets, Vercel/Render/Atlas deployment and rollback checklist.
 
+Status (2026-12-01): implemented in the repository — release-readiness audit with go/no-go ([RELEASE_READINESS.md](RELEASE_READINESS.md)); SMTP email driver and order status emails (ADR-020); rate limits for checkout, orders, reviews, webhooks and the whole API; readiness endpoint and public store details; HTTPS-only origins in production; Vercel security headers and asset caching; lazy-loaded admin; policy pages; per-page titles; API journey tests; deployment, monitoring, backup and rollback procedures. Still open (owner): blockers B1–B9 in the readiness report — hosting, secrets, backups, SMTP account, PayMongo live mode, policy review, monitoring.
+
 ## Release gate
 No production launch until payment webhook verification, inventory consistency, admin authorization, customer order ownership, privacy policy, terms, refund/cancellation and shipping policies are tested and documented.

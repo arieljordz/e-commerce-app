@@ -17,6 +17,22 @@ export function passwordResetEmail({ to, name, resetUrl, expiresInMinutes }) {
 const peso = (centavos) =>
   `₱${Math.trunc(centavos / 100).toLocaleString('en-PH')}.${String(centavos % 100).padStart(2, '0')}`;
 
+/** Order status change (shipped, delivered, cancelled, …). Plain text. */
+export function orderUpdateEmail({ to, name, order, title, body, appUrl }) {
+  return {
+    to,
+    subject: `${title}: order ${order.orderNumber}`,
+    text: [
+      `Hi ${name},`,
+      '',
+      `${title} — order ${order.orderNumber}.`,
+      ...(body ? ['', body] : []),
+      '',
+      `View your order: ${appUrl}/account/orders/${order.orderNumber}`,
+    ].join('\n'),
+  };
+}
+
 /** Sent after a COD order is placed. Plain text; no payment details. */
 export function orderConfirmationEmail({ order, appUrl }) {
   const address = order.shippingAddressSnapshot;

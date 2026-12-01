@@ -22,6 +22,15 @@ try {
 }
 
 const app = createApp({ config, logger });
+
+// Checks the email provider once; a failure is logged but does not stop the API.
+if (config.emailProvider === 'console' && config.isProduction) {
+  logger.warn('EMAIL_PROVIDER=console: password reset and order emails are not sent');
+} else {
+  app.locals.services.emailService
+    .verify?.()
+    .then((ok) => ok && logger.info({ provider: config.emailProvider }, 'Email provider ready'));
+}
 const server = app.listen(config.port, () => {
   logger.info({ port: config.port, env: config.nodeEnv }, 'API listening');
 });

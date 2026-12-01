@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
+import { RouteTitle } from '../components/RouteTitle.jsx';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { SearchForm } from '../features/catalog/SearchForm.jsx';
@@ -72,6 +73,7 @@ export function StorefrontLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <SkipLink />
+      <RouteTitle />
       <header className="border-b border-slate-200">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
           <Link to="/" className="text-lg font-bold tracking-tight">
@@ -105,9 +107,22 @@ export function StorefrontLayout() {
           <p>
             © {new Date().getFullYear()} {APP_NAME}
           </p>
-          <Link to="/privacy" className="hover:text-slate-900">
-            Privacy Policy
-          </Link>
+          <nav aria-label="Store policies">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {[
+                ['/shipping', 'Shipping'],
+                ['/returns', 'Returns and refunds'],
+                ['/terms', 'Terms of Sale'],
+                ['/privacy', 'Privacy Policy'],
+              ].map(([to, label]) => (
+                <li key={to}>
+                  <Link to={to} className="hover:text-slate-900">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </footer>
     </div>

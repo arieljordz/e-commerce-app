@@ -66,7 +66,7 @@ Every admin write is recorded in the audit log, including: product price/stock c
 - Email is required in v1 for password reset and order confirmation. Provider chosen at deployment; development prints emails to the console.
 
 ### Email delivery
-- Sent through an `EmailProvider` adapter. Until a provider is chosen, a console driver prints emails in development; production email is configured at deployment (Phase 7) by adding one adapter and its secrets.
+- Sent through the email adapter: SMTP in production (ADR-020), a console driver in development. Order status emails are sent in addition to in-app notifications when SMTP is configured (can be turned off with `EMAIL_ORDER_UPDATES=false`).
 - Password reset is fully built and tested in Phase 1 against the console driver.
 
 ### Admins
@@ -76,7 +76,7 @@ Every admin write is recorded in the audit log, including: product price/stock c
 ## Open (blocks the phase noted)
 | Question | Blocks |
 |---|---|
-| Email provider for production | Phase 7 (deployment) |
+| SMTP account for production (any provider; decided: SMTP, ADR-020) | Launch (RELEASE_READINESS B5) |
 
 ## Deferred (not in v1)
 Guest checkout, courier API and live quotes, SMS, gateway refund API, voucher stacking and free-shipping vouchers, area-based shipping fees, COD area restrictions, loyalty points, bundles, digital products, backorders/pre-orders, multiple warehouses, in-app official receipts.

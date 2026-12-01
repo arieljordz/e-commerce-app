@@ -161,12 +161,15 @@ describe('storage', () => {
   });
 
   it('refuses local storage in production and requires Cloudinary settings', () => {
-    expect(() => createStorage({ config: testConfig({ NODE_ENV: 'production' }) })).toThrow(
-      /cannot be used in production/,
-    );
+    expect(() =>
+      createStorage({
+        config: testConfig({ NODE_ENV: 'production', CLIENT_ORIGIN: 'https://shop.example' }),
+      }),
+    ).toThrow(/cannot be used in production/);
     expect(() => testConfig({ STORAGE_PROVIDER: 'cloudinary' })).toThrow(/CLOUDINARY_API_SECRET/);
     const config = testConfig({
       NODE_ENV: 'production',
+      CLIENT_ORIGIN: 'https://shop.example',
       STORAGE_PROVIDER: 'cloudinary',
       CLOUDINARY_CLOUD_NAME: 'demo',
       CLOUDINARY_API_KEY: 'key',

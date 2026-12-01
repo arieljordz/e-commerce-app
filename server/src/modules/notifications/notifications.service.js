@@ -2,13 +2,19 @@ import { Notification, toNotificationDto } from './notification.model.js';
 import { User } from '../users/user.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { pageMeta } from '../../utils/schemas.js';
+import { orderUpdateEmail } from '../../integrations/email/templates.js';
 
 /**
  * In-app notifications. Sending is best effort: it runs after the business
  * change has committed and a failure is logged, never surfaced to the caller,
  * so a notification problem can't undo or block an order update.
  */
-export function createNotificationsService({ logger } = {}) {
+export function createNotificationsService({
+  logger,
+  emailService,
+  emailOrderUpdates = false,
+  appUrl,
+} = {}) {
   async function notify(userId, { type, title, body = null, link = null, related } = {}) {
     try {
       await Notification.create({
@@ -39,15 +45,27 @@ export function createNotificationsService({ logger } = {}) {
     }
   }
 
-  /** Customer-facing notice for an order change. */
-  function orderNotice(order, title, body = null, type = 'order_status') {
-    return notify(order.userId, {
+  /**
+   * Customer-facing notice for an order change. Also emailed when order-update
+   * emails are on (a real email provider is configured).
+   */
+  async function orderNotice(order, title, body = null, type = 'order_status') {
+    await notify(order.userId, {
       type,
       title: `${title} · ${order.orderNumber}`,
       body,
       link: `/account/orders/${order.orderNumber}`,
       related: { type: 'order', id: order._id },
     });
+    const to = order.customerSnapshot?.email;
+    // Payment notices are covered by the order confirmation email.
+    if (!emailOrderUpdates || type !== 'order_status' || !emailService || !to) return;
+    // Not awaited: a slow mail server must not hold up the admin's request.
+    emailService
+      .send(orderUpdateEmail({ to, name: order.customerSnapshot.name, order, title, body, appUrl }))
+      .catch((err) =>
+        logger?.error({ err: { message: err.message }, type }, 'Order update email failed'),
+      );
   }
 
   async function list(userId, { page, limit, unread }) {

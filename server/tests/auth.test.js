@@ -336,7 +336,9 @@ describe('password reset', () => {
 
 describe('production cookie flags', () => {
   it('marks auth cookies Secure in production', async () => {
-    const { app } = setup({ env: { NODE_ENV: 'production' } });
+    const { app } = setup({
+      env: { NODE_ENV: 'production', CLIENT_ORIGIN: 'https://shop.example' },
+    });
     const res = await request(app).post('/api/v1/auth/register').send(customer);
 
     expect(res.status).toBe(201);

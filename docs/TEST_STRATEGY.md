@@ -20,6 +20,8 @@ Recommended stack: Vitest + React Testing Library for client; Node test runner o
 - Admin route and permission-aware navigation.
 
 ## E2E journeys
+Implemented in Phase 7 as API journeys (`server/tests/journeys.test.js`): each runs through the real HTTP API, cookies and a MongoDB replica set in memory, with the sandbox gateway for online payment. No browser automation (decided in Phase 7); UI behaviour is covered by the client tests.
+
 1. Guest browses and views a product.
 2. Customer registers, chooses variant, adds to cart and checks out COD.
 3. Customer checks order status.

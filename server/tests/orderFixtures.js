@@ -18,12 +18,20 @@ export const addressBody = {
  * A store with one product (₱250.00, `stock` units), a ₱150 flat shipping fee and,
  * with `online`, the sandbox payment gateway switched on.
  */
-export async function storeSetup({ stock = 10, priceCentavos = 25000, online = false } = {}) {
+export async function storeSetup({
+  stock = 10,
+  priceCentavos = 25000,
+  online = false,
+  env = {},
+} = {}) {
   const email = capturingEmailService();
-  const app = buildTestApp(online ? { PAYMENT_PROVIDER: 'sandbox' } : undefined, {
-    emailService: email,
-    rateLimits: { register: { windowMs: 60_000, limit: 1000 } },
-  });
+  const app = buildTestApp(
+    { ...(online && { PAYMENT_PROVIDER: 'sandbox' }), ...env },
+    {
+      emailService: email,
+      rateLimits: { register: { windowMs: 60_000, limit: 1000 } },
+    },
+  );
   const admin = await adminAgent(app);
   const { version } = (await admin.get('/api/v1/admin/store-settings')).body.data;
   const settings = await admin

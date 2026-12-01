@@ -15,3 +15,13 @@ healthRouter.get('/', (_req, res) => {
     },
   });
 });
+
+// Readiness for uptime monitors: 503 unless the database is connected, so an
+// outage alerts without making Render restart a process that is still serving.
+healthRouter.get('/ready', (_req, res) => {
+  const database = databaseState();
+  res.set('Cache-Control', 'no-store');
+  res
+    .status(database === 'connected' ? 200 : 503)
+    .json({ data: { status: database === 'connected' ? 'ready' : 'unavailable', database } });
+});

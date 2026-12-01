@@ -85,3 +85,5 @@ See `docs/FOLDER_STRUCTURE.md`. Adapt it to your existing repository rather than
 
 ## Deployment
 See `docs/VERCEL_RENDER_DEPLOYMENT.md`. Keep separate development, preview/staging and production environment variables. Never commit `.env` files.
+
+Before going live, work through the go/no-go report and launch checklist in `docs/RELEASE_READINESS.md`. Production email uses any SMTP account (`EMAIL_PROVIDER=smtp`, see `docs/ENVIRONMENT_VARIABLES.md`).

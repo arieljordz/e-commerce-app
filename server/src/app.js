@@ -26,6 +26,7 @@ import { createWishlistRouter } from './modules/wishlist/wishlist.routes.js';
 import { createAddressesService } from './modules/addresses/addresses.service.js';
 import { createAddressesRouter } from './modules/addresses/addresses.routes.js';
 import { createStoreSettingsService } from './modules/settings/storeSettings.service.js';
+import { createPublicStoreRouter } from './modules/settings/storeSettings.routes.js';
 import { createCheckoutService } from './modules/orders/checkout.service.js';
 import { createOrdersService } from './modules/orders/orders.service.js';
 import { createCheckoutRouter, createOrdersRouter } from './modules/orders/orders.routes.js';
@@ -58,6 +59,7 @@ export function createServices({ config, logger, emailService, storage, paymentP
       provider: config.emailProvider,
       isProduction: config.isProduction,
       logger,
+      smtp: config.email.smtp,
     });
   const auditLogs = createAuditLogService({ ipHashSecret: config.ipHashSecret });
   const authService = createAuthService({ config, emailService: email, logger });
@@ -71,7 +73,12 @@ export function createServices({ config, logger, emailService, storage, paymentP
   const cartService = createCartService();
   const wishlistService = createWishlistService();
   const addressesService = createAddressesService();
-  const notificationsService = createNotificationsService({ logger });
+  const notificationsService = createNotificationsService({
+    logger,
+    emailService: email,
+    emailOrderUpdates: config.email.orderUpdates && email.delivers !== false,
+    appUrl: config.appUrl,
+  });
   const vouchersService = createVouchersService({ auditLogs });
   const reviewsService = createReviewsService({ auditLogs, notificationsService });
   const provider =
@@ -195,12 +202,14 @@ export function createApp({ config, logger, emailService, storage, rateLimits, p
   // mounted before the JSON parser. No Origin check: the gateway calls them server-to-server.
   app.use(
     '/api/v1/payments/webhooks',
+    limiters.webhook,
     createWebhookRouter({ paymentsService: services.paymentsService, logger }),
   );
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
   const api = express.Router();
+  api.use(limiters.api);
   api.use(originCheck(config.clientOrigins));
   api.use('/health', healthRouter);
   api.use(
@@ -233,11 +242,16 @@ export function createApp({ config, logger, emailService, storage, rateLimits, p
       rateLimits: limiters,
     }),
   );
+  api.use('/store', createPublicStoreRouter(services));
   api.use('/categories', createCategoriesRouter(services));
   // Reviews first: /products/:slug/reviews and /products/:productId/reviews.
   api.use(
     '/products',
-    createProductReviewsRouter({ authenticate, reviewsService: services.reviewsService }),
+    createProductReviewsRouter({
+      authenticate,
+      reviewsService: services.reviewsService,
+      rateLimits: limiters,
+    }),
   );
   api.use('/products', createProductsRouter(services));
   api.use('/cart', createCartRouter({ authenticate, cartService: services.cartService }));
@@ -245,8 +259,8 @@ export function createApp({ config, logger, emailService, storage, rateLimits, p
     '/wishlist',
     createWishlistRouter({ authenticate, wishlistService: services.wishlistService }),
   );
-  api.use('/checkout', createCheckoutRouter({ authenticate, ...services }));
-  api.use('/orders', createOrdersRouter({ authenticate, ...services }));
+  api.use('/checkout', createCheckoutRouter({ authenticate, ...services, rateLimits: limiters }));
+  api.use('/orders', createOrdersRouter({ authenticate, ...services, rateLimits: limiters }));
   if (services.paymentProvider?.key === 'sandbox') {
     api.use(
       '/payments/sandbox',

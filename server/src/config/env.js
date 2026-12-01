@@ -28,7 +28,17 @@ const envSchema = z
       .default('info'),
     ACCESS_TOKEN_SECRET: secret,
     IP_HASH_SECRET: secret,
-    EMAIL_PROVIDER: z.enum(['console']).default('console'),
+    EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
+    EMAIL_FROM: z.string().trim().min(3).max(200).optional(),
+    SMTP_HOST: z.string().trim().min(1).optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    // "true" = TLS from the start (port 465); otherwise STARTTLS is required.
+    SMTP_SECURE: z.enum(['true', 'false']).default('false'),
+    SMTP_USER: z.string().min(1).optional(),
+    SMTP_PASS: z.string().min(1).optional(),
+    // Emails customers about shipped/delivered/cancelled orders. Defaults to on
+    // when a real email provider is configured.
+    EMAIL_ORDER_UPDATES: z.enum(['true', 'false']).optional(),
     // Product images. "local" writes to server/uploads (development only).
     STORAGE_PROVIDER: z.enum(['local', 'cloudinary']).default('local'),
     CLOUDINARY_CLOUD_NAME: z
@@ -58,6 +68,35 @@ const envSchema = z
     PAYMONGO_API_URL: z.url().default('https://api.paymongo.com'),
   })
   .superRefine((env, ctx) => {
+    if (env.EMAIL_PROVIDER === 'smtp') {
+      for (const key of ['SMTP_HOST', 'EMAIL_FROM']) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required when EMAIL_PROVIDER=smtp',
+          });
+        }
+      }
+      if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASS)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SMTP_PASS'],
+          message: 'SMTP_USER and SMTP_PASS must be set together',
+        });
+      }
+    }
+    if (env.NODE_ENV === 'production') {
+      for (const origin of env.CLIENT_ORIGIN) {
+        if (!origin.startsWith('https://')) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['CLIENT_ORIGIN'],
+            message: 'must use https:// in production',
+          });
+        }
+      }
+    }
     if (env.PAYMENT_PROVIDER === 'paymongo') {
       for (const key of ['PAYMONGO_SECRET_KEY', 'PAYMONGO_WEBHOOK_SECRET']) {
         if (!env[key]) {
@@ -117,6 +156,20 @@ export function loadEnv(source = process.env) {
     accessTokenSecret: env.ACCESS_TOKEN_SECRET,
     ipHashSecret: env.IP_HASH_SECRET,
     emailProvider: env.EMAIL_PROVIDER,
+    email: Object.freeze({
+      from: env.EMAIL_FROM,
+      orderUpdates: env.EMAIL_ORDER_UPDATES
+        ? env.EMAIL_ORDER_UPDATES === 'true'
+        : env.EMAIL_PROVIDER !== 'console',
+      smtp: Object.freeze({
+        host: env.SMTP_HOST,
+        port: env.SMTP_PORT,
+        secure: env.SMTP_SECURE === 'true',
+        user: env.SMTP_USER,
+        pass: env.SMTP_PASS,
+        from: env.EMAIL_FROM,
+      }),
+    }),
     storage: Object.freeze({
       provider: env.STORAGE_PROVIDER,
       cloudinary: Object.freeze({

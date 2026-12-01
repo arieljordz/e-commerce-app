@@ -9,6 +9,12 @@ function toQueryString(params) {
   return text ? `?${text}` : '';
 }
 
+/** Public store details: { storeName, contactEmail, contactPhone, shippingFeeCentavos, … } */
+export async function getStoreInfo({ signal } = {}) {
+  const { data } = await apiRequest('/store', { signal });
+  return data;
+}
+
 /** Active category tree: [{ id, name, slug, children: [...] }] */
 export async function getCategories({ signal } = {}) {
   const { data } = await apiRequest('/categories', { signal });

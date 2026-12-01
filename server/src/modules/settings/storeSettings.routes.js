@@ -28,6 +28,31 @@ export const updateSettingsSchema = z.object({
   onlinePaymentHoldMinutes: z.number().int().min(10).max(120).optional(),
 });
 
+/**
+ * /api/v1/store — public store details for the storefront footer and policy pages.
+ * Only customer-facing fields; payment and internal settings stay admin-only.
+ */
+export function createPublicStoreRouter({ storeSettingsService }) {
+  const router = Router();
+  router.get('/', async (_req, res) => {
+    const s = storeSettingsService.toDto(await storeSettingsService.get());
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({
+      data: {
+        storeName: s.storeName,
+        contactEmail: s.contactEmail,
+        contactPhone: s.contactPhone,
+        currency: s.currency,
+        shippingFeeCentavos: s.shippingFeeCentavos,
+        freeShippingThresholdCentavos: s.freeShippingThresholdCentavos,
+        codEnabled: s.codEnabled,
+        codMaxOrderTotalCentavos: s.codMaxOrderTotalCentavos,
+      },
+    });
+  });
+  return router;
+}
+
 /** /api/v1/admin/store-settings */
 export function createAdminSettingsRouter({ storeSettingsService }) {
   const router = Router();

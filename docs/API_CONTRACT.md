@@ -38,14 +38,16 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | 413 | `PAYLOAD_TOO_LARGE` | Body over 100 KB (image uploads have their own limit) |
 | 413 | `FILE_TOO_LARGE` | Image over 5 MB |
 | 415 | `UNSUPPORTED_IMAGE_TYPE` | File bytes are not JPEG, PNG or WebP (declared type and file name are ignored) |
-| 429 | `RATE_LIMITED` | Rate limit hit; `Retry-After` header set |
+| 429 | `RATE_LIMITED` | Rate limit hit; `Retry-After` header set. Limits: ARCHITECTURE §4 (auth), plus per customer: checkout preview 60 / 15 min, order placement 20 / 15 min, reviews 20 / hour; webhooks 300 / min per IP; every API request 1000 / 5 min per IP (health checks exempt) |
 
 ---
 
 ## Operations
 | Method & path | Role | Notes |
 |---|---|---|
-| `GET /health` | 🌐 | `200 { data: { status: "ok", database, uptimeSeconds } }`. **Implemented.** |
+| `GET /health` | 🌐 | `200 { data: { status: "ok", database, uptimeSeconds } }`. **Implemented.** Liveness for Render; never rate-limited |
+| `GET /health/ready` | 🌐 | **Implemented (Phase 7).** `200 { data: { status: "ready", database: "connected" } }`, otherwise `503` with `status: "unavailable"`. For uptime monitors |
+| `GET /store` | 🌐 | **Implemented (Phase 7).** Public store details for the footer and policy pages: `{ storeName, contactEmail, contactPhone, currency, shippingFeeCentavos, freeShippingThresholdCentavos, codEnabled, codMaxOrderTotalCentavos }`. Cached 60 s |
 
 ## Auth — Phase 1 (implemented)
 | Method & path | Role | Request | Response / notes |

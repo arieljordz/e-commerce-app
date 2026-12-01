@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { requireRole } from '../../middleware/authenticate.js';
+
+const pass = (_req, _res, next) => next();
 import { centavosSchema, objectIdSchema, paginationSchema } from '../../utils/schemas.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { PAYMENT_METHODS } from './order.model.js';
@@ -63,9 +65,9 @@ function idempotencyKey(req) {
 }
 
 /** /api/v1/checkout */
-export function createCheckoutRouter({ authenticate, checkoutService }) {
+export function createCheckoutRouter({ authenticate, checkoutService, rateLimits }) {
   const router = Router();
-  router.use(authenticate, requireRole('customer'));
+  router.use(authenticate, requireRole('customer'), rateLimits?.checkout ?? pass);
 
   router.post('/preview', validate({ body: previewSchema }), async (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -81,19 +83,25 @@ export function createOrdersRouter({
   checkoutService,
   ordersService,
   paymentsService,
+  rateLimits,
 }) {
   const router = Router();
   router.use(authenticate, requireRole('customer'));
 
-  router.post('/', validate({ body: placeOrderSchema }), async (req, res) => {
-    const key = idempotencyKey(req);
-    const { order, payment, replayed } = await checkoutService.placeOrder(
-      req.user,
-      req.validated.body,
-      key,
-    );
-    res.status(replayed ? 200 : 201).json({ data: { order, payment } });
-  });
+  router.post(
+    '/',
+    rateLimits?.placeOrder ?? pass,
+    validate({ body: placeOrderSchema }),
+    async (req, res) => {
+      const key = idempotencyKey(req);
+      const { order, payment, replayed } = await checkoutService.placeOrder(
+        req.user,
+        req.validated.body,
+        key,
+      );
+      res.status(replayed ? 200 : 201).json({ data: { order, payment } });
+    },
+  );
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
     res.set('Cache-Control', 'no-store');
