@@ -44,7 +44,7 @@ export function ReviewForm({ orderNumber, item, onCancel }) {
           {[1, 2, 3, 4, 5].map((n) => (
             <label
               key={n}
-              className={`cursor-pointer rounded border px-2 py-1 text-sm ${rating === n ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300'}`}
+              className={`cursor-pointer rounded border px-2 py-1 text-sm ${rating === n ? 'border-pine bg-pine text-volt' : 'border-slate-300'}`}
             >
               <input
                 type="radio"

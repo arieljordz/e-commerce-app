@@ -31,7 +31,7 @@ function ChannelChoice({ channels, channel, onSelect }) {
       {channels.map((value) => (
         <label
           key={value}
-          className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${channel === value ? 'border-slate-900' : 'border-slate-200'}`}
+          className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${channel === value ? 'border-fern bg-mint' : 'border-slate-200'}`}
         >
           <input
             type="radio"
@@ -72,7 +72,7 @@ function AddressStep({ addresses, addressId, onSelect }) {
             {addresses.map((address) => (
               <label
                 key={address.id}
-                className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${addressId === address.id ? 'border-slate-900' : 'border-slate-200'}`}
+                className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${addressId === address.id ? 'border-fern bg-mint' : 'border-slate-200'}`}
               >
                 <input
                   type="radio"
@@ -200,7 +200,7 @@ function CheckoutForm({ addresses }) {
             {(preview.data?.availablePaymentMethods ?? []).map((option) => (
               <div key={option.method} className="space-y-2">
                 <label
-                  className={`flex gap-3 rounded-lg border p-3 ${option.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${paymentMethod === option.method ? 'border-slate-900' : 'border-slate-200'}`}
+                  className={`flex gap-3 rounded-lg border p-3 ${option.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${paymentMethod === option.method ? 'border-fern bg-mint' : 'border-slate-200'}`}
                 >
                   <input
                     type="radio"

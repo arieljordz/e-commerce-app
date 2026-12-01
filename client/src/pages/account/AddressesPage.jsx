@@ -20,7 +20,7 @@ function AddressCard({ address, onEdit }) {
       <div className="flex flex-wrap items-center gap-2">
         {address.label && <span className="text-sm font-semibold">{address.label}</span>}
         {address.isDefault && (
-          <span className="rounded bg-slate-900 px-2 py-0.5 text-xs font-medium text-white">
+          <span className="rounded bg-volt px-2 py-0.5 text-xs font-semibold text-pine">
             Default
           </span>
         )}

@@ -12,7 +12,7 @@ function SignInPrompt({ children }) {
   return (
     <Link
       to={`/login?redirect=${redirect}`}
-      className="block w-full rounded-md bg-slate-900 px-4 py-3 text-center text-sm font-medium text-white hover:bg-slate-700"
+      className="block w-full rounded-md bg-volt px-4 py-3 text-center text-sm font-semibold text-pine hover:bg-volt-strong"
     >
       {children}
     </Link>
@@ -101,7 +101,7 @@ export function AddToCart({ variant }) {
         type="submit"
         disabled={!canBuy || add.isPending}
         aria-busy={add.isPending || undefined}
-        className="w-full rounded-md bg-slate-900 px-4 py-3 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-md bg-volt px-4 py-3 text-sm font-semibold text-pine hover:bg-volt-strong disabled:cursor-not-allowed disabled:opacity-50"
       >
         {add.isPending
           ? 'Adding…'

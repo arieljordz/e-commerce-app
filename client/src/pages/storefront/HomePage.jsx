@@ -11,14 +11,19 @@ export function HomePage() {
 
   return (
     <div className="space-y-12">
-      <section className="rounded-2xl bg-slate-900 px-6 py-12 text-white sm:px-10">
-        <h1 className="text-3xl font-bold tracking-tight">Welcome</h1>
-        <p className="mt-2 max-w-xl text-slate-300">
+      <section className="relative overflow-hidden rounded-2xl bg-pine px-6 py-12 text-white sm:px-10 sm:py-16">
+        {/* A single neon arc in the corner; decorative only. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -right-28 h-48 w-48 rounded-full border-[14px] border-volt opacity-90 sm:-top-24 sm:-right-24 sm:h-72 sm:w-72 sm:border-[18px]"
+        />
+        <h1 className="relative text-3xl font-bold tracking-tight sm:text-4xl">Welcome</h1>
+        <p className="relative mt-2 max-w-xl text-emerald-100">
           Everyday essentials, delivered nationwide. Pay online or cash on delivery.
         </p>
         <Link
           to="/products"
-          className="mt-6 inline-block rounded-md bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-100"
+          className="relative mt-6 inline-block rounded-md bg-volt px-5 py-2.5 text-sm font-semibold text-pine hover:bg-volt-strong"
         >
           Shop all products
         </Link>
@@ -36,7 +41,7 @@ export function HomePage() {
                   <li key={category.id}>
                     <Link
                       to={`/products?category=${category.slug}`}
-                      className="inline-block rounded-full border border-slate-300 px-4 py-1.5 text-sm hover:border-slate-900"
+                      className="inline-block rounded-full border border-slate-300 px-4 py-1.5 text-sm hover:border-fern hover:bg-mint hover:text-pine"
                     >
                       {category.name}
                     </Link>
@@ -55,7 +60,10 @@ export function HomePage() {
           <h2 id="newest-heading" className="text-xl font-semibold">
             New arrivals
           </h2>
-          <Link to="/products" className="text-sm underline">
+          <Link
+            to="/products"
+            className="text-sm text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-pine"
+          >
             View all
           </Link>
         </div>

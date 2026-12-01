@@ -37,7 +37,7 @@ export function AdminProductsPage() {
         <h1 className="text-2xl font-bold tracking-tight">Products</h1>
         <Link
           to="/admin/products/new"
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+          className="rounded-md bg-volt px-4 py-2 text-sm font-semibold text-pine hover:bg-volt-strong"
         >
           New product
         </Link>

@@ -10,7 +10,7 @@ import { NotificationsLink } from '../features/notifications/NotificationsLink.j
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
 function navClass({ isActive }) {
-  return `rounded px-2 py-1 text-sm ${isActive ? 'font-semibold text-slate-900' : 'text-slate-600 hover:text-slate-900'}`;
+  return `rounded px-2 py-1 text-sm underline-offset-8 ${isActive ? 'font-semibold text-pine underline decoration-volt decoration-[3px]' : 'text-slate-600 hover:text-pine hover:underline hover:decoration-volt hover:decoration-2'}`;
 }
 
 function AccountNav() {
@@ -29,7 +29,7 @@ function AccountNav() {
         <li>
           <Link
             to="/register"
-            className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-700"
+            className="rounded-md bg-volt px-3 py-1.5 text-sm font-semibold text-pine hover:bg-volt-strong"
           >
             Create account
           </Link>
@@ -71,12 +71,16 @@ function AccountNav() {
 
 export function StorefrontLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-slate-900">
+    <div className="flex min-h-screen flex-col border-t-4 border-volt bg-white text-slate-900">
       <SkipLink />
       <RouteTitle />
       <header className="border-b border-slate-200">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
-          <Link to="/" className="text-lg font-bold tracking-tight">
+          <Link to="/" className="group flex items-center gap-2 text-lg font-bold tracking-tight">
+            <span
+              aria-hidden="true"
+              className="inline-block h-3 w-3 rotate-45 rounded-[3px] bg-volt ring-2 ring-pine transition-transform group-hover:rotate-[135deg] motion-reduce:transition-none"
+            />
             {APP_NAME}
           </Link>
           <SearchForm />

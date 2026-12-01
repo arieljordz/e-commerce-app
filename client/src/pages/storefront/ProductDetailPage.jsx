@@ -39,7 +39,7 @@ function Gallery({ images, name }) {
                 onClick={() => setIndex(i)}
                 aria-label={`Show image ${i + 1} of ${images.length}`}
                 aria-pressed={i === index}
-                className={`block h-16 w-16 overflow-hidden rounded-md border-2 ${i === index ? 'border-slate-900' : 'border-transparent'}`}
+                className={`block h-16 w-16 overflow-hidden rounded-md border-2 ${i === index ? 'border-fern' : 'border-transparent'}`}
               >
                 <img
                   src={imageUrl(image.url, { width: 128 })}
@@ -76,9 +76,7 @@ function OptionPicker({ product, option, selection, onSelect }) {
               disabled={state === 'unavailable'}
               onClick={() => onSelect(option.name, value)}
               className={`rounded-md border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-40 ${
-                selected
-                  ? 'border-slate-900 bg-slate-900 text-white'
-                  : 'border-slate-300 hover:border-slate-900'
+                selected ? 'border-pine bg-pine text-volt' : 'border-slate-300 hover:border-fern'
               } ${state === 'sold_out' ? 'line-through' : ''}`}
             >
               {value}

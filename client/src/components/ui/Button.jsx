@@ -1,7 +1,7 @@
 const VARIANTS = {
-  primary: 'bg-slate-900 text-white hover:bg-slate-700',
-  secondary: 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50',
-  link: 'px-0 py-0 text-slate-700 underline hover:text-slate-900',
+  primary: 'bg-volt font-semibold text-pine hover:bg-volt-strong active:bg-volt-strong',
+  secondary: 'border border-slate-300 bg-white text-slate-900 hover:border-fern hover:bg-mint',
+  link: 'px-0 py-0 text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-pine',
 };
 
 export function Button({
