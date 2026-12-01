@@ -1,0 +1,84 @@
+import { Link, useSearchParams } from 'react-router';
+import { useOrders } from '../../features/orders/queries.js';
+import {
+  STATUS_TONES,
+  formatDateTime,
+  orderStatusLabel,
+} from '../../features/orders/orderStatus.js';
+import { Pagination } from '../../components/ui/Pagination.jsx';
+import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
+import { formatPHP } from '../../utils/money.js';
+import { imageUrl } from '../../utils/imageUrl.js';
+
+export function StatusPill({ status }) {
+  return (
+    <span
+      className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${STATUS_TONES[status] ?? 'bg-blue-50 text-blue-800'}`}
+    >
+      {orderStatusLabel(status)}
+    </span>
+  );
+}
+
+export function OrdersPage() {
+  const [params, setParams] = useSearchParams();
+  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+  const orders = useOrders({ page, limit: 10 });
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">Orders</h1>
+      <QueryState query={orders} loadingLabel="Loading your orders…">
+        {({ data, meta }) =>
+          data.length ? (
+            <div className="space-y-4">
+              <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+                {data.map((order) => (
+                  <li key={order.orderNumber} className="relative flex gap-4 p-4">
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded bg-slate-100">
+                      {order.firstItem?.imageUrl && (
+                        <img
+                          src={imageUrl(order.firstItem.imageUrl, { width: 112 })}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          to={`/account/orders/${order.orderNumber}`}
+                          className="font-medium after:absolute after:inset-0 hover:underline"
+                        >
+                          {order.orderNumber}
+                        </Link>
+                        <StatusPill status={order.status} />
+                      </div>
+                      <p className="truncate text-sm text-slate-600">
+                        {order.firstItem?.productName}
+                        {order.lineCount > 1 && ` and ${order.lineCount - 1} more`}
+                      </p>
+                      <p className="text-xs text-slate-500">{formatDateTime(order.placedAt)}</p>
+                    </div>
+                    <p className="text-sm font-semibold">{formatPHP(order.totalCentavos)}</p>
+                  </li>
+                ))}
+              </ul>
+              <Pagination
+                page={meta.page}
+                totalPages={meta.totalPages}
+                onChange={(p) => setParams(p > 1 ? { page: String(p) } : {})}
+              />
+            </div>
+          ) : (
+            <EmptyState title="No orders yet">
+              <Link to="/products" className="underline">
+                Start shopping
+              </Link>
+            </EmptyState>
+          )
+        }
+      </QueryState>
+    </div>
+  );
+}

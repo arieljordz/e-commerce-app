@@ -1,6 +1,6 @@
 # MongoDB database architecture
 
-> **Status: Approved 2026-12-01 (prompt 02).** Each collection is created in the phase that first needs it. Implemented: identity and audit collections (Phase 1); `categories`, `products`, `productVariants`, `inventoryMovements` (Phase 2); `carts`, `wishlists` and restock/adjustment movements (Phase 3).
+> **Status: Approved 2026-12-01 (prompt 02).** Each collection is created in the phase that first needs it. Implemented: identity and audit collections (Phase 1); `categories`, `products`, `productVariants`, `inventoryMovements` (Phase 2); `carts`, `wishlists` and restock/adjustment movements (Phase 3); `addresses`, `orders`, `storeSettings` and order-driven movements (Phase 4). `vouchers`, `voucherUsages` and `notifications` moved to Phase 6.
 
 ## Conventions
 - Money: integer centavos in fields ending `Centavos` (₱125.50 = `12550`), with `currency: "PHP"` on documents that carry prices or amounts. Validated as non-negative safe integers.
@@ -182,7 +182,7 @@ Prices are never taken from the cart: reading it re-prices every line from the v
 `userId` (unique), `productIds: [ObjectId]` (≤ 100, no duplicates via `$addToSet`).
 Index: `{ userId: 1 }` unique.
 
-### vouchers (Phase 4)
+### vouchers (Phase 6 — moved from Phase 4 together with the admin voucher screens)
 | Field | Type | Rules |
 |---|---|---|
 | `code` | String | unique, upper-case `^[A-Z0-9]{4,20}$` |
@@ -201,7 +201,7 @@ Index: `{ userId: 1 }` unique.
 
 Index: `{ code: 1 }` unique. (Admin list is small; sorted in memory.)
 
-### voucherUsages (Phase 4)
+### voucherUsages (Phase 6)
 `voucherId`, `userId`, `count`.
 Index: `{ voucherId: 1, userId: 1 }` unique.
 
@@ -256,6 +256,10 @@ Indexes:
 
 Order documents are never rebuilt from current catalogue data.
 
+Phase 4 notes: `voucherSnapshot`, `shippingFeeAdjustments` and `codCollection` are not written yet (Phase 6). A model validator enforces `subtotal = Σ lines` and `total = subtotal − discount + shipping`. Placement runs in one transaction: re-quote from the cart, compare with the customer's `expectedTotalCentavos`, decrement each variant with a conditional update (`isActive`, `stockOnHand >= quantity`) and mark it `hasBeenOrdered`, insert `order_placed` movements (`dedupeKey order_placed:<orderId>:<variantId>`), create the order, empty the cart. Concurrent orders for the last units conflict on the variant document; the transaction retries and the loser gets `OUT_OF_STOCK`. Customer cancellation is a conditional update on the current status plus `order_cancelled` movements, each recorded once by its `dedupeKey`.
+
+Rollback for Phase 4: the new collections can be dropped; product variants keep `hasBeenOrdered` (harmless) and the `order_placed`/`order_cancelled` movements stay in the ledger, which must keep matching stock.
+
 ### payments (Phase 5)
 | Field | Type | Notes |
 |---|---|---|
@@ -296,7 +300,7 @@ Indexes:
 
 Publishing or un-publishing recomputes the product's `ratingAverage`/`ratingCount` from published reviews.
 
-### notifications (Phase 4+)
+### notifications (Phase 6)
 `userId`, `type` (`order_status`, `payment`, `review`, `admin_alert`), `title`, `body`, `link`, `relatedEntityType`, `relatedEntityId`, `readAt` (absent while unread).
 Indexes:
 - `{ userId: 1, createdAt: -1 }` — notification list.
@@ -313,7 +317,9 @@ Indexes:
 - `{ actorId: 1, createdAt: -1 }` — actions by one admin.
 Retention: kept indefinitely in v1.
 
-### storeSettings (Phase 2+)
+### storeSettings (Phase 4)
+Implemented fields: `storeName`, `contactEmail`, `contactPhone`, `currency`, `shippingFeeCentavos`, `freeShippingThresholdCentavos`, `codEnabled`, `codMaxOrderTotalCentavos`, `onlinePaymentEnabled`, `onlinePaymentHoldMinutes`, `version`. The document is created with defaults on first read (upsert). `logo`, `supportHours`, `timezone` and `policyUrls` come later (Phase 6/7).
+
 Singleton document with `_id: "store"`.
 | Field | Default | Notes |
 |---|---|---|

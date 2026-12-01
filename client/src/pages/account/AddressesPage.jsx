@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import {
+  addressMutations,
+  useAddressMutation,
+  useAddresses,
+} from '../../features/orders/queries.js';
+import { AddressForm, AddressLines } from '../../features/orders/AddressForm.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
+
+const MAX_ADDRESSES = 10;
+
+function AddressCard({ address, onEdit }) {
+  const remove = useAddressMutation(addressMutations.remove);
+  const setDefault = useAddressMutation(addressMutations.setDefault);
+  const name = address.label || address.recipientName;
+  return (
+    <li className="space-y-3 rounded-lg border border-slate-200 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {address.label && <span className="text-sm font-semibold">{address.label}</span>}
+        {address.isDefault && (
+          <span className="rounded bg-slate-900 px-2 py-0.5 text-xs font-medium text-white">
+            Default
+          </span>
+        )}
+      </div>
+      <AddressLines address={address} />
+      <div className="flex flex-wrap gap-4">
+        <Button variant="link" className="text-sm" onClick={onEdit}>
+          Edit<span className="sr-only"> {name}</span>
+        </Button>
+        {!address.isDefault && (
+          <Button
+            variant="link"
+            className="text-sm"
+            loading={setDefault.isPending}
+            onClick={() => setDefault.mutate(address.id)}
+          >
+            Make default<span className="sr-only"> {name}</span>
+          </Button>
+        )}
+        <Button
+          variant="link"
+          className="text-sm text-red-700"
+          loading={remove.isPending}
+          onClick={() => {
+            if (window.confirm('Delete this address? Past orders keep their own copy.')) {
+              remove.mutate(address.id);
+            }
+          }}
+        >
+          Delete<span className="sr-only"> {name}</span>
+        </Button>
+      </div>
+      <FormAlert>{(remove.error ?? setDefault.error)?.message}</FormAlert>
+    </li>
+  );
+}
+
+export function AddressesPage() {
+  const addresses = useAddresses();
+  const create = useAddressMutation(addressMutations.create);
+  const update = useAddressMutation(addressMutations.update);
+  // null = list; 'new' = add form; an address = edit form.
+  const [editing, setEditing] = useState(null);
+
+  if (editing) {
+    const isNew = editing === 'new';
+    return (
+      <div className="max-w-2xl space-y-6">
+        <h1 className="text-2xl font-bold tracking-tight">
+          {isNew ? 'Add an address' : 'Edit address'}
+        </h1>
+        <AddressForm
+          key={isNew ? 'new' : editing.id}
+          address={isNew ? null : editing}
+          mutation={isNew ? create : update}
+          onSaved={() => setEditing(null)}
+          onCancel={() => setEditing(null)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">Addresses</h1>
+        {addresses.data && addresses.data.length < MAX_ADDRESSES && (
+          <Button
+            onClick={() => {
+              create.reset();
+              setEditing('new');
+            }}
+          >
+            Add address
+          </Button>
+        )}
+      </div>
+      <QueryState query={addresses} loadingLabel="Loading your addresses…">
+        {(list) =>
+          list.length ? (
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {list.map((address) => (
+                <AddressCard
+                  key={address.id}
+                  address={address}
+                  onEdit={() => {
+                    update.reset();
+                    setEditing(address);
+                  }}
+                />
+              ))}
+            </ul>
+          ) : (
+            <EmptyState title="No saved addresses">
+              Add one to check out faster. You can save up to {MAX_ADDRESSES}.
+            </EmptyState>
+          )
+        }
+      </QueryState>
+    </div>
+  );
+}

@@ -216,14 +216,12 @@ describe('cart refresh on read', () => {
   it('flags lines that went out of stock', async () => {
     const { admin, customer, small } = await setup();
     await add(customer, small.id, 1);
-    await admin
-      .post('/api/v1/admin/inventory/adjustments')
-      .send({
-        variantId: small.id,
-        type: 'adjustment',
-        quantityDelta: -3,
-        reason: 'Sold in store',
-      });
+    await admin.post('/api/v1/admin/inventory/adjustments').send({
+      variantId: small.id,
+      type: 'adjustment',
+      quantityDelta: -3,
+      reason: 'Sold in store',
+    });
     const cart = (await customer.get('/api/v1/cart')).body.data;
     expect(cart.items[0]).toMatchObject({
       status: 'out_of_stock',

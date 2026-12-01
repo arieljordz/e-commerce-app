@@ -2,6 +2,8 @@ import { NavLink, Outlet } from 'react-router';
 
 const links = [
   { to: '/account', label: 'Profile', end: true },
+  { to: '/account/orders', label: 'Orders' },
+  { to: '/account/addresses', label: 'Addresses' },
   { to: '/account/security', label: 'Password' },
   { to: '/account/wishlist', label: 'Wishlist' },
 ];

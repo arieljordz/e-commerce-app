@@ -1,0 +1,291 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../features/auth/AuthContext.js';
+import { cartKeys, useIsCustomer } from '../../features/cart/queries.js';
+import {
+  addressMutations,
+  useAddressMutation,
+  useAddresses,
+} from '../../features/orders/queries.js';
+import { AddressForm, AddressLines } from '../../features/orders/AddressForm.jsx';
+import { placeOrder, previewCheckout } from '../../services/ordersApi.js';
+import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { TextAreaField } from '../../components/ui/Fields.jsx';
+import { QueryState } from '../../components/ui/QueryState.jsx';
+import { formatPHP } from '../../utils/money.js';
+import { imageUrl } from '../../utils/imageUrl.js';
+
+const PAYMENT_LABELS = {
+  cod: { title: 'Cash on delivery', detail: 'Pay the rider when your order arrives.' },
+  online: { title: 'GCash / Maya', detail: 'Pay online before we ship.' },
+};
+
+function AddressStep({ addresses, addressId, onSelect }) {
+  const create = useAddressMutation(addressMutations.create);
+  const [adding, setAdding] = useState(addresses.length === 0);
+
+  return (
+    <section aria-labelledby="ship-heading" className="space-y-3">
+      <h2 id="ship-heading" className="text-lg font-semibold">
+        Shipping address
+      </h2>
+      {adding ? (
+        <AddressForm
+          mutation={create}
+          submitLabel="Use this address"
+          onSaved={(saved) => {
+            onSelect(saved.id);
+            setAdding(false);
+          }}
+          onCancel={addresses.length ? () => setAdding(false) : undefined}
+        />
+      ) : (
+        <>
+          <fieldset className="space-y-2">
+            <legend className="sr-only">Choose a shipping address</legend>
+            {addresses.map((address) => (
+              <label
+                key={address.id}
+                className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${addressId === address.id ? 'border-slate-900' : 'border-slate-200'}`}
+              >
+                <input
+                  type="radio"
+                  name="address"
+                  className="mt-1"
+                  checked={addressId === address.id}
+                  onChange={() => onSelect(address.id)}
+                />
+                <span className="space-y-1">
+                  {address.label && (
+                    <span className="block text-sm font-semibold">{address.label}</span>
+                  )}
+                  <AddressLines address={address} />
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {addresses.length < 10 && (
+            <Button variant="link" className="text-sm" onClick={() => setAdding(true)}>
+              Add a new address
+            </Button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Summary({ quote }) {
+  return (
+    <dl className="space-y-2 text-sm">
+      <div className="flex justify-between">
+        <dt>Subtotal</dt>
+        <dd>{formatPHP(quote.subtotalCentavos)}</dd>
+      </div>
+      {quote.discountCentavos > 0 && (
+        <div className="flex justify-between text-emerald-700">
+          <dt>Discount</dt>
+          <dd>−{formatPHP(quote.discountCentavos)}</dd>
+        </div>
+      )}
+      <div className="flex justify-between">
+        <dt>Shipping</dt>
+        <dd>{quote.shippingFeeCentavos === 0 ? 'Free' : formatPHP(quote.shippingFeeCentavos)}</dd>
+      </div>
+      {quote.freeShippingThresholdCentavos != null && quote.shippingFeeCentavos > 0 && (
+        <p className="text-xs text-slate-600">
+          Free shipping on orders of {formatPHP(quote.freeShippingThresholdCentavos)} or more.
+        </p>
+      )}
+      <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-semibold">
+        <dt>Total</dt>
+        <dd>{formatPHP(quote.totalCentavos)}</dd>
+      </div>
+      <p className="text-xs text-slate-500">Prices include VAT.</p>
+    </dl>
+  );
+}
+
+function CheckoutForm({ addresses }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [addressId, setAddressId] = useState(
+    () => (addresses.find((a) => a.isDefault) ?? addresses[0])?.id ?? null,
+  );
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [note, setNote] = useState('');
+  // One key per checkout visit: retries and double clicks can never create two orders.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+
+  const preview = useQuery({
+    queryKey: ['checkout', user.id, addressId, paymentMethod],
+    queryFn: () => previewCheckout({ addressId: addressId ?? undefined, paymentMethod }),
+    staleTime: 0,
+  });
+
+  const place = useMutation({
+    mutationFn: () =>
+      placeOrder(
+        {
+          addressId,
+          paymentMethod,
+          customerNote: note.trim() || null,
+          expectedTotalCentavos: preview.data.totalCentavos,
+        },
+        idempotencyKey,
+      ),
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: cartKeys.cart(user.id) });
+      queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
+      navigate(`/account/orders/${order.orderNumber}`, { state: { placed: true } });
+    },
+    // Prices, stock or the address may have changed: show the fresh quote.
+    onError: () => preview.refetch(),
+  });
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="space-y-8">
+        <AddressStep addresses={addresses} addressId={addressId} onSelect={setAddressId} />
+
+        <section aria-labelledby="pay-heading" className="space-y-3">
+          <h2 id="pay-heading" className="text-lg font-semibold">
+            Payment
+          </h2>
+          <fieldset className="space-y-2">
+            <legend className="sr-only">Choose a payment method</legend>
+            {(preview.data?.availablePaymentMethods ?? []).map((option) => (
+              <label
+                key={option.method}
+                className={`flex gap-3 rounded-lg border p-3 ${option.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${paymentMethod === option.method ? 'border-slate-900' : 'border-slate-200'}`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  className="mt-1"
+                  disabled={!option.available}
+                  checked={paymentMethod === option.method}
+                  onChange={() => setPaymentMethod(option.method)}
+                />
+                <span>
+                  <span className="block text-sm font-medium">
+                    {PAYMENT_LABELS[option.method]?.title ?? option.method}
+                  </span>
+                  <span className="block text-xs text-slate-600">
+                    {option.available
+                      ? PAYMENT_LABELS[option.method]?.detail
+                      : option.code === 'COD_LIMIT_EXCEEDED'
+                        ? `Not available for orders above ${formatPHP(option.limitCentavos)}.`
+                        : option.reason}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </section>
+
+        <TextAreaField
+          label="Note for the store (optional)"
+          rows={3}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          hint="Delivery instructions, landmarks, preferred time."
+        />
+      </div>
+
+      <aside
+        aria-label="Order summary"
+        className="h-fit space-y-4 rounded-lg border border-slate-200 p-4"
+      >
+        <h2 className="text-lg font-semibold">Order summary</h2>
+        <QueryState query={preview} loadingLabel="Calculating your total…">
+          {(quote) => (
+            <div className="space-y-4">
+              <ul className="space-y-3">
+                {quote.lines.map((line) => (
+                  <li key={line.variantId} className="flex gap-3 text-sm">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded bg-slate-100">
+                      {line.imageUrl && (
+                        <img
+                          src={imageUrl(line.imageUrl, { width: 96 })}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{line.productName}</p>
+                      <p className="text-xs text-slate-600">
+                        {[line.variantLabel, `Qty ${line.quantity}`].filter(Boolean).join(' · ')}
+                      </p>
+                    </div>
+                    <p className="font-medium">{formatPHP(line.lineTotalCentavos)}</p>
+                  </li>
+                ))}
+              </ul>
+              <Summary quote={quote} />
+              {quote.problems.length > 0 && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                >
+                  <p className="font-medium">Before you can place this order:</p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {quote.problems.map((problem, i) => (
+                      <li key={`${problem.code}-${i}`}>{problem.message}</li>
+                    ))}
+                  </ul>
+                  {quote.problems.some((p) => p.variantId || p.code === 'CART_EMPTY') && (
+                    <Link to="/cart" className="mt-2 inline-block font-medium underline">
+                      Review your cart
+                    </Link>
+                  )}
+                </div>
+              )}
+              <FormAlert>{place.error?.message}</FormAlert>
+              <Button
+                className="w-full py-3"
+                disabled={!addressId || quote.problems.length > 0 || preview.isFetching}
+                loading={place.isPending}
+                loadingText="Placing your order…"
+                onClick={() => place.mutate()}
+              >
+                Place order · {formatPHP(quote.totalCentavos)}
+              </Button>
+              <p className="text-xs text-slate-500">
+                By placing your order you agree to pay {formatPHP(quote.totalCentavos)} on delivery.
+              </p>
+            </div>
+          )}
+        </QueryState>
+      </aside>
+    </div>
+  );
+}
+
+export function CheckoutPage() {
+  const isCustomer = useIsCustomer();
+  const addresses = useAddresses();
+
+  if (!isCustomer) {
+    return (
+      <div className="space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
+        <p className="text-slate-600">Use a customer account to place orders.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
+      <QueryState query={addresses} loadingLabel="Loading checkout…">
+        {(list) => <CheckoutForm addresses={list} />}
+      </QueryState>
+    </div>
+  );
+}

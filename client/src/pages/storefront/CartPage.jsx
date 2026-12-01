@@ -163,16 +163,27 @@ export function CartPage() {
                     <dd>Calculated at checkout</dd>
                   </div>
                 </dl>
-                <button
-                  type="button"
-                  disabled
-                  aria-describedby="checkout-note"
-                  className="w-full rounded-md bg-slate-900 px-4 py-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Checkout
-                </button>
+                {data.items.every((line) => line.status === 'ok') ? (
+                  <Link
+                    to="/checkout"
+                    className="block w-full rounded-md bg-slate-900 px-4 py-3 text-center text-sm font-medium text-white hover:bg-slate-700"
+                  >
+                    Checkout
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    aria-describedby="checkout-note"
+                    className="w-full rounded-md bg-slate-900 px-4 py-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Checkout
+                  </button>
+                )}
                 <p id="checkout-note" className="text-xs text-slate-500">
-                  Checkout is coming soon. Prices and stock are confirmed when you place your order.
+                  {data.items.every((line) => line.status === 'ok')
+                    ? 'Prices and stock are confirmed when you place your order.'
+                    : 'Remove unavailable items to continue.'}
                 </p>
               </aside>
             </div>

@@ -9,6 +9,9 @@ import { ProductVariant } from '../modules/products/productVariant.model.js';
 import { InventoryMovement } from '../modules/inventory/inventoryMovement.model.js';
 import { Cart } from '../modules/cart/cart.model.js';
 import { Wishlist } from '../modules/wishlist/wishlist.model.js';
+import { Address } from '../modules/addresses/address.model.js';
+import { StoreSettings } from '../modules/settings/storeSettings.model.js';
+import { Order } from '../modules/orders/order.model.js';
 
 export const models = [
   User,
@@ -21,4 +24,7 @@ export const models = [
   InventoryMovement,
   Cart,
   Wishlist,
+  Address,
+  StoreSettings,
+  Order,
 ];

@@ -1,0 +1,43 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { validate } from '../../middleware/validate.js';
+import { adminContext } from '../audit-logs/adminContext.js';
+import { centavosSchema } from '../../utils/schemas.js';
+import { toSettingsDto } from './storeSettings.model.js';
+
+const optionalText = (max) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .transform((value) => value || null);
+
+export const updateSettingsSchema = z.object({
+  version: z.number().int().min(0),
+  storeName: z.string().trim().min(1).max(100).optional(),
+  contactEmail: z
+    .union([z.email().max(254), z.literal(''), z.null()])
+    .transform((value) => (value ? value.toLowerCase() : null))
+    .optional(),
+  contactPhone: optionalText(30).optional(),
+  shippingFeeCentavos: centavosSchema.max(10_000_000).optional(),
+  freeShippingThresholdCentavos: centavosSchema.min(1).nullable().optional(),
+  codEnabled: z.boolean().optional(),
+  codMaxOrderTotalCentavos: centavosSchema.min(1).optional(),
+});
+
+/** /api/v1/admin/store-settings */
+export function createAdminSettingsRouter({ storeSettingsService }) {
+  const router = Router();
+
+  router.get('/', async (_req, res) => {
+    res.json({ data: toSettingsDto(await storeSettingsService.get()) });
+  });
+
+  router.patch('/', validate({ body: updateSettingsSchema }), async (req, res) => {
+    res.json({ data: await storeSettingsService.update(req.validated.body, adminContext(req)) });
+  });
+
+  return router;
+}

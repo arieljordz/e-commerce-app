@@ -1,0 +1,93 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { validate } from '../../middleware/validate.js';
+import { requireRole } from '../../middleware/authenticate.js';
+import { centavosSchema, objectIdSchema, paginationSchema } from '../../utils/schemas.js';
+import { ApiError } from '../../utils/ApiError.js';
+import { PAYMENT_METHODS } from './order.model.js';
+import { ORDER_NUMBER_PATTERN } from './orderNumber.js';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export const previewSchema = z.object({
+  addressId: objectIdSchema.optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
+});
+
+export const placeOrderSchema = z.object({
+  addressId: objectIdSchema,
+  paymentMethod: z.enum(PAYMENT_METHODS),
+  customerNote: z
+    .string()
+    .trim()
+    .max(500, 'Keep the note under 500 characters')
+    .nullable()
+    .optional()
+    .transform((value) => value || null),
+  // The total the customer saw and confirmed; a different server total is refused.
+  expectedTotalCentavos: centavosSchema,
+});
+
+const orderParams = z.object({
+  orderNumber: z.string().trim().toUpperCase().regex(ORDER_NUMBER_PATTERN, 'Unknown order'),
+});
+const cancelSchema = z.object({ reason: z.string().trim().max(500).optional() });
+const listQuery = z.object(paginationSchema({ defaultLimit: 10, maxLimit: 50 }));
+
+function idempotencyKey(req) {
+  const key = req.get('Idempotency-Key');
+  if (!key || !UUID_PATTERN.test(key)) {
+    throw ApiError.validation([
+      { path: 'Idempotency-Key', message: 'An Idempotency-Key header (UUID) is required' },
+    ]);
+  }
+  return key.toLowerCase();
+}
+
+/** /api/v1/checkout */
+export function createCheckoutRouter({ authenticate, checkoutService }) {
+  const router = Router();
+  router.use(authenticate, requireRole('customer'));
+
+  router.post('/preview', validate({ body: previewSchema }), async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ data: await checkoutService.preview(req.user._id, req.validated.body) });
+  });
+
+  return router;
+}
+
+/** /api/v1/orders — the signed-in customer's own orders. */
+export function createOrdersRouter({ authenticate, checkoutService, ordersService }) {
+  const router = Router();
+  router.use(authenticate, requireRole('customer'));
+
+  router.post('/', validate({ body: placeOrderSchema }), async (req, res) => {
+    const key = idempotencyKey(req);
+    const { order, replayed } = await checkoutService.placeOrder(req.user, req.validated.body, key);
+    res.status(replayed ? 200 : 201).json({ data: { order } });
+  });
+
+  router.get('/', validate({ query: listQuery }), async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(await ordersService.list(req.user._id, req.validated.query));
+  });
+
+  router.get('/:orderNumber', validate({ params: orderParams }), async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ data: await ordersService.get(req.user._id, req.validated.params.orderNumber) });
+  });
+
+  router.post(
+    '/:orderNumber/cancel',
+    validate({ params: orderParams, body: cancelSchema }),
+    async (req, res) => {
+      const { params, body } = req.validated;
+      res.json({
+        data: await ordersService.cancelByCustomer(req.user._id, params.orderNumber, body),
+      });
+    },
+  );
+
+  return router;
+}

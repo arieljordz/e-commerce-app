@@ -87,3 +87,10 @@ Decision: `multer` 2 (server) parses multipart image uploads into memory with si
 Alternatives: `busboy` directly (more code for the same limits); hand-written fetch hooks (would re-implement caching, deduplication and invalidation).
 Consequences: Server state lives in React Query; auth state stays in `AuthProvider`.
 Date: 2026-12-01
+
+## ADR-017 — Checkout confirms the total the customer saw (Accepted)
+Context: Prices, stock and settings can change between the checkout preview and the click on "Place order". The order must use server prices, but the customer must never be charged a total they did not see.
+Decision: `POST /orders` requires `expectedTotalCentavos` (the previewed total). The server re-quotes inside the placement transaction and refuses with `409 PRICE_CHANGED` (writing nothing) when the totals differ; the client then shows the fresh quote. Requests also carry an `Idempotency-Key` stored with a hash of the request, so retries and double clicks return the same order.
+Alternatives: Silently charging the new total (surprises customers); locking prices at preview time (needs reservations and expiry).
+Consequences: A price change during checkout costs the customer one extra click. Vouchers and notifications moved to Phase 6, where their admin screens are built.
+Date: 2026-12-01

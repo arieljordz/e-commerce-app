@@ -28,7 +28,7 @@ export function mockApi(table) {
     vi.fn(async (url, init = {}) => {
       const key = `${init.method ?? 'GET'} ${String(url).replace('/api/v1', '')}`;
       const body = typeof init.body === 'string' ? JSON.parse(init.body) : (init.body ?? undefined);
-      calls.push({ key, body });
+      calls.push({ key, body, headers: init.headers ?? {} });
       // An exact entry ("GET /products?page=2") wins over one without the query string.
       const entry = table[key] ?? table[key.split('?')[0]];
       const [status, payload] =

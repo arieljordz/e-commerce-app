@@ -196,5 +196,76 @@ export function createInventoryService({ auditLogs } = {}) {
     };
   }
 
-  return { recordInitialStock, adjust, listMovements, lowStock };
+  /**
+   * Takes stock for a new order inside the caller's transaction. Each line is one
+   * conditional decrement (active variant, enough stock), so concurrent orders can
+   * never oversell; the first line that fails aborts the whole order.
+   * Also locks the SKU (hasBeenOrdered). Returns the decremented variants.
+   */
+  async function takeForOrder({ orderId, orderNumber, lines }, { session }) {
+    const movements = [];
+    for (const { variantId, quantity } of lines) {
+      const variant = await ProductVariant.findOneAndUpdate(
+        { _id: variantId, isActive: true, stockOnHand: { $gte: quantity } },
+        { $inc: { stockOnHand: -quantity }, $set: { hasBeenOrdered: true } },
+        { returnDocument: 'after', session },
+      ).lean();
+      if (!variant) {
+        throw ApiError.conflict('OUT_OF_STOCK', 'An item in your cart just sold out', {
+          variantId: String(variantId),
+        });
+      }
+      movements.push({
+        variantId: variant._id,
+        productId: variant.productId,
+        sku: variant.sku,
+        type: 'order_placed',
+        quantityDelta: -quantity,
+        stockAfter: variant.stockOnHand,
+        referenceType: 'order',
+        referenceId: orderId,
+        reason: `Order ${orderNumber}`,
+        dedupeKey: `order_placed:${orderId}:${variant._id}`,
+      });
+    }
+    await InventoryMovement.insertMany(movements, { session });
+  }
+
+  /**
+   * Returns an order's stock (cancellation or confirmed return) inside the caller's
+   * transaction. The movement's unique dedupeKey means a retried or concurrent
+   * call cannot restock the same order line twice.
+   */
+  async function returnForOrder({ orderId, orderNumber, items, type, actorId }, { session }) {
+    for (const item of items) {
+      const dedupeKey = `${type}:${orderId}:${item.variantId}`;
+      if (await InventoryMovement.exists({ dedupeKey }).session(session)) continue;
+      const variant = await ProductVariant.findOneAndUpdate(
+        { _id: item.variantId },
+        { $inc: { stockOnHand: item.quantity } },
+        { returnDocument: 'after', session },
+      ).lean();
+      if (!variant) continue; // ordered variants are never deleted; nothing to return to
+      await InventoryMovement.create(
+        [
+          {
+            variantId: variant._id,
+            productId: variant.productId,
+            sku: variant.sku,
+            type,
+            quantityDelta: item.quantity,
+            stockAfter: variant.stockOnHand,
+            referenceType: 'order',
+            referenceId: orderId,
+            reason: `Order ${orderNumber}`,
+            actorId: actorId ?? null,
+            dedupeKey,
+          },
+        ],
+        { session },
+      );
+    }
+  }
+
+  return { recordInitialStock, adjust, takeForOrder, returnForOrder, listMovements, lowStock };
 }

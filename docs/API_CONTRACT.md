@@ -33,6 +33,7 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | 409 | `OUT_OF_STOCK`, `PRICE_CHANGED`, `PRODUCT_UNAVAILABLE`, `VOUCHER_INVALID`, `VOUCHER_LIMIT_REACHED`, `COD_LIMIT_EXCEEDED`, `INVALID_STATE_TRANSITION`, `IDEMPOTENCY_KEY_REUSED`, `VERSION_CONFLICT`, `EMAIL_TAKEN`, `SKU_TAKEN`, `SKU_LOCKED` | Business rule conflicts |
 | 409 | `SLUG_TAKEN`, `SLUG_LOCKED`, `CATEGORY_IN_USE`, `CATEGORY_HAS_CHILDREN`, `CATEGORY_TOO_DEEP`, `PRODUCT_INCOMPLETE` (`details`: what is missing), `OPTIONS_LOCKED`, `VARIANT_EXISTS`, `LAST_ACTIVE_VARIANT`, `IMAGE_LIMIT_REACHED`, `IMAGE_REQUIRED`, `DUPLICATE` (unique-index race) | Catalogue conflicts (Phase 2) |
 | 409 | `INSUFFICIENT_STOCK` (`details: { stockOnHand }`), `CART_FULL` (50 lines), `WISHLIST_FULL` (100 products) | Cart and inventory conflicts (Phase 3) |
+| 409 | `CART_EMPTY`, `ADDRESS_NOT_FOUND`, `ADDRESS_LIMIT`, `PAYMENT_METHOD_UNAVAILABLE`, `COD_LIMIT_EXCEEDED`, `PRICE_CHANGED` (`details: { totalCentavos }`), `IDEMPOTENCY_KEY_REUSED`, `OUT_OF_STOCK` / `PRODUCT_UNAVAILABLE` (`details: { problems }` or `{ variantId }`) | Checkout and orders (Phase 4) |
 | 400 | `INVALID_UPLOAD` | Multipart request without exactly one file in the `image` field |
 | 413 | `PAYLOAD_TOO_LARGE` | Body over 100 KB (image uploads have their own limit) |
 | 413 | `FILE_TOO_LARGE` | Image over 5 MB |
@@ -64,13 +65,13 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 |---|---|---|---|
 | `PATCH /me` | 👤 | `{ name?, phone? }` | **Implemented.** `phone: ""` clears it; spaces/dashes are stripped. Email change deferred |
 | `POST /me/password` | 👤 | `{ currentPassword, newPassword }` | **Implemented.** `204`; signs out every other session and issues fresh cookies for this one. `400 INVALID_PASSWORD`. Rate-limited |
-| `GET /me/addresses` | 👤 | — | Default first |
-| `POST /me/addresses` | 👤 | address fields, `isDefault?` | Max 10 → `409 ADDRESS_LIMIT` |
-| `PATCH /me/addresses/:id` | 👤 | partial address | |
-| `DELETE /me/addresses/:id` | 👤 | — | `204`. Past orders keep their snapshot |
-| `POST /me/addresses/:id/default` | 👤 | — | Sets default atomically |
-| `GET /me/notifications` | 👤 | `?page&limit&unread=true` | `meta.unreadCount` included |
-| `POST /me/notifications/read` | 👤 | `{ ids: [...] }` or `{ all: true }` | `204` |
+| `GET /me/addresses` | 👤 customer | — | **Implemented (Phase 4).** Default first |
+| `POST /me/addresses` | 👤 customer | `{ recipientName, phone (PH mobile; spaces/dashes stripped), line1, line2?, barangay, city, province, region, postalCode (4 digits), label?, isDefault? }` | `201`. The first address becomes the default. Max 10 → `409 ADDRESS_LIMIT` |
+| `PATCH /me/addresses/:id` | 👤 customer | any of the fields; `null` or `""` clears `label`/`line2`; `isDefault: true` | Not yours → `404` |
+| `DELETE /me/addresses/:id` | 👤 customer | — | `204`. Past orders keep their snapshot. Deleting the default promotes the newest remaining address |
+| `POST /me/addresses/:id/default` | 👤 customer | — | Sets the default in one transaction (a unique partial index allows only one); returns the list |
+| `GET /me/notifications` | 👤 | `?page&limit&unread=true` | `meta.unreadCount` included. **Moved to Phase 6** (with admin status changes, which produce most notifications) |
+| `POST /me/notifications/read` | 👤 | `{ ids: [...] }` or `{ all: true }` | `204`. Phase 6 |
 
 ## Catalogue (public) — Phase 2 (implemented)
 | Method & path | Role | Request | Notes |
@@ -98,14 +99,16 @@ Cart line: `{ variantId, productId, productName, productSlug (null unless active
 
 Warnings (`{ code, variantId, message, ... }`), each reported once: `PRICE_CHANGED` (`previousPriceCentavos`, `priceCentavos`; compared with the price the customer last saw), `QUANTITY_REDUCED` (stock fell below the line quantity; the line is lowered), `OUT_OF_STOCK`, `UNAVAILABLE`, `QUANTITY_LIMITED` (on add/update only).
 
-## Checkout and orders — Phase 4 (online payment parts Phase 5)
+## Checkout and orders — Phase 4 (implemented; online payment parts Phase 5)
+Customer accounts only (admins `403`). The API computes every price, fee and total from the catalogue, the cart and store settings. `paymentChannel` and `voucherCode` are not accepted yet (Phase 5 and Phase 6).
+
 | Method & path | Role | Request | Notes |
 |---|---|---|---|
-| `POST /checkout/preview` | 👤 | `{ addressId, paymentMethod, paymentChannel?, voucherCode? }` | `{ lines, subtotalCentavos, discountCentavos, shippingFeeCentavos, totalCentavos, availablePaymentMethods, problems[] }`. No writes |
-| `POST /orders` | 👤 | Header `Idempotency-Key: <uuid>` (required). Body `{ addressId, paymentMethod, paymentChannel?, voucherCode?, customerNote? }` | `201 { data: { order, payment? } }`. Uses the current cart. Replay with same key → `200` same order |
-| `GET /orders` | 👤 | `?page&limit` | Own orders, newest first |
-| `GET /orders/:orderNumber` | 👤 | — | Full order with timeline |
-| `POST /orders/:orderNumber/cancel` | 👤 | `{ reason? }` | Only `pending_payment`/`placed` → else `409 INVALID_STATE_TRANSITION` |
+| `POST /checkout/preview` | 👤 | `{ addressId?, paymentMethod? (cod\|online) }` | `{ lines, subtotalCentavos, discountCentavos, shippingFeeCentavos, totalCentavos, currency, freeShippingThresholdCentavos, availablePaymentMethods: [{ method, available, reason, code?, limitCentavos? }], problems: [{ code, message, variantId?, available? }] }`. No writes. Problems: `CART_EMPTY`, `PRODUCT_UNAVAILABLE`, `OUT_OF_STOCK`, `ADDRESS_NOT_FOUND`, `COD_LIMIT_EXCEEDED`, `PAYMENT_METHOD_UNAVAILABLE` |
+| `POST /orders` | 👤 | Header `Idempotency-Key: <uuid>` (required, else `400`). Body `{ addressId, paymentMethod, customerNote? (≤ 500), expectedTotalCentavos }` | `201 { data: { order } }`. Uses the current cart and empties it. **`expectedTotalCentavos`** is the total the customer confirmed; if the server total differs → `409 PRICE_CHANGED` (nothing written). Any checkout problem → `409` with that problem's code and `details.problems`. Same key + same body → `200` with the same order (also for concurrent duplicates); same key + different body → `409 IDEMPOTENCY_KEY_REUSED`. `online` → `409 PAYMENT_METHOD_UNAVAILABLE` until Phase 5. Sends an order confirmation email (a failed email never undoes the order) |
+| `GET /orders` | 👤 | `?page&limit (default 10, max 50)` | Own orders, newest first: `{ orderNumber, status, paymentStatus, paymentMethod, totalCentavos, currency, itemCount, lineCount, firstItem: { productName, imageUrl }, placedAt }` |
+| `GET /orders/:orderNumber` | 👤 | — | `{ orderNumber, status, paymentStatus, paymentMethod, paymentChannel, items[], subtotalCentavos, discountCentavos, shippingFeeCentavos, totalCentavos, currency, shippingAddress, customerNote, shipment, cancellation, timeline: [{ status, paymentStatus, at, by: customer\|admin\|system, note }], canCancel, placedAt }`. Admin notes and internal keys are never included. Someone else's order → `404`; malformed number → `400` |
+| `POST /orders/:orderNumber/cancel` | 👤 | `{ reason? (≤ 500) }` | Only from `pending_payment`/`placed`, else `409 INVALID_STATE_TRANSITION`. Returns the order; stock comes back once |
 | `POST /orders/:orderNumber/payment-attempts` | 👤 | — | Retry online payment while `pending_payment` and before `paymentDueAt`; returns `{ checkoutUrl }` |
 | `POST /products/:productId/reviews` | 👤 | `{ orderNumber, rating, title?, body? }` | Phase 6. Eligible only if that order is delivered and contains the product → else `403 REVIEW_NOT_ELIGIBLE`; duplicate → `409 REVIEW_EXISTS` |
 
@@ -165,5 +168,5 @@ Warnings (`{ code, variantId, message, ... }`), each reported once: `PRICE_CHANG
 | `GET/POST /admin/vouchers`, `GET/PATCH /admin/vouchers/:id` | Code and type immutable once used |
 | `GET /admin/reviews` | `?status=pending` |
 | `POST /admin/reviews/:id/moderate` | `{ status: published\|rejected, reason? }` |
-| `GET /admin/store-settings`, `PATCH /admin/store-settings` | `PATCH` requires `version` |
+| `GET /admin/store-settings`, `PATCH /admin/store-settings` | **Implemented (Phase 4).** `{ storeName, contactEmail, contactPhone, currency, shippingFeeCentavos, freeShippingThresholdCentavos (null = off), codEnabled, codMaxOrderTotalCentavos, onlinePaymentEnabled, onlinePaymentHoldMinutes, version, updatedAt }`. `PATCH` takes `version` plus any of `storeName, contactEmail, contactPhone, shippingFeeCentavos, freeShippingThresholdCentavos, codEnabled, codMaxOrderTotalCentavos`; stale `version` → `409 VERSION_CONFLICT`; audited as `settings.updated`. Online payment fields change in Phase 5 |
 | `GET /admin/audit-logs` | `?entityType&entityId&actorId&from&to&page&limit` |

@@ -73,7 +73,7 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on ever
 With the default `STORAGE_PROVIDER=local`, uploaded images are saved in `server/uploads/` (gitignored) and served at `/uploads` through the Vite proxy. To try Cloudinary locally, set `STORAGE_PROVIDER=cloudinary` and the `CLOUDINARY_*` variables in `server/.env` (see `docs/ENVIRONMENT_VARIABLES.md`). Production always uses Cloudinary.
 
 ### Indexes for new collections
-Phase 2 adds the `categories`, `products`, `productVariants` and `inventoryMovements` collections; Phase 3 adds `carts`, `wishlists` and a store-wide history index on `inventoryMovements`. Development builds their indexes on startup. For production, run `npm run db:sync-indexes -w server -- --dry-run`, review, then run it without `--dry-run`.
+Phase 2 adds the `categories`, `products`, `productVariants` and `inventoryMovements` collections; Phase 3 adds `carts`, `wishlists` and a store-wide history index on `inventoryMovements`; Phase 4 adds `addresses`, `orders` and `storeSettings`. Development builds their indexes on startup. For production, run `npm run db:sync-indexes -w server -- --dry-run`, review, then run it without `--dry-run`.
 
 ## Important payment note
 GCash and Maya are payment methods, not a universal direct API contract. Select a gateway/provider that supports the methods and merchant onboarding available to your business in the Philippines. Keep provider-specific code behind `PaymentProvider`. Use sandbox credentials first and verify webhook signatures using the provider's official documentation.

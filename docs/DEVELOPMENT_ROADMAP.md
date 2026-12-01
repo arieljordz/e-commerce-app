@@ -25,6 +25,8 @@ Status (2026-12-01): implemented on branch `feat/phase-3-cart` — customer cart
 ## Phase 4 — Checkout and orders
 Address book, checkout preview, shipping fee policy, voucher rules if needed, order snapshots, idempotent order creation and COD.
 
+Status (2026-12-01): implemented on branch `feat/phase-4-checkout` — address book (up to 10, one default); admin store settings (flat shipping fee, optional free-shipping threshold, COD on/off and maximum, audited, optimistic versioning); checkout preview with problems; COD order placement in one transaction with idempotency keys, a confirmed-total check, race-safe stock decrement and order snapshots; order confirmation email; customer order history, detail with timeline, and cancellation before processing (restocks once). Moved to Phase 6: vouchers (no admin screen to create them before then) and in-app notifications (mostly produced by admin status changes). Admin order management and the COD collection step remain Phase 6; online payment and the unpaid-order expiry job remain Phase 5.
+
 ## Phase 5 — Online payments
 Choose gateway after verifying Philippine merchant availability and GCash/Maya support. Implement provider adapter, sandbox checkout, signed webhooks, idempotency, reconciliation and failure tests.
 

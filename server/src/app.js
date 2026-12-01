@@ -23,6 +23,12 @@ import { createCartService } from './modules/cart/cart.service.js';
 import { createCartRouter } from './modules/cart/cart.routes.js';
 import { createWishlistService } from './modules/wishlist/wishlist.service.js';
 import { createWishlistRouter } from './modules/wishlist/wishlist.routes.js';
+import { createAddressesService } from './modules/addresses/addresses.service.js';
+import { createAddressesRouter } from './modules/addresses/addresses.routes.js';
+import { createStoreSettingsService } from './modules/settings/storeSettings.service.js';
+import { createCheckoutService } from './modules/orders/checkout.service.js';
+import { createOrdersService } from './modules/orders/orders.service.js';
+import { createCheckoutRouter, createOrdersRouter } from './modules/orders/orders.routes.js';
 import { createEmailService } from './integrations/email/index.js';
 import { createStorage, LOCAL_UPLOAD_DIR } from './integrations/storage/index.js';
 import { createAuthenticate } from './middleware/authenticate.js';
@@ -53,6 +59,16 @@ export function createServices({ config, logger, emailService, storage }) {
   const catalogService = createCatalogService({ categoriesService });
   const cartService = createCartService();
   const wishlistService = createWishlistService();
+  const addressesService = createAddressesService();
+  const storeSettingsService = createStoreSettingsService({ auditLogs });
+  const checkoutService = createCheckoutService({
+    storeSettingsService,
+    inventoryService,
+    emailService: email,
+    logger,
+    appUrl: config.appUrl,
+  });
+  const ordersService = createOrdersService({ inventoryService });
   return {
     emailService: email,
     storage: imageStorage,
@@ -66,6 +82,10 @@ export function createServices({ config, logger, emailService, storage }) {
     catalogService,
     cartService,
     wishlistService,
+    addressesService,
+    storeSettingsService,
+    checkoutService,
+    ordersService,
   };
 }
 
@@ -132,6 +152,11 @@ export function createApp({ config, logger, emailService, storage, rateLimits })
       rateLimits: limiters,
     }),
   );
+  // Before /me, whose router authenticates every request it sees.
+  api.use(
+    '/me/addresses',
+    createAddressesRouter({ authenticate, addressesService: services.addressesService }),
+  );
   api.use(
     '/me',
     createMeRouter({
@@ -149,6 +174,8 @@ export function createApp({ config, logger, emailService, storage, rateLimits })
     '/wishlist',
     createWishlistRouter({ authenticate, wishlistService: services.wishlistService }),
   );
+  api.use('/checkout', createCheckoutRouter({ authenticate, ...services }));
+  api.use('/orders', createOrdersRouter({ authenticate, ...services }));
   api.use('/admin', createAdminRouter({ authenticate, services }));
   app.use('/api/v1', api);
 
