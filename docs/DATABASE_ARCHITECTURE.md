@@ -9,7 +9,7 @@
 - IDs: `ObjectId`; references are named `<thing>Id`.
 - Strings are trimmed; codes (SKU, voucher) are stored upper-case; emails lower-case.
 - Mongoose `strict: true`. Writable fields come only from zod request schemas.
-- Append-only collections (`inventoryMovements`, `auditLogs`, `paymentEvents`) have no update/delete code paths; their models reject `updateOne`/`deleteOne` via middleware.
+- Append-only collections (`inventoryMovements`, `auditLogs`) have no update/delete code paths; their models reject `updateOne`/`deleteOne` via middleware. `paymentEvents` rows are never deleted by code (TTL only); only their processing fields (`processingStatus`, `attempts`, `processedAt`, `failureReason`) are updated.
 - Every index below lists the query it serves. No other indexes are added without a measured query.
 - Transactions require a replica set — all Atlas clusters qualify (ADR-008).
 
@@ -260,11 +260,13 @@ Phase 4 notes: `voucherSnapshot`, `shippingFeeAdjustments` and `codCollection` a
 
 Rollback for Phase 4: the new collections can be dropped; product variants keep `hasBeenOrdered` (harmless) and the `order_placed`/`order_cancelled` movements stay in the ledger, which must keep matching stock.
 
-### payments (Phase 5)
+### payments (Phase 5, implemented)
+One document per checkout attempt (an order can have several after retries).
+
 | Field | Type | Notes |
 |---|---|---|
 | `orderId` | ObjectId | |
-| `provider` | String | e.g. the chosen gateway's key |
+| `provider` | String | `paymongo` \| `sandbox` |
 | `channel` | String | `gcash` \| `maya` |
 | `amountCentavos`, `currency` | | must equal the order total at creation |
 | `status` | String | `created` \| `pending` \| `paid` \| `failed` \| `expired` \| `cancelled` |
@@ -273,7 +275,7 @@ Rollback for Phase 4: the new collections can be dropped; product variants keep 
 | `checkoutUrl` | String | |
 | `expiresAt`, `paidAt`, `lastEventAt` | Date | |
 | `failure` | { code, message } | provider text, truncated |
-| `refunds` | [{ amountCentavos, providerReference, reason, actorId, at }] | recorded manually by admin |
+| `refunds` | [{ amountCentavos, providerReference, reason, actorId, at }] | recorded manually by admin — Phase 6, not implemented yet |
 
 Indexes:
 - `{ provider: 1, providerPaymentId: 1 }` unique, partial on `providerPaymentId` existing — webhook lookup.
@@ -281,11 +283,13 @@ Indexes:
 
 Never stored: card numbers, CVV, wallet credentials, full webhook payloads containing personal data.
 
-### paymentEvents (Phase 5)
+### paymentEvents (Phase 5, implemented)
 `provider`, `eventId`, `eventType`, `providerPaymentId`, `receivedAt`, `processedAt`, `processingStatus` (`received` \| `processed` \| `ignored` \| `failed`), `attempts`, `payloadDigest` (SHA-256), `failureReason`.
 Indexes:
 - `{ provider: 1, eventId: 1 }` unique — deduplicate deliveries.
 - `{ receivedAt: 1 }` TTL 400 days — retention.
+
+Rollback for Phase 5: set `PAYMENT_PROVIDER=none` (online payment disappears from checkout; existing `pending_payment` orders still expire because the job needs no gateway to cancel). The two collections can be dropped after open orders are settled; orders keep their snapshots.
 
 ---
 

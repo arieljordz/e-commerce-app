@@ -6,17 +6,23 @@ import { centavosSchema, objectIdSchema, paginationSchema } from '../../utils/sc
 import { ApiError } from '../../utils/ApiError.js';
 import { PAYMENT_METHODS } from './order.model.js';
 import { ORDER_NUMBER_PATTERN } from './orderNumber.js';
+import { PAYMENT_CHANNELS } from '../payments/payment.model.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const paymentChannel = z.enum(PAYMENT_CHANNELS);
 
 export const previewSchema = z.object({
   addressId: objectIdSchema.optional(),
   paymentMethod: z.enum(PAYMENT_METHODS).optional(),
+  paymentChannel: paymentChannel.optional(),
 });
 
 export const placeOrderSchema = z.object({
   addressId: objectIdSchema,
   paymentMethod: z.enum(PAYMENT_METHODS),
+  // Required for online payment: which wallet the gateway checkout opens with.
+  paymentChannel: paymentChannel.optional(),
   customerNote: z
     .string()
     .trim()
@@ -58,14 +64,23 @@ export function createCheckoutRouter({ authenticate, checkoutService }) {
 }
 
 /** /api/v1/orders — the signed-in customer's own orders. */
-export function createOrdersRouter({ authenticate, checkoutService, ordersService }) {
+export function createOrdersRouter({
+  authenticate,
+  checkoutService,
+  ordersService,
+  paymentsService,
+}) {
   const router = Router();
   router.use(authenticate, requireRole('customer'));
 
   router.post('/', validate({ body: placeOrderSchema }), async (req, res) => {
     const key = idempotencyKey(req);
-    const { order, replayed } = await checkoutService.placeOrder(req.user, req.validated.body, key);
-    res.status(replayed ? 200 : 201).json({ data: { order } });
+    const { order, payment, replayed } = await checkoutService.placeOrder(
+      req.user,
+      req.validated.body,
+      key,
+    );
+    res.status(replayed ? 200 : 201).json({ data: { order, payment } });
   });
 
   router.get('/', validate({ query: listQuery }), async (req, res) => {
@@ -77,6 +92,19 @@ export function createOrdersRouter({ authenticate, checkoutService, ordersServic
     res.set('Cache-Control', 'no-store');
     res.json({ data: await ordersService.get(req.user._id, req.validated.params.orderNumber) });
   });
+
+  // Pay now / try again for an online order still inside its payment hold.
+  router.post(
+    '/:orderNumber/payment-attempts',
+    validate({ params: orderParams }),
+    async (req, res) => {
+      const payment = await paymentsService.retryAttempt(
+        req.user._id,
+        req.validated.params.orderNumber,
+      );
+      res.status(201).json({ data: { payment } });
+    },
+  );
 
   router.post(
     '/:orderNumber/cancel',

@@ -9,11 +9,12 @@ import {
   useAddresses,
 } from '../../features/orders/queries.js';
 import { AddressForm, AddressLines } from '../../features/orders/AddressForm.jsx';
-import { placeOrder, previewCheckout } from '../../services/ordersApi.js';
+import { goToCheckout, placeOrder, previewCheckout } from '../../services/ordersApi.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { TextAreaField } from '../../components/ui/Fields.jsx';
 import { QueryState } from '../../components/ui/QueryState.jsx';
+import { CHANNEL_LABELS } from '../../features/orders/orderStatus.js';
 import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
 
@@ -21,6 +22,28 @@ const PAYMENT_LABELS = {
   cod: { title: 'Cash on delivery', detail: 'Pay the rider when your order arrives.' },
   online: { title: 'GCash / Maya', detail: 'Pay online before we ship.' },
 };
+
+function ChannelChoice({ channels, channel, onSelect }) {
+  return (
+    <fieldset className="ml-7 flex flex-wrap gap-2">
+      <legend className="mb-1 text-xs text-slate-600">Pay with</legend>
+      {channels.map((value) => (
+        <label
+          key={value}
+          className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${channel === value ? 'border-slate-900' : 'border-slate-200'}`}
+        >
+          <input
+            type="radio"
+            name="channel"
+            checked={channel === value}
+            onChange={() => onSelect(value)}
+          />
+          {CHANNEL_LABELS[value] ?? value}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 function AddressStep({ addresses, addressId, onSelect }) {
   const create = useAddressMutation(addressMutations.create);
@@ -116,13 +139,16 @@ function CheckoutForm({ addresses }) {
     () => (addresses.find((a) => a.isDefault) ?? addresses[0])?.id ?? null,
   );
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [channel, setChannel] = useState(null);
   const [note, setNote] = useState('');
+  const paymentChannel = paymentMethod === 'online' ? (channel ?? undefined) : undefined;
   // One key per checkout visit: retries and double clicks can never create two orders.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
 
   const preview = useQuery({
-    queryKey: ['checkout', user.id, addressId, paymentMethod],
-    queryFn: () => previewCheckout({ addressId: addressId ?? undefined, paymentMethod }),
+    queryKey: ['checkout', user.id, addressId, paymentMethod, paymentChannel],
+    queryFn: () =>
+      previewCheckout({ addressId: addressId ?? undefined, paymentMethod, paymentChannel }),
     staleTime: 0,
   });
 
@@ -132,14 +158,18 @@ function CheckoutForm({ addresses }) {
         {
           addressId,
           paymentMethod,
+          ...(paymentChannel && { paymentChannel }),
           customerNote: note.trim() || null,
           expectedTotalCentavos: preview.data.totalCentavos,
         },
         idempotencyKey,
       ),
-    onSuccess: (order) => {
+    onSuccess: ({ order, payment }) => {
       queryClient.invalidateQueries({ queryKey: cartKeys.cart(user.id) });
       queryClient.invalidateQueries({ queryKey: ['orders', user.id] });
+      // Online: continue on the gateway's page. If it could not be opened, the
+      // order page offers "Pay now" until the payment window closes.
+      if (payment?.checkoutUrl) return goToCheckout(payment.checkoutUrl);
       navigate(`/account/orders/${order.orderNumber}`, { state: { placed: true } });
     },
     // Prices, stock or the address may have changed: show the fresh quote.
@@ -158,31 +188,41 @@ function CheckoutForm({ addresses }) {
           <fieldset className="space-y-2">
             <legend className="sr-only">Choose a payment method</legend>
             {(preview.data?.availablePaymentMethods ?? []).map((option) => (
-              <label
-                key={option.method}
-                className={`flex gap-3 rounded-lg border p-3 ${option.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${paymentMethod === option.method ? 'border-slate-900' : 'border-slate-200'}`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  className="mt-1"
-                  disabled={!option.available}
-                  checked={paymentMethod === option.method}
-                  onChange={() => setPaymentMethod(option.method)}
-                />
-                <span>
-                  <span className="block text-sm font-medium">
-                    {PAYMENT_LABELS[option.method]?.title ?? option.method}
+              <div key={option.method} className="space-y-2">
+                <label
+                  className={`flex gap-3 rounded-lg border p-3 ${option.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${paymentMethod === option.method ? 'border-slate-900' : 'border-slate-200'}`}
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    className="mt-1"
+                    disabled={!option.available}
+                    checked={paymentMethod === option.method}
+                    onChange={() => setPaymentMethod(option.method)}
+                  />
+                  <span>
+                    <span className="block text-sm font-medium">
+                      {PAYMENT_LABELS[option.method]?.title ?? option.method}
+                    </span>
+                    <span className="block text-xs text-slate-600">
+                      {option.available
+                        ? PAYMENT_LABELS[option.method]?.detail
+                        : option.code === 'COD_LIMIT_EXCEEDED'
+                          ? `Not available for orders above ${formatPHP(option.limitCentavos)}.`
+                          : option.code === 'ONLINE_LIMIT_EXCEEDED'
+                            ? `Not available for orders above ${formatPHP(option.limitCentavos)}.`
+                            : option.reason}
+                    </span>
                   </span>
-                  <span className="block text-xs text-slate-600">
-                    {option.available
-                      ? PAYMENT_LABELS[option.method]?.detail
-                      : option.code === 'COD_LIMIT_EXCEEDED'
-                        ? `Not available for orders above ${formatPHP(option.limitCentavos)}.`
-                        : option.reason}
-                  </span>
-                </span>
-              </label>
+                </label>
+                {option.method === 'online' && option.available && paymentMethod === 'online' && (
+                  <ChannelChoice
+                    channels={option.channels ?? ['gcash', 'maya']}
+                    channel={channel}
+                    onSelect={setChannel}
+                  />
+                )}
+              </div>
             ))}
           </fieldset>
         </section>
@@ -251,13 +291,18 @@ function CheckoutForm({ addresses }) {
                 className="w-full py-3"
                 disabled={!addressId || quote.problems.length > 0 || preview.isFetching}
                 loading={place.isPending}
-                loadingText="Placing your order…"
+                loadingText={
+                  paymentMethod === 'online' ? 'Opening payment…' : 'Placing your order…'
+                }
                 onClick={() => place.mutate()}
               >
-                Place order · {formatPHP(quote.totalCentavos)}
+                {paymentMethod === 'online' ? 'Place order and pay' : 'Place order'} ·{' '}
+                {formatPHP(quote.totalCentavos)}
               </Button>
               <p className="text-xs text-slate-500">
-                By placing your order you agree to pay {formatPHP(quote.totalCentavos)} on delivery.
+                {paymentMethod === 'online'
+                  ? `You'll pay ${formatPHP(quote.totalCentavos)} with ${CHANNEL_LABELS[channel] ?? 'GCash or Maya'} on the payment page. Your items are held while you pay.`
+                  : `By placing your order you agree to pay ${formatPHP(quote.totalCentavos)} on delivery.`}
               </p>
             </div>
           )}

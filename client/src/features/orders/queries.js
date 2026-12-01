@@ -53,11 +53,16 @@ export function useOrders(params) {
   });
 }
 
+// While an online payment is open, the webhook may confirm it at any moment.
+export const PAYMENT_POLL_MS = 5000;
+
 export function useOrder(orderNumber) {
   const { user } = useAuth();
   return useQuery({
     queryKey: orderKeys.order(user?.id, orderNumber),
     queryFn: () => getOrder(orderNumber),
+    refetchInterval: (query) =>
+      query.state.data?.status === 'pending_payment' ? PAYMENT_POLL_MS : false,
   });
 }
 

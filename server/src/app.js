@@ -29,6 +29,9 @@ import { createStoreSettingsService } from './modules/settings/storeSettings.ser
 import { createCheckoutService } from './modules/orders/checkout.service.js';
 import { createOrdersService } from './modules/orders/orders.service.js';
 import { createCheckoutRouter, createOrdersRouter } from './modules/orders/orders.routes.js';
+import { createPaymentsService } from './modules/payments/payments.service.js';
+import { createSandboxRouter, createWebhookRouter } from './modules/payments/payments.routes.js';
+import { createPaymentProvider } from './integrations/payments/index.js';
 import { createEmailService } from './integrations/email/index.js';
 import { createStorage, LOCAL_UPLOAD_DIR } from './integrations/storage/index.js';
 import { createAuthenticate } from './middleware/authenticate.js';
@@ -40,7 +43,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
 /** Wires services together. Tests can pass replacements (e.g. a capturing email service). */
-export function createServices({ config, logger, emailService, storage }) {
+export function createServices({ config, logger, emailService, storage, paymentProvider }) {
   const email =
     emailService ??
     createEmailService({
@@ -60,15 +63,28 @@ export function createServices({ config, logger, emailService, storage }) {
   const cartService = createCartService();
   const wishlistService = createWishlistService();
   const addressesService = createAddressesService();
-  const storeSettingsService = createStoreSettingsService({ auditLogs });
-  const checkoutService = createCheckoutService({
-    storeSettingsService,
+  const provider =
+    paymentProvider === undefined ? createPaymentProvider({ config }) : paymentProvider;
+  const storeSettingsService = createStoreSettingsService({
+    auditLogs,
+    onlinePaymentConfigured: Boolean(provider),
+  });
+  const paymentsService = createPaymentsService({
+    provider,
     inventoryService,
     emailService: email,
     logger,
     appUrl: config.appUrl,
   });
-  const ordersService = createOrdersService({ inventoryService });
+  const checkoutService = createCheckoutService({
+    storeSettingsService,
+    inventoryService,
+    paymentsService,
+    emailService: email,
+    logger,
+    appUrl: config.appUrl,
+  });
+  const ordersService = createOrdersService({ inventoryService, paymentsService });
   return {
     emailService: email,
     storage: imageStorage,
@@ -86,6 +102,8 @@ export function createServices({ config, logger, emailService, storage }) {
     storeSettingsService,
     checkoutService,
     ordersService,
+    paymentsService,
+    paymentProvider: provider,
   };
 }
 
@@ -93,9 +111,11 @@ export function createServices({ config, logger, emailService, storage }) {
  * Builds the Express app without connecting to the database or listening,
  * so tests can exercise it directly with supertest.
  */
-export function createApp({ config, logger, emailService, storage, rateLimits }) {
+export function createApp({ config, logger, emailService, storage, rateLimits, paymentProvider }) {
   const app = express();
-  const services = createServices({ config, logger, emailService, storage });
+  const services = createServices({ config, logger, emailService, storage, paymentProvider });
+  // The server process runs the payment expiry job with these services.
+  app.locals.services = services;
   const limiters = createRateLimiters(rateLimits);
   const authenticate = createAuthenticate(services.authService.accessTokens);
 
@@ -137,7 +157,12 @@ export function createApp({ config, logger, emailService, storage, rateLimits })
       credentials: true,
     }),
   );
-  // Payment webhooks (Phase 5) need the raw body and are mounted before this parser.
+  // Payment webhooks need the raw body (signature over the exact bytes), so they are
+  // mounted before the JSON parser. No Origin check: the gateway calls them server-to-server.
+  app.use(
+    '/api/v1/payments/webhooks',
+    createWebhookRouter({ paymentsService: services.paymentsService, logger }),
+  );
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -176,6 +201,16 @@ export function createApp({ config, logger, emailService, storage, rateLimits })
   );
   api.use('/checkout', createCheckoutRouter({ authenticate, ...services }));
   api.use('/orders', createOrdersRouter({ authenticate, ...services }));
+  if (services.paymentProvider?.key === 'sandbox') {
+    api.use(
+      '/payments/sandbox',
+      createSandboxRouter({
+        authenticate,
+        paymentsService: services.paymentsService,
+        provider: services.paymentProvider,
+      }),
+    );
+  }
   api.use('/admin', createAdminRouter({ authenticate, services }));
   app.use('/api/v1', api);
 

@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { adminContext } from '../audit-logs/adminContext.js';
 import { centavosSchema } from '../../utils/schemas.js';
-import { toSettingsDto } from './storeSettings.model.js';
 
 const optionalText = (max) =>
   z
@@ -25,6 +24,8 @@ export const updateSettingsSchema = z.object({
   freeShippingThresholdCentavos: centavosSchema.min(1).nullable().optional(),
   codEnabled: z.boolean().optional(),
   codMaxOrderTotalCentavos: centavosSchema.min(1).optional(),
+  onlinePaymentEnabled: z.boolean().optional(),
+  onlinePaymentHoldMinutes: z.number().int().min(10).max(120).optional(),
 });
 
 /** /api/v1/admin/store-settings */
@@ -32,7 +33,7 @@ export function createAdminSettingsRouter({ storeSettingsService }) {
   const router = Router();
 
   router.get('/', async (_req, res) => {
-    res.json({ data: toSettingsDto(await storeSettingsService.get()) });
+    res.json({ data: storeSettingsService.toDto(await storeSettingsService.get()) });
   });
 
   router.patch('/', validate({ body: updateSettingsSchema }), async (req, res) => {

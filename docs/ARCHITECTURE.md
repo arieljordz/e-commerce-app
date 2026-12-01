@@ -191,16 +191,19 @@ Payment attempts (`payments` collection) have their own status mapped from the g
 | Change shipping fee on an order | COD, `paymentStatus: unpaid`, status `placed`/`processing`/`packed` | Admin (reason required) |
 | Record refund | `paymentStatus: refund_pending` | Admin (amount, gateway reference, reason) |
 
-## 7. Online payments (Phase 5)
+## 7. Online payments (Phase 5, implemented)
 
-`PaymentProvider` interface, implemented once per gateway in `integrations/payments/`:
+Gateway: PayMongo Checkout Sessions (ADR-018). `PaymentProvider` interface, implemented once per gateway in `integrations/payments/` (`paymongo.js`, and `sandbox.js` for development and tests):
 
 ```js
-createCheckout({ order, attemptId, channel, successUrl, cancelUrl }) // → { providerPaymentId, checkoutUrl, expiresAt }
-verifyWebhook({ rawBody, headers })                                   // → boolean (constant-time signature check)
-parseWebhook({ rawBody })                                             // → { eventId, type, providerPaymentId, status, amountCentavos, currency }
-getPaymentStatus({ providerPaymentId })                               // → normalized status (reconciliation), if supported
+createCheckout({ order, payment, channel, successUrl, cancelUrl }) // → { providerPaymentId, checkoutUrl }
+verifyWebhook({ rawBody, headers })                                 // → boolean (constant-time signature check)
+parseWebhook({ rawBody })                                           // → { eventId, type, outcome: paid|failed|ignored, providerPaymentId, amountCentavos, currency, providerReference }
+getPaymentStatus({ providerPaymentId })                             // → { status: paid|pending|expired, amountCentavos?, currency? } (reconciliation)
+expireCheckout({ providerPaymentId })                               // closes an open checkout (best effort)
 ```
+
+Selected by `PAYMENT_PROVIDER` (`none` | `sandbox` | `paymongo`). `payments.service` owns attempts, webhooks and expiry; checkout and order cancellation call it. Order status and gateway status never mix: the gateway's view lives on the `payments` attempt, the order only moves through its own state machine.
 
 Webhook handling, `POST /api/v1/payments/webhooks/:provider`:
 1. Route uses `express.raw()` (mounted before `express.json()`); unknown provider → 404.
@@ -213,7 +216,9 @@ Webhook handling, `POST /api/v1/payments/webhooks/:provider`:
 
 The browser's return URL only shows "We're confirming your payment"; the page polls the order until the webhook lands.
 
-Expiry job (`jobs`): every minute, finds `status: pending_payment, paymentDueAt < now` (indexed). If the gateway supports status lookup, it checks first (a paid status is applied as in step 5). Otherwise it cancels with a conditional update and restocks. Safe to run on more than one instance because every step is conditional.
+Expiry job (`server.js`, every 60 s, never overlapping in one process): finds `status: pending_payment, paymentDueAt < now` (indexed). It asks the gateway first; a paid status is applied as in step 5, and a lookup error skips that order until the next run (never cancel an order that may be paid). Otherwise it cancels in a transaction with a conditional update (`paymentStatus: expired`, system timeline entry), restocks through the inventory service (deduplicated movements), marks open attempts expired, then closes the checkout at the gateway. Safe to run on more than one instance because every step is conditional; a payment arriving after the cancel becomes `refund_pending` (step 6).
+
+Failure cases: gateway down at placement → the order keeps its stock as `pending_payment` with `paymentStatus: failed` and the customer retries until `paymentDueAt`; webhook lost → the expiry job's status lookup applies the payment; webhook and expiry at the same time → exactly one of the two conditional updates wins, the other sees the new state (paid in time, or cancelled + `refund_pending`); duplicate webhook → deduplicated by event id. Admin alerts for late payments and failed events arrive with notifications (Phase 6); until then they are error logs.
 
 ## 8. Catalogue and search
 - Public listing returns only `status: active` products, paginated (default 24, max 60).

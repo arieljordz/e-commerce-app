@@ -54,6 +54,8 @@ export function toCustomerOrder(order) {
       note: entry.note ?? null,
     })),
     canCancel: CUSTOMER_CANCELLABLE.includes(order.status),
+    // Online orders: when the unpaid hold ends.
+    paymentDueAt: order.status === 'pending_payment' ? (order.paymentDueAt ?? null) : null,
     placedAt: order.placedAt,
   };
 }

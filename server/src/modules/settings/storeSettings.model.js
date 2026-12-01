@@ -44,10 +44,14 @@ export const EDITABLE_SETTINGS = [
   'freeShippingThresholdCentavos',
   'codEnabled',
   'codMaxOrderTotalCentavos',
+  'onlinePaymentEnabled',
+  'onlinePaymentHoldMinutes',
 ];
 
-export function toSettingsDto(settings) {
+export function toSettingsDto(settings, { onlinePaymentConfigured = false } = {}) {
   return {
+    // Whether the server has a payment gateway configured (deployment secret).
+    onlinePaymentConfigured,
     storeName: settings.storeName,
     contactEmail: settings.contactEmail ?? null,
     contactPhone: settings.contactPhone ?? null,

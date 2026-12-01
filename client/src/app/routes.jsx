@@ -13,6 +13,7 @@ import { ProductDetailPage } from '../pages/storefront/ProductDetailPage.jsx';
 import { CartPage } from '../pages/storefront/CartPage.jsx';
 import { WishlistPage } from '../pages/account/WishlistPage.jsx';
 import { CheckoutPage } from '../pages/storefront/CheckoutPage.jsx';
+import { SandboxPaymentPage } from '../pages/storefront/SandboxPaymentPage.jsx';
 import { AddressesPage } from '../pages/account/AddressesPage.jsx';
 import { OrdersPage } from '../pages/account/OrdersPage.jsx';
 import { OrderDetailPage } from '../pages/account/OrderDetailPage.jsx';
@@ -81,7 +82,10 @@ export const routes = [
       {
         path: 'checkout',
         element: <RequireAuth />,
-        children: [{ index: true, element: <CheckoutPage /> }],
+        children: [
+          { index: true, element: <CheckoutPage /> },
+          { path: 'sandbox', element: <SandboxPaymentPage /> },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],

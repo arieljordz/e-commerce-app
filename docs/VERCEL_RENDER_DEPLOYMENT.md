@@ -23,6 +23,15 @@ Hosting uses the default domains: `<project>.vercel.app` for the client and `<se
 - CORS is restricted to `CLIENT_ORIGIN`. Vercel preview deployments have their own URLs; add them to `CLIENT_ORIGIN` only if previews must call the API.
 - Free-tier services sleep when idle; the first request after a sleep is slow. Gateways retry webhooks, and webhook handling is idempotent.
 
+### Online payments (PayMongo)
+1. In the PayMongo dashboard (test mode first) copy the secret key.
+2. Create a webhook pointing at the **Render** URL `https://<service>.onrender.com/api/v1/payments/webhooks/paymongo` with the event `checkout_session.payment.paid`; copy its `whsk_…` secret.
+3. In Render set `PAYMENT_PROVIDER=paymongo`, `PAYMONGO_SECRET_KEY`, `PAYMONGO_WEBHOOK_SECRET`, and `APP_URL=https://<project>.vercel.app` (customers return there after paying). Redeploy.
+4. In the admin, Store settings → Online payment → turn on GCash and Maya.
+5. Place a test order with each wallet and check that it becomes "Order placed · Paid". For live mode, repeat with the live key and a new live webhook (it has its own secret).
+- The expiry job runs inside the web process every minute. On a free instance that sleeps, unpaid orders are cancelled when it wakes up; the job asks PayMongo first, so a paid order is never cancelled.
+- Never put PayMongo keys in the client or in Vercel.
+
 ## MongoDB Atlas
 - Dev cluster for local development and tests that need a real database; a separate cluster or at least separate database and user for production.
 - Restrict network access. Render's outbound IPs are listed in the service settings; avoid `0.0.0.0/0` where possible.

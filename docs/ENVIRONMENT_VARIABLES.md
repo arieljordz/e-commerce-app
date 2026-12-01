@@ -32,6 +32,10 @@ Validated at startup by `server/src/config/env.js`. Invalid or missing values st
 | `CLOUDINARY_API_KEY` | with `cloudinary` | — | |
 | `CLOUDINARY_API_SECRET` | with `cloudinary` | — | **Secret.** Signs upload/delete requests on the server; never sent to the browser. |
 | `CLOUDINARY_FOLDER` | no | `store` | Upload folder (letters, numbers, `_`, `-`, `/`). Use one per environment, e.g. `store-dev` and `store-prod`. |
+| `PAYMENT_PROVIDER` | no | `none` | `none` (online payment unavailable), `sandbox` (local fake gateway with a test payment page; refused in production), `paymongo` (ADR-018). |
+| `PAYMONGO_SECRET_KEY` | with `paymongo` | — | **Secret.** `sk_test_…` or `sk_live_…` from the PayMongo dashboard → Developers. Server only. The `sk_live_` prefix switches signature checks to live mode. |
+| `PAYMONGO_WEBHOOK_SECRET` | with `paymongo` | — | **Secret.** `whsk_…`, shown when the webhook is created in PayMongo. Verifies `Paymongo-Signature`. |
+| `PAYMONGO_API_URL` | no | `https://api.paymongo.com` | Override only for testing. |
 
 Generate a secret:
 ```sh
@@ -42,7 +46,6 @@ Refresh tokens are random values stored hashed, so they need no signing secret.
 
 ### Added in later phases (not read yet)
 - `COOKIE_DOMAIN` only if a custom domain is added later.
-- Phase 5 (payments): `PAYMENT_PROVIDER`, `PAYMENT_SECRET_KEY`, `PAYMENT_PUBLIC_KEY` (only if the provider needs a browser-safe key), `PAYMENT_WEBHOOK_SECRET`.
 - Phase 7 (deployment): the real email provider's settings, added together with its driver.
 
 Each phase adds its variables to `env.js` validation and `server/.env.example` at the same time.

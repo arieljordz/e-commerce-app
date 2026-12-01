@@ -24,7 +24,7 @@ Single source of truth for store policy. Status as of 2026-12-01: everything und
 - Failed delivery/collection: payment is marked `failed_collection`; stock is returned **only when an admin confirms the parcel came back** (one restock movement, recorded once).
 
 ### Online payments (GCash/Maya)
-- Prepaid at checkout through the chosen gateway (gateway not yet chosen — see Open).
+- Prepaid at checkout through PayMongo's hosted checkout (ADR-018). The customer picks GCash or Maya; online payment is offered for totals from ₱1 to ₱100,000 (the e-wallet limits).
 - **Unpaid hold** ⚙: 30 minutes by default. An online order not confirmed paid by gateway webhook within the hold is cancelled automatically and its stock returned exactly once.
 - A browser return/redirect is never proof of payment; only a verified webhook (or provider status lookup) is.
 
@@ -76,7 +76,6 @@ Every admin write is recorded in the audit log, including: product price/stock c
 ## Open (blocks the phase noted)
 | Question | Blocks |
 |---|---|
-| Payment gateway and business registration type — at the start of Phase 5, compare candidates using each provider's current official docs: GCash and Maya support, fees, settlement time, onboarding requirements for the business type (DTI sole proprietor / SEC corporation). Phases 1–4 (including COD checkout) do not depend on it. | Phase 5 |
 | Email provider for production | Phase 7 (deployment) |
 
 ## Deferred (not in v1)

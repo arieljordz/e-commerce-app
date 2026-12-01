@@ -26,11 +26,30 @@ const server = app.listen(config.port, () => {
   logger.info({ port: config.port, env: config.nodeEnv }, 'API listening');
 });
 
+// Cancels online orders whose payment hold has ended (after checking the gateway).
+// Every step is a conditional update, so overlapping runs or instances are safe.
+const EXPIRY_INTERVAL_MS = 60_000;
+let expiryRunning = false;
+const expiryTimer = setInterval(async () => {
+  if (expiryRunning) return;
+  expiryRunning = true;
+  try {
+    const { expired } = await app.locals.services.paymentsService.expireDueOrders();
+    if (expired) logger.info({ expired }, 'Expired unpaid online orders');
+  } catch (err) {
+    logger.error({ err }, 'Payment expiry job failed');
+  } finally {
+    expiryRunning = false;
+  }
+}, EXPIRY_INTERVAL_MS);
+expiryTimer.unref();
+
 let shuttingDown = false;
 async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'Shutting down');
+  clearInterval(expiryTimer);
 
   const forceExit = setTimeout(() => process.exit(1), 10_000);
   forceExit.unref();

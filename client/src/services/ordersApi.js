@@ -24,7 +24,7 @@ export async function deleteAddress(id) {
   await apiRequest(`/me/addresses/${id}`, { method: 'DELETE' });
 }
 
-/** { addressId?, paymentMethod? } → quote with problems[]; never writes. */
+/** { addressId?, paymentMethod?, paymentChannel? } → quote with problems[]; never writes. */
 export async function previewCheckout(body) {
   return (await apiRequest('/checkout/preview', { method: 'POST', body })).data;
 }
@@ -39,7 +39,36 @@ export async function placeOrder(body, idempotencyKey) {
     body,
     headers: { 'Idempotency-Key': idempotencyKey },
   });
-  return data.order;
+  // { order, payment }: payment is null for COD, or the gateway checkout for online orders.
+  return data;
+}
+
+/** Opens (or reuses) a gateway checkout for an order awaiting online payment. */
+export async function startPayment(orderNumber) {
+  return (
+    await apiRequest(`/orders/${encodeURIComponent(orderNumber)}/payment-attempts`, {
+      method: 'POST',
+    })
+  ).data.payment;
+}
+
+// Development sandbox gateway (PAYMENT_PROVIDER=sandbox only).
+export async function getSandboxCheckout(sessionId) {
+  return (await apiRequest(`/payments/sandbox/${encodeURIComponent(sessionId)}`)).data;
+}
+
+export async function completeSandboxCheckout(sessionId, outcome) {
+  return (
+    await apiRequest(`/payments/sandbox/${encodeURIComponent(sessionId)}/complete`, {
+      method: 'POST',
+      body: { outcome },
+    })
+  ).data;
+}
+
+/** Leaves the SPA for the gateway's hosted payment page. */
+export function goToCheckout(url) {
+  window.location.assign(url);
 }
 
 export function listOrders(params) {

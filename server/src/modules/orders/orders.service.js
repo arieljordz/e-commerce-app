@@ -1,11 +1,12 @@
 import mongoose from 'mongoose';
 import { CUSTOMER_CANCELLABLE, Order } from './order.model.js';
 import { toCustomerOrder, toOrderSummary } from './orders.dto.js';
+import { toPaymentDto } from '../payments/payment.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { pageMeta } from '../../utils/schemas.js';
 
 /** A customer's own orders. Every lookup is scoped by userId (others' orders are 404). */
-export function createOrdersService({ inventoryService }) {
+export function createOrdersService({ inventoryService, paymentsService }) {
   async function list(userId, { page, limit }) {
     const [orders, total] = await Promise.all([
       Order.find({ userId })
@@ -24,7 +25,9 @@ export function createOrdersService({ inventoryService }) {
   async function get(userId, orderNumber) {
     const order = await Order.findOne({ userId, orderNumber }).lean();
     if (!order) throw ApiError.notFound('Order not found');
-    return toCustomerOrder(order);
+    const payment =
+      order.paymentMethod === 'online' ? await paymentsService?.latestAttempt(order._id) : null;
+    return { ...toCustomerOrder(order), payment: toPaymentDto(payment) };
   }
 
   /**
@@ -44,7 +47,9 @@ export function createOrdersService({ inventoryService }) {
 
       const now = new Date();
       // An unpaid online order's payment expires with it (Phase 5); COD stays unpaid.
-      const paymentStatus = current.paymentStatus === 'pending' ? 'expired' : current.paymentStatus;
+      const paymentStatus = ['pending', 'failed'].includes(current.paymentStatus)
+        ? 'expired'
+        : current.paymentStatus;
       const updated = await Order.findOneAndUpdate(
         { _id: current._id, status: current.status },
         {
@@ -86,6 +91,7 @@ export function createOrdersService({ inventoryService }) {
       );
       return updated;
     });
+    if (order.paymentMethod === 'online') await paymentsService?.closeAttempts(order._id);
     return toCustomerOrder(order);
   }
 

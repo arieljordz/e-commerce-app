@@ -6,6 +6,7 @@ import { Address, toAddressSnapshot } from '../addresses/address.model.js';
 import { Order } from './order.model.js';
 import { generateOrderNumber } from './orderNumber.js';
 import { toCustomerOrder } from './orders.dto.js';
+import { toPaymentDto } from '../payments/payment.model.js';
 import { orderConfirmationEmail } from '../../integrations/email/templates.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { multiplyCentavos, sumCentavos } from '../../utils/money.js';
@@ -20,7 +21,11 @@ export function shippingFeeFor(subtotalAfterDiscount, settings) {
   return settings.shippingFeeCentavos;
 }
 
-function paymentOptions(totalCentavos, settings) {
+// E-wallet limits per transaction (PayMongo e-wallet docs): ₱1.00 – ₱100,000.00.
+export const ONLINE_MIN_CENTAVOS = 100;
+export const ONLINE_MAX_CENTAVOS = 10_000_000;
+
+function paymentOptions(totalCentavos, settings, onlineConfigured) {
   let cod = { method: 'cod', available: true, reason: null };
   if (!settings.codEnabled) {
     cod = { ...cod, available: false, reason: 'Cash on delivery is not offered right now' };
@@ -33,12 +38,17 @@ function paymentOptions(totalCentavos, settings) {
       limitCentavos: settings.codMaxOrderTotalCentavos,
     };
   }
-  // Online payment (GCash/Maya) arrives in Phase 5 with the payment gateway.
-  const online = {
-    method: 'online',
-    available: false,
-    reason: 'Online payment is not available yet',
-  };
+  let online = { method: 'online', available: true, reason: null, channels: ['gcash', 'maya'] };
+  if (!onlineConfigured || !settings.onlinePaymentEnabled) {
+    online = { method: 'online', available: false, reason: 'Online payment is not available yet' };
+  } else if (totalCentavos < ONLINE_MIN_CENTAVOS || totalCentavos > ONLINE_MAX_CENTAVOS) {
+    online = {
+      method: 'online',
+      available: false,
+      code: 'ONLINE_LIMIT_EXCEEDED',
+      reason: 'GCash and Maya accept ₱1.00 to ₱100,000.00 per payment',
+    };
+  }
   return [cod, online];
 }
 
@@ -50,16 +60,19 @@ function paymentOptions(totalCentavos, settings) {
 export function createCheckoutService({
   storeSettingsService,
   inventoryService,
+  paymentsService,
   emailService,
   logger,
   appUrl,
 }) {
+  const onlineConfigured = Boolean(paymentsService?.providerKey);
+
   /**
    * Prices the current cart. Returns the quote plus `problems` that would stop
    * the order (empty cart, unavailable or short items, missing address, payment
    * method not allowed). Makes no writes.
    */
-  async function quote(userId, { addressId, paymentMethod }, { session } = {}) {
+  async function quote(userId, { addressId, paymentMethod, paymentChannel }, { session } = {}) {
     const problems = [];
     const settings = await storeSettingsService.get();
     const cart = await Cart.findOne({ userId })
@@ -134,7 +147,7 @@ export function createCheckoutService({
       ? shippingFeeFor(subtotalCentavos - discountCentavos, settings)
       : 0;
     const totalCentavos = subtotalCentavos - discountCentavos + shippingFeeCentavos;
-    const availablePaymentMethods = paymentOptions(totalCentavos, settings);
+    const availablePaymentMethods = paymentOptions(totalCentavos, settings, onlineConfigured);
 
     if (paymentMethod) {
       const option = availablePaymentMethods.find((o) => o.method === paymentMethod);
@@ -143,6 +156,8 @@ export function createCheckoutService({
           code: option?.code ?? 'PAYMENT_METHOD_UNAVAILABLE',
           message: option?.reason ?? 'That payment method is not available',
         });
+      } else if (paymentMethod === 'online' && !paymentChannel) {
+        problems.push({ code: 'PAYMENT_CHANNEL_REQUIRED', message: 'Choose GCash or Maya' });
       }
     }
 
@@ -200,17 +215,27 @@ export function createCheckoutService({
   }
 
   /**
-   * Places a COD order from the current cart. In one transaction: re-quote,
+   * Places an order from the current cart. In one transaction: re-quote,
    * check the total the customer confirmed, take stock (conditional, cannot
    * oversell), write movements, create the order snapshot, empty the cart.
+   * COD orders are `placed` at once; online orders wait in `pending_payment`
+   * for the hold period while the customer pays at the gateway (opened after
+   * the transaction commits).
    */
   async function placeOrder(user, body, idempotencyKey) {
     const { addressId, paymentMethod, customerNote = null, expectedTotalCentavos } = body;
+    const paymentChannel = paymentMethod === 'online' ? (body.paymentChannel ?? null) : null;
     const requestHash = sha256(
-      JSON.stringify({ addressId, paymentMethod, customerNote, expectedTotalCentavos }),
+      JSON.stringify({
+        addressId,
+        paymentMethod,
+        paymentChannel,
+        customerNote,
+        expectedTotalCentavos,
+      }),
     );
     const replay = await findReplay(user._id, idempotencyKey, requestHash);
-    if (replay) return { order: toCustomerOrder(replay), replayed: true };
+    if (replay) return withPayment(replay, true);
 
     let created;
     for (let attempt = 1; ; attempt += 1) {
@@ -223,7 +248,7 @@ export function createCheckoutService({
         // A concurrent request with the same key may have won while this one failed
         // (duplicate key, or its cart was emptied by the winner): answer with that order.
         const winner = await findReplay(user._id, idempotencyKey, requestHash);
-        if (winner) return { order: toCustomerOrder(winner), replayed: true };
+        if (winner) return withPayment(winner, true);
         // Order number collision (rare): try again with a new number.
         const duplicateOrderNumber =
           err?.code === 11000 &&
@@ -232,13 +257,26 @@ export function createCheckoutService({
       }
     }
 
+    if (created.paymentMethod === 'online') {
+      // Confirmation is emailed once the payment is verified (payments service).
+      const payment = await paymentsService.startAttempt(created);
+      const order = await Order.findById(created._id).lean();
+      return { order: toCustomerOrder(order), payment, replayed: false };
+    }
     try {
       await emailService.send(orderConfirmationEmail({ order: created, appUrl }));
     } catch (err) {
       // The order stands; a failed email must not undo it.
       logger?.error({ err, orderNumber: created.orderNumber }, 'Order confirmation email failed');
     }
-    return { order: toCustomerOrder(created), replayed: false };
+    return { order: toCustomerOrder(created), payment: null, replayed: false };
+  }
+
+  /** A replayed request also gets the order's current payment attempt. */
+  async function withPayment(order, replayed) {
+    const payment =
+      order.paymentMethod === 'online' ? await paymentsService.latestAttempt(order._id) : null;
+    return { order: toCustomerOrder(order), payment: toPaymentDto(payment), replayed };
   }
 
   async function placeInTransaction(user, body, { idempotencyKey, requestHash }, session) {
@@ -270,6 +308,9 @@ export function createCheckoutService({
     );
 
     const now = new Date();
+    const online = body.paymentMethod === 'online';
+    const status = online ? 'pending_payment' : 'placed';
+    const paymentStatus = online ? 'pending' : 'unpaid';
     const [order] = await Order.create(
       [
         {
@@ -284,13 +325,17 @@ export function createCheckoutService({
           shippingFeeCentavos: q.shippingFeeCentavos,
           totalCentavos: q.totalCentavos,
           shippingAddressSnapshot: toAddressSnapshot(q.address),
-          paymentMethod: 'cod',
-          status: 'placed',
-          paymentStatus: 'unpaid',
+          paymentMethod: body.paymentMethod,
+          paymentChannel: online ? body.paymentChannel : null,
+          paymentDueAt: online
+            ? new Date(now.getTime() + q.settings.onlinePaymentHoldMinutes * 60_000)
+            : undefined,
+          status,
+          paymentStatus,
           statusHistory: [
             {
-              status: 'placed',
-              paymentStatus: 'unpaid',
+              status,
+              paymentStatus,
               at: now,
               actorType: 'customer',
               actorId: user._id,

@@ -24,6 +24,8 @@ export const PAYMENT_STATUS_LABELS = {
   refunded: 'Refunded',
 };
 
+export const CHANNEL_LABELS = { gcash: 'GCash', maya: 'Maya' };
+
 export const STATUS_TONES = {
   cancelled: 'bg-slate-100 text-slate-700',
   delivery_failed: 'bg-amber-100 text-amber-800',

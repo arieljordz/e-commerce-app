@@ -94,3 +94,10 @@ Decision: `POST /orders` requires `expectedTotalCentavos` (the previewed total).
 Alternatives: Silently charging the new total (surprises customers); locking prices at preview time (needs reservations and expiry).
 Consequences: A price change during checkout costs the customer one extra click. Vouchers and notifications moved to Phase 6, where their admin screens are built.
 Date: 2026-12-01
+
+## ADR-018 — PayMongo Checkout Sessions for GCash and Maya (Accepted)
+Context: Online payment must support GCash and Maya for a Philippine single-store merchant, without handling wallet credentials and without calling GCash/Maya directly.
+Decision: Use PayMongo hosted Checkout Sessions (`payment_method_types` `gcash` or `paymaya`) behind the `PaymentProvider` adapter. Payment is confirmed only by the signed `checkout_session.payment.paid` webhook (HMAC-SHA256 over `timestamp.rawBody`, `te` in test mode and `li` in live mode) or by a session status lookup in the expiry job; the browser return is never trusted. One line item carries the server-computed order total. A local `sandbox` provider exercises the same webhook path in development and tests and is refused in production.
+Alternatives: Xendit or Maya Business directly (comparable; PayMongo chosen by the owner); PayMongo Payment Intents (more client-side work for the same wallets).
+Consequences: Merchant onboarding with PayMongo is required before live keys exist. Secrets live only in Render (`PAYMONGO_SECRET_KEY`, `PAYMONGO_WEBHOOK_SECRET`). Refunds stay manual in the PayMongo dashboard (ADR-011). Event types beyond `checkout_session.payment.paid` are acknowledged and ignored; reconciliation covers missed events.
+Date: 2026-12-01

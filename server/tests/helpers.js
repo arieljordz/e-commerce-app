@@ -52,12 +52,16 @@ export function memoryStorage() {
   };
 }
 
-export function buildTestApp(envOverrides, { emailService, rateLimits, storage } = {}) {
+export function buildTestApp(
+  envOverrides,
+  { emailService, rateLimits, storage, paymentProvider } = {},
+) {
   return createApp({
     config: testConfig(envOverrides),
     logger: silentLogger(),
     emailService: emailService ?? capturingEmailService(),
     storage: storage ?? memoryStorage(),
     rateLimits,
+    paymentProvider,
   });
 }

@@ -41,8 +41,41 @@ const envSchema = z
       .string()
       .regex(/^[A-Za-z0-9_/-]+$/)
       .default('store'),
+    // Online payments (GCash/Maya). "none" hides online payment; "sandbox" is a
+    // local fake gateway for development and tests (refused in production).
+    PAYMENT_PROVIDER: z.enum(['none', 'sandbox', 'paymongo']).default('none'),
+    PAYMONGO_SECRET_KEY: z
+      .string()
+      .regex(
+        /^sk_(test|live)_[A-Za-z0-9]+$/,
+        'must be a PayMongo secret key (sk_test_… or sk_live_…)',
+      )
+      .optional(),
+    PAYMONGO_WEBHOOK_SECRET: z
+      .string()
+      .regex(/^whsk_[A-Za-z0-9]+$/, 'must be a PayMongo webhook secret (whsk_…)')
+      .optional(),
+    PAYMONGO_API_URL: z.url().default('https://api.paymongo.com'),
   })
   .superRefine((env, ctx) => {
+    if (env.PAYMENT_PROVIDER === 'paymongo') {
+      for (const key of ['PAYMONGO_SECRET_KEY', 'PAYMONGO_WEBHOOK_SECRET']) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required when PAYMENT_PROVIDER=paymongo',
+          });
+        }
+      }
+    }
+    if (env.PAYMENT_PROVIDER === 'sandbox' && env.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYMENT_PROVIDER'],
+        message: 'the sandbox payment provider cannot be used in production',
+      });
+    }
     if (env.STORAGE_PROVIDER !== 'cloudinary') return;
     for (const key of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET']) {
       if (!env[key]) {
@@ -91,6 +124,14 @@ export function loadEnv(source = process.env) {
         apiKey: env.CLOUDINARY_API_KEY,
         apiSecret: env.CLOUDINARY_API_SECRET,
         folder: env.CLOUDINARY_FOLDER,
+      }),
+    }),
+    payments: Object.freeze({
+      provider: env.PAYMENT_PROVIDER,
+      paymongo: Object.freeze({
+        secretKey: env.PAYMONGO_SECRET_KEY,
+        webhookSecret: env.PAYMONGO_WEBHOOK_SECRET,
+        apiUrl: env.PAYMONGO_API_URL.replace(/\/$/, ''),
       }),
     }),
   });

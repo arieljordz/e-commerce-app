@@ -8,7 +8,9 @@ import {
 import { ApiError } from '../../utils/ApiError.js';
 
 /** Store-wide policy (shipping fee, COD limits). Read on every checkout; changed by admins. */
-export function createStoreSettingsService({ auditLogs }) {
+export function createStoreSettingsService({ auditLogs, onlinePaymentConfigured = false }) {
+  const toDto = (settings) => toSettingsDto(settings, { onlinePaymentConfigured });
+
   /** The settings document, created with defaults the first time it is needed. */
   async function get({ session } = {}) {
     const settings = await StoreSettings.findOneAndUpdate(
@@ -21,6 +23,12 @@ export function createStoreSettingsService({ auditLogs }) {
 
   /** Optimistic update: `version` must be the one the admin read. Audited. */
   async function update({ version, ...changes }, { actor, context }) {
+    if (changes.onlinePaymentEnabled === true && !onlinePaymentConfigured) {
+      throw ApiError.conflict(
+        'PAYMENT_PROVIDER_NOT_CONFIGURED',
+        'Set up the payment gateway on the server before turning on online payment',
+      );
+    }
     const current = await get();
     const changed = Object.fromEntries(
       Object.entries(changes).filter(
@@ -29,7 +37,7 @@ export function createStoreSettingsService({ auditLogs }) {
     );
     if (!Object.keys(changed).length) {
       if (current.version !== version) throw versionConflict();
-      return toSettingsDto(current);
+      return toDto(current);
     }
 
     const updated = await mongoose.connection.transaction(async (session) => {
@@ -56,10 +64,10 @@ export function createStoreSettingsService({ auditLogs }) {
       );
       return settings;
     });
-    return toSettingsDto(updated);
+    return toDto(updated);
   }
 
-  return { get, update };
+  return { get, update, toDto };
 }
 
 function versionConflict() {

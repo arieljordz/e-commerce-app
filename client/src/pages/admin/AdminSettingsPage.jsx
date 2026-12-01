@@ -23,6 +23,8 @@ function toForm(settings) {
         : centavosToPesosInput(settings.freeShippingThresholdCentavos),
     codEnabled: settings.codEnabled,
     codMax: centavosToPesosInput(settings.codMaxOrderTotalCentavos),
+    onlinePaymentEnabled: settings.onlinePaymentEnabled,
+    onlinePaymentHoldMinutes: String(settings.onlinePaymentHoldMinutes),
   };
 }
 
@@ -54,7 +56,13 @@ function toBody(form, version) {
     ),
     codEnabled: form.codEnabled,
     codMaxOrderTotalCentavos: money('codMaxOrderTotalCentavos', form.codMax, { min: 1 }),
+    onlinePaymentEnabled: form.onlinePaymentEnabled,
+    onlinePaymentHoldMinutes: Number(form.onlinePaymentHoldMinutes),
   };
+  const hold = body.onlinePaymentHoldMinutes;
+  if (!Number.isInteger(hold) || hold < 10 || hold > 120) {
+    errors.onlinePaymentHoldMinutes = 'Enter whole minutes from 10 to 120';
+  }
   return Object.keys(errors).length ? { errors } : { body };
 }
 
@@ -173,10 +181,33 @@ function SettingsForm({ settings }) {
         </div>
       </Panel>
 
-      <p className="text-sm text-slate-600">
-        Online payment (GCash/Maya):{' '}
-        {settings.onlinePaymentEnabled ? 'on' : 'not set up yet — coming with the payment gateway'}.
-      </p>
+      <Panel
+        title="Online payment (GCash / Maya)"
+        description="Customers pay on the gateway's page. Unpaid orders are cancelled and restocked when the hold ends."
+      >
+        <div className="space-y-4">
+          {!settings.onlinePaymentConfigured && (
+            <p className="text-sm text-amber-800">
+              No payment gateway is configured on the server. Set the gateway keys in the API
+              deployment's environment, then turn this on.
+            </p>
+          )}
+          <CheckboxField
+            label="Offer GCash and Maya"
+            checked={form.onlinePaymentEnabled}
+            disabled={!settings.onlinePaymentConfigured}
+            onChange={set('onlinePaymentEnabled')}
+          />
+          <TextField
+            label="Hold unpaid orders for (minutes)"
+            inputMode="numeric"
+            hint="Stock is reserved for this long while the customer pays (10–120)."
+            value={form.onlinePaymentHoldMinutes}
+            onChange={set('onlinePaymentHoldMinutes')}
+            error={errors.onlinePaymentHoldMinutes}
+          />
+        </div>
+      </Panel>
       <Button type="submit" loading={save.isPending} loadingText="Saving…">
         Save settings
       </Button>

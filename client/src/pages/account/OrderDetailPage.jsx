@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import { useMutation } from '@tanstack/react-query';
 import { useCancelOrder, useOrder } from '../../features/orders/queries.js';
 import {
+  CHANNEL_LABELS,
   formatDateTime,
   orderStatusLabel,
   paymentStatusLabel,
@@ -14,6 +16,51 @@ import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
+import { goToCheckout, startPayment } from '../../services/ordersApi.js';
+
+/** Shown while an online order awaits payment: due time and a way back to the gateway. */
+function PayNow({ order }) {
+  const pay = useMutation({
+    mutationFn: () => startPayment(order.orderNumber),
+    onSuccess: (payment) => goToCheckout(payment.checkoutUrl),
+  });
+  return (
+    <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
+      <p className="text-sm text-amber-900">
+        Pay {formatPHP(order.totalCentavos)} by {formatDateTime(order.paymentDueAt)} to confirm this
+        order. After that it is cancelled automatically.
+      </p>
+      <FormAlert>{pay.error?.message}</FormAlert>
+      <Button loading={pay.isPending} loadingText="Opening payment…" onClick={() => pay.mutate()}>
+        Pay now with {CHANNEL_LABELS[order.paymentChannel] ?? 'GCash or Maya'}
+      </Button>
+    </div>
+  );
+}
+
+/** Message for the customer coming back from the gateway (?payment=…). */
+function PaymentReturnNotice({ order, outcome }) {
+  if (!outcome || order.paymentMethod !== 'online') return null;
+  if (order.paymentStatus === 'paid') {
+    return (
+      <FormAlert tone="success">Payment received. Thank you! Your order is confirmed.</FormAlert>
+    );
+  }
+  if (order.status !== 'pending_payment') return null;
+  if (outcome === 'return') {
+    return (
+      <p role="status" className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-800">
+        We&apos;re confirming your payment. This page updates automatically.
+      </p>
+    );
+  }
+  return (
+    <FormAlert>
+      {outcome === 'failed' ? 'The payment did not go through.' : 'The payment was not completed.'}{' '}
+      You can try again below.
+    </FormAlert>
+  );
+}
 
 function CancelOrder({ orderNumber }) {
   const [open, setOpen] = useState(false);
@@ -61,6 +108,7 @@ function CancelOrder({ orderNumber }) {
 export function OrderDetailPage() {
   const { orderNumber } = useParams();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const order = useOrder(orderNumber);
 
   if (order.isPending) return <PageLoading label="Loading order…" />;
@@ -72,11 +120,18 @@ export function OrderDetailPage() {
 
   return (
     <div className="space-y-6">
-      {location.state?.placed && (
-        <FormAlert tone="success">
-          Thank you! Your order has been placed. We sent a confirmation to your email.
-        </FormAlert>
-      )}
+      {location.state?.placed &&
+        (o.status === 'pending_payment' ? (
+          <FormAlert>
+            Your order is reserved, but we couldn&apos;t open the payment page. Use Pay now to try
+            again.
+          </FormAlert>
+        ) : (
+          <FormAlert tone="success">
+            Thank you! Your order has been placed. We sent a confirmation to your email.
+          </FormAlert>
+        ))}
+      <PaymentReturnNotice order={o} outcome={searchParams.get('payment')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Order {o.orderNumber}</h1>
@@ -157,10 +212,19 @@ export function OrderDetailPage() {
               Payment
             </h2>
             <p className="text-sm">
-              {o.paymentMethod === 'cod' ? 'Cash on delivery' : 'Online payment'} ·{' '}
-              {paymentStatusLabel(o.paymentStatus)}
+              {o.paymentMethod === 'cod'
+                ? 'Cash on delivery'
+                : (CHANNEL_LABELS[o.paymentChannel] ?? 'Online payment')}{' '}
+              · {paymentStatusLabel(o.paymentStatus)}
             </p>
+            {o.paymentStatus === 'refund_pending' && (
+              <p className="text-sm text-slate-600">
+                Your payment arrived after the order was cancelled. The store will refund it.
+              </p>
+            )}
           </section>
+
+          {o.status === 'pending_payment' && <PayNow order={o} />}
 
           <section aria-labelledby="timeline-heading" className="space-y-2">
             <h2 id="timeline-heading" className="text-lg font-semibold">

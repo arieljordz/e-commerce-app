@@ -40,7 +40,7 @@ export function orderConfirmationEmail({ order, appUrl }) {
       '',
       order.paymentMethod === 'cod'
         ? `Payment: cash on delivery. Please prepare ${peso(order.totalCentavos)}.`
-        : 'Payment: online',
+        : `Payment: paid online${order.paymentChannel ? ` (${order.paymentChannel === 'maya' ? 'Maya' : 'GCash'})` : ''}.`,
       '',
       'Ship to:',
       address.recipientName,

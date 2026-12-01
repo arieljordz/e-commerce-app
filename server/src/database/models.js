@@ -12,6 +12,8 @@ import { Wishlist } from '../modules/wishlist/wishlist.model.js';
 import { Address } from '../modules/addresses/address.model.js';
 import { StoreSettings } from '../modules/settings/storeSettings.model.js';
 import { Order } from '../modules/orders/order.model.js';
+import { Payment } from '../modules/payments/payment.model.js';
+import { PaymentEvent } from '../modules/payments/paymentEvent.model.js';
 
 export const models = [
   User,
@@ -27,4 +29,6 @@ export const models = [
   Address,
   StoreSettings,
   Order,
+  Payment,
+  PaymentEvent,
 ];

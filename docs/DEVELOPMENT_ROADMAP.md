@@ -30,6 +30,8 @@ Status (2026-12-01): implemented on branch `feat/phase-4-checkout` — address b
 ## Phase 5 — Online payments
 Choose gateway after verifying Philippine merchant availability and GCash/Maya support. Implement provider adapter, sandbox checkout, signed webhooks, idempotency, reconciliation and failure tests.
 
+Status (2026-12-01): implemented — PayMongo Checkout Sessions adapter (ADR-018) and a development sandbox provider; GCash/Maya choice at checkout; `pending_payment` orders with a configurable hold; signed, deduplicated webhooks with amount checks; retry ("Pay now"); customer cancel closes the checkout; expiry job with gateway reconciliation and exactly-once restock; late payments become `refund_pending`; admin toggle for online payment. Still open: PayMongo merchant onboarding and live keys (owner), admin alerts and refund recording (Phase 6).
+
 ## Phase 6 — Admin operations
 Order queue, manual shipping fee management, packing/shipping/delivery updates, cancellation handling, customer lookup, audit logs and reports.
 
