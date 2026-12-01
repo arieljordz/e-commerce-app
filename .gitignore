@@ -9,3 +9,5 @@ coverage/
 .vercel/
 # Development image uploads (STORAGE_PROVIDER=local)
 server/uploads/
+# Passwords of sample customers created by db:seed-sample
+server/.sample-customers.txt

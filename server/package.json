@@ -12,7 +12,8 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "admin:create": "node --env-file-if-exists=.env scripts/create-admin.js",
-    "db:sync-indexes": "node --env-file-if-exists=.env scripts/sync-indexes.js"
+    "db:sync-indexes": "node --env-file-if-exists=.env scripts/sync-indexes.js",
+    "db:seed-sample": "node --env-file-if-exists=.env scripts/seed-sample.js"
   },
   "dependencies": {
     "argon2": "^0.45.2",
