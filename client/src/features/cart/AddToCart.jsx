@@ -29,7 +29,7 @@ export function QuantityInput({
   const id = useId();
   const clamp = (n) => Math.min(Math.max(1, n), max);
   const button =
-    'h-9 w-9 rounded-md border border-slate-300 text-lg leading-none hover:bg-slate-50 disabled:opacity-40';
+    'h-11 w-11 rounded-md border border-slate-300 text-lg leading-none hover:bg-slate-50 disabled:opacity-40 sm:h-9 sm:w-9';
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={id} className="text-sm font-medium">
@@ -53,7 +53,7 @@ export function QuantityInput({
           const n = Number.parseInt(e.target.value.replace(/\D/g, ''), 10);
           onChange(Number.isNaN(n) ? 1 : clamp(n));
         }}
-        className="h-9 w-14 rounded-md border border-slate-300 text-center text-sm"
+        className="h-11 w-16 rounded-md border border-slate-300 text-center text-sm sm:h-9 sm:w-14"
       />
       <button
         type="button"
@@ -133,7 +133,7 @@ export function WishlistButton({ productId }) {
   const location = useLocation();
 
   const className =
-    'inline-flex items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50';
+    'inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm hover:bg-slate-50 disabled:opacity-50 sm:min-h-9';
   if (status === 'anonymous') {
     const redirect = encodeURIComponent(location.pathname);
     return (

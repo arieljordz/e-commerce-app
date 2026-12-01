@@ -75,7 +75,7 @@ function OptionPicker({ product, option, selection, onSelect }) {
               aria-pressed={selected}
               disabled={state === 'unavailable'}
               onClick={() => onSelect(option.name, value)}
-              className={`rounded-md border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`min-h-11 min-w-11 rounded-md border px-3 text-sm disabled:cursor-not-allowed sm:min-h-9 sm:min-w-9 disabled:opacity-40 ${
                 selected ? 'border-pine bg-pine text-volt' : 'border-slate-300 hover:border-fern'
               } ${state === 'sold_out' ? 'line-through' : ''}`}
             >

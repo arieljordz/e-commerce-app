@@ -3,12 +3,16 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
 import { RouteTitle } from '../components/RouteTitle.jsx';
 import { PageLoading } from '../components/ui/PageLoading.jsx';
+import { MenuToggle } from '../components/ui/MenuToggle.jsx';
+import { useNavMenu } from '../components/ui/useNavMenu.js';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
+import { useUnreadCount } from '../features/notifications/queries.js';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
 import { OfflineNotice } from '../features/pwa/OfflineNotice.jsx';
 
+const MENU_ID = 'admin-menu';
 const links = [
   { to: '/admin', label: 'Dashboard', end: true },
   { to: '/admin/orders', label: 'Orders' },
@@ -23,52 +27,78 @@ const links = [
 ];
 
 const linkClass = ({ isActive }) =>
-  `block rounded px-3 py-2 text-sm whitespace-nowrap ${isActive ? 'bg-pine font-medium text-volt' : 'text-slate-700 hover:bg-mint hover:text-forest'}`;
+  `block rounded-md px-3 py-3 text-sm whitespace-nowrap lg:py-2 ${
+    isActive ? 'bg-pine font-medium text-volt' : 'text-slate-700 hover:bg-mint hover:text-forest'
+  }`;
 
+/**
+ * Below lg (phones, iPad portrait): a top bar with a menu button; the menu opens as a
+ * two-column panel. From lg: a fixed-width sidebar, so tables keep their width on tablets.
+ */
 export function AdminLayout() {
   const { user } = useAuth();
+  const menu = useNavMenu();
+  const unread = useUnreadCount();
+
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:flex-row">
+    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 lg:flex-row">
       <SkipLink />
       <RouteTitle />
-      <aside className="border-t-4 border-b border-volt border-b-slate-200 bg-white md:w-60 md:shrink-0 md:border-r md:border-b-0 md:border-r-slate-200">
-        <div className="flex items-center justify-between px-4 py-4">
-          <Link to="/admin" className="flex items-center gap-2 font-bold tracking-tight">
+      <aside className="sticky top-0 z-30 border-t-4 border-b border-volt border-b-slate-200 bg-white lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0 lg:border-r-slate-200">
+        <div className="flex items-center gap-2 px-4 py-2 lg:py-4">
+          <Link to="/admin" className="flex min-h-11 items-center gap-2 font-bold tracking-tight">
             <span
               aria-hidden="true"
               className="inline-block h-2.5 w-2.5 rotate-45 rounded-[2px] bg-volt ring-2 ring-pine"
             />
             Store admin
           </Link>
-          <Link to="/" className="text-sm text-slate-600 hover:text-slate-900">
+          <Link
+            to="/"
+            className="ml-auto inline-flex min-h-11 items-center px-2 text-sm text-slate-600 hover:text-slate-900"
+          >
             View store
           </Link>
+          <MenuToggle
+            open={menu.open}
+            onClick={menu.toggle}
+            controls={MENU_ID}
+            badge={(unread.data ?? 0) > 0}
+            label="Admin menu"
+            className="lg:hidden"
+          />
         </div>
-        <nav aria-label="Admin">
-          <ul className="flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible">
-            {links.map((link) => (
-              <li key={link.to}>
-                <NavLink to={link.to} end={link.end} className={linkClass}>
-                  {link.label}
-                </NavLink>
+
+        <div
+          id={MENU_ID}
+          className={`${menu.open ? 'block' : 'hidden'} max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 lg:block lg:max-h-none lg:flex-1 lg:border-0`}
+        >
+          <nav aria-label="Admin">
+            <ul className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-3 lg:grid-cols-1 lg:pt-0">
+              {links.map((link) => (
+                <li key={link.to}>
+                  <NavLink to={link.to} end={link.end} className={linkClass}>
+                    {link.label}
+                  </NavLink>
+                </li>
+              ))}
+              <li>
+                <NotificationsLink to="/admin/notifications" className={linkClass} />
               </li>
-            ))}
-            <li>
-              <NotificationsLink to="/admin/notifications" className={linkClass} />
-            </li>
-          </ul>
-        </nav>
-        <div className="flex items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 md:block">
-          <p className="truncate text-xs text-slate-500" title={user.email}>
-            {user.email}
-          </p>
-          <div className="flex items-center gap-3 md:mt-2 md:justify-between">
-            <SignOutButton className="md:-ml-2" />
-            <ThemeToggle />
+            </ul>
+          </nav>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 lg:block">
+            <p className="max-w-full truncate text-xs text-slate-500" title={user.email}>
+              {user.email}
+            </p>
+            <div className="flex items-center gap-3 lg:mt-2 lg:justify-between">
+              <SignOutButton className="min-h-11 px-2 py-1 text-sm lg:-ml-2 lg:min-h-0" />
+              <ThemeToggle />
+            </div>
           </div>
         </div>
       </aside>
-      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 md:px-8">
+      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-8">
         <OfflineNotice />
         <Suspense fallback={<PageLoading label="Loading page…" />}>
           <Outlet />

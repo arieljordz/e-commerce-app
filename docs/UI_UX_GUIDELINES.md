@@ -33,3 +33,14 @@ Every data-driven page must handle loading, empty, error, success and retry stat
 
 ## Responsive/accessibility
 Mobile-first layouts, keyboard operability, visible focus, sufficient contrast, semantic headings, alt text and accessible dialogs. Do not communicate status by color alone.
+
+### Breakpoints and patterns
+- Test at 320, 375, 768 (iPad portrait), 1024 (iPad landscape) and 1440 px. No page may scroll sideways at any of these widths.
+- Storefront header: the logo, cart icon and menu button sit on the first row, with search full width on the row below. Search moves inline from `md`, and the nav links move inline from `lg`. The menu button carries a red dot for unread notifications.
+- Admin: a top bar with a menu button below `lg`, and a 240px sidebar from `lg`, so tables keep their width on iPad portrait.
+- Account pages: a sideways-scrolling tab strip on phones, which keeps the active tab in view, and a sidebar from `md`.
+- Product list filters: a "Filters" button (showing how many filters are active) opens a panel on phones, and the panel stays visible from `md`.
+- Touch targets are at least 44px (`min-h-11`) below `sm`/`md`; they may shrink on larger screens.
+- Inputs use 16px text below 640px so iOS Safari does not zoom in (set in `index.css`).
+- Use `min-h-dvh` instead of `min-h-screen`. The safe-area insets are handled by `viewport-fit=cover` plus body and footer padding.
+- Render each link once and toggle it with CSS. Don't duplicate markup for mobile and desktop, because tests run without CSS and would find two copies.

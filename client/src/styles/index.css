@@ -79,6 +79,21 @@ html {
   background: var(--color-white);
 }
 
+/* Keep content clear of the notch / rounded corners in landscape (needs viewport-fit=cover). */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* iOS Safari zooms the page into any field whose text is smaller than 16px. */
+@media (max-width: 639.98px) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Visible keyboard focus everywhere; mouse clicks don't show the ring. */
 :focus-visible {
   outline: 2px solid var(--color-fern);

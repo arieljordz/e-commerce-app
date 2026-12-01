@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 /** Header product search; submits to /products?q=… */
-export function SearchForm() {
+export function SearchForm({ className = '' }) {
   const location = useLocation();
   const [params] = useSearchParams();
   const currentQuery = location.pathname === '/products' ? (params.get('q') ?? '') : '';
   // Remounting on a new query keeps the box in sync with the URL.
-  return <SearchBox key={currentQuery} initialText={currentQuery} />;
+  return <SearchBox key={currentQuery} initialText={currentQuery} className={className} />;
 }
 
-function SearchBox({ initialText }) {
+function SearchBox({ initialText, className }) {
   const navigate = useNavigate();
   const [text, setText] = useState(initialText);
 
@@ -22,7 +22,7 @@ function SearchBox({ initialText }) {
         const q = text.trim().slice(0, 100);
         navigate(q ? `/products?q=${encodeURIComponent(q)}` : '/products');
       }}
-      className="order-last flex w-full gap-2 sm:order-none sm:w-auto"
+      className={`flex gap-2 ${className}`}
     >
       <label htmlFor="site-search" className="sr-only">
         Search products
@@ -34,11 +34,11 @@ function SearchBox({ initialText }) {
         maxLength={100}
         onChange={(e) => setText(e.target.value)}
         placeholder="Search products"
-        className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm sm:w-56"
+        className="min-h-11 w-full min-w-0 rounded-md border border-slate-300 px-3 text-sm md:min-h-10"
       />
       <button
         type="submit"
-        className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50"
+        className="min-h-11 shrink-0 rounded-md border border-slate-300 px-3 text-sm hover:border-fern hover:bg-mint md:min-h-10"
       >
         Search
       </button>

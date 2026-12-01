@@ -77,7 +77,7 @@ function PriceFilter({ filters, onApply }) {
             placeholder="Min"
             value={min}
             onChange={(e) => setMin(e.target.value.replace(/\D/g, '').slice(0, 7))}
-            className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+            className="min-h-11 w-full min-w-0 rounded-md border border-slate-300 px-2 text-sm md:min-h-9"
           />
           <span aria-hidden="true">–</span>
           <label htmlFor={`${id}-max`} className="sr-only">
@@ -90,7 +90,7 @@ function PriceFilter({ filters, onApply }) {
             placeholder="Max"
             value={max}
             onChange={(e) => setMax(e.target.value.replace(/\D/g, '').slice(0, 7))}
-            className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+            className="min-h-11 w-full min-w-0 rounded-md border border-slate-300 px-2 text-sm md:min-h-9"
           />
         </div>
       </fieldset>
@@ -107,7 +107,13 @@ function PriceFilter({ filters, onApply }) {
 }
 
 export function ProductListPage() {
-  const [filters, update] = useFilters();
+  const [filters, updateFilters] = useFilters();
+  // Phones: filters sit behind a button so products come first. Always shown from md.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const update = (changes) => {
+    updateFilters(changes);
+    if (!('sort' in changes) && !('page' in changes)) setFiltersOpen(false);
+  };
   const categories = useCategories();
   const apiParams = useMemo(
     () => ({
@@ -128,6 +134,9 @@ export function ProductListPage() {
     ? `Results for “${filters.q}”`
     : (categoryName ?? (filters.category ? 'Category' : 'All products'));
   const hasFilters = filters.q || filters.category || filters.minPrice || filters.maxPrice;
+  const activeFilters = [filters.category, filters.minPrice || filters.maxPrice].filter(
+    Boolean,
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -140,15 +149,41 @@ export function ProductListPage() {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="sort" className="text-sm text-slate-600">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="product-filters"
+            onClick={() => setFiltersOpen((open) => !open)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm font-medium hover:border-fern hover:bg-mint md:hidden"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              <path d="M4 6h16M7 12h10M10 18h4" />
+            </svg>
+            Filters
+            {activeFilters > 0 && (
+              <span className="rounded-full bg-volt px-1.5 text-xs font-semibold text-pine">
+                {activeFilters}
+                <span className="sr-only"> active</span>
+              </span>
+            )}
+          </button>
+          <label htmlFor="sort" className="ml-auto text-sm text-slate-600 sm:ml-0">
             Sort by
           </label>
           <select
             id="sort"
             value={filters.sort}
             onChange={(e) => update({ sort: e.target.value })}
-            className="rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+            className="min-h-11 min-w-0 rounded-md border border-slate-300 px-2 text-sm md:min-h-10"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -160,7 +195,11 @@ export function ProductListPage() {
       </div>
 
       <div className="grid gap-8 md:grid-cols-[200px_1fr]">
-        <aside className="space-y-6" aria-label="Filters">
+        <aside
+          id="product-filters"
+          aria-label="Filters"
+          className={`${filtersOpen ? 'block' : 'hidden'} space-y-6 rounded-lg border border-slate-200 p-4 md:block md:rounded-none md:border-0 md:p-0`}
+        >
           <nav aria-label="Categories">
             <h2 className="text-sm font-semibold">Categories</h2>
             <ul className="mt-2 space-y-1 text-sm">
@@ -169,9 +208,9 @@ export function ProductListPage() {
                   type="button"
                   onClick={() => update({ category: '' })}
                   aria-current={!filters.category ? 'true' : undefined}
-                  className={
+                  className={`block w-full py-1.5 text-left md:py-0.5 ${
                     !filters.category ? 'font-semibold' : 'text-slate-600 hover:text-slate-900'
-                  }
+                  }`}
                 >
                   All
                 </button>
@@ -249,9 +288,9 @@ function CategoryButton({ category, current, update }) {
       type="button"
       onClick={() => update({ category: category.slug })}
       aria-current={active ? 'true' : undefined}
-      className={
-        active ? 'text-left font-semibold' : 'text-left text-slate-600 hover:text-slate-900'
-      }
+      className={`block w-full py-1.5 text-left md:py-0.5 ${
+        active ? 'font-semibold' : 'text-slate-600 hover:text-slate-900'
+      }`}
     >
       {category.name}
     </button>
