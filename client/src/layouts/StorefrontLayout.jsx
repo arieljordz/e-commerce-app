@@ -7,6 +7,8 @@ import { SearchForm } from '../features/catalog/SearchForm.jsx';
 import { CartLink } from '../features/cart/CartLink.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
+import { InstallAppButton } from '../features/pwa/InstallAppButton.jsx';
+import { OfflineNotice } from '../features/pwa/OfflineNotice.jsx';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
@@ -75,6 +77,7 @@ export function StorefrontLayout() {
     <div className="flex min-h-screen flex-col border-t-4 border-volt bg-white text-slate-900">
       <SkipLink />
       <RouteTitle />
+      <OfflineNotice />
       <header className="border-b border-slate-200">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
           <Link to="/" className="group flex items-center gap-2 text-lg font-bold tracking-tight">
@@ -112,9 +115,12 @@ export function StorefrontLayout() {
 
       <footer className="border-t border-slate-200">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-slate-500">
-          <p>
-            © {new Date().getFullYear()} {APP_NAME}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p>
+              © {new Date().getFullYear()} {APP_NAME}
+            </p>
+            <InstallAppButton />
+          </div>
           <nav aria-label="Store policies">
             <ul className="flex flex-wrap gap-x-4 gap-y-1">
               {[

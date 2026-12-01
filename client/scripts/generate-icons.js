@@ -9,7 +9,7 @@
 //   apple-touch-icon.png   180 px, square (iOS rounds the corners itself)
 //   icon-192.png, icon-512.png   web manifest "any" icons (rounded tile)
 //   icon-maskable-512.png  web manifest "maskable" icon (full bleed, safe-zone padded)
-//   site.webmanifest
+//   site.webmanifest       name, colours, icons and shortcuts for the installed app (PWA)
 //
 // Change the colours or proportions below and run the script again.
 
@@ -138,10 +138,25 @@ const files = {
   'icon-maskable-512.png': make(512, { rounded: false, tip: MASKABLE_DIAMOND }),
   'site.webmanifest': `${JSON.stringify(
     {
+      id: '/',
       name: APP_NAME,
       short_name: SHORT_NAME,
+      description: 'Shop online and pay with Cash on Delivery, GCash or Maya.',
+      lang: 'en-PH',
       start_url: '/',
+      scope: '/',
       display: 'standalone',
+      categories: ['shopping'],
+      // Long-press / right-click menu on the installed icon.
+      shortcuts: [
+        { name: 'Shop', url: '/products', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
+        { name: 'Cart', url: '/cart', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
+        {
+          name: 'My orders',
+          url: '/account/orders',
+          icons: [{ src: '/icon-192.png', sizes: '192x192' }],
+        },
+      ],
       background_color: '#ffffff',
       theme_color: '#0b2b1a',
       icons: [

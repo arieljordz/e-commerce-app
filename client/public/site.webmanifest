@@ -1,8 +1,45 @@
 {
+  "id": "/",
   "name": "My Online Store",
   "short_name": "Store",
+  "description": "Shop online and pay with Cash on Delivery, GCash or Maya.",
+  "lang": "en-PH",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "categories": ["shopping"],
+  "shortcuts": [
+    {
+      "name": "Shop",
+      "url": "/products",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "url": "/cart",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "My orders",
+      "url": "/account/orders",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
   "background_color": "#ffffff",
   "theme_color": "#0b2b1a",
   "icons": [

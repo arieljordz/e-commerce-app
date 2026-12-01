@@ -7,6 +7,7 @@ import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
+import { OfflineNotice } from '../features/pwa/OfflineNotice.jsx';
 
 const links = [
   { to: '/admin', label: 'Dashboard', end: true },
@@ -68,6 +69,7 @@ export function AdminLayout() {
         </div>
       </aside>
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 md:px-8">
+        <OfflineNotice />
         <Suspense fallback={<PageLoading label="Loading page…" />}>
           <Outlet />
         </Suspense>

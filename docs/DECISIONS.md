@@ -115,3 +115,10 @@ Decision: Add an `smtp` driver to the existing email adapter using `nodemailer` 
 Alternatives: Brevo or Resend HTTP APIs (no dependency, but tie the code to one provider; Resend needs a custom domain); keeping console-only email (password reset would not work in production).
 Consequences: Works with any SMTP account (Brevo SMTP relay, Gmail/Workspace app password, a host's mailbox). No sending queue: a failed email is logged, not retried. Deliverability depends on the account and, with a custom domain later, SPF/DKIM.
 Date: 2026-12-01
+
+## ADR-021 — Installable web app (PWA) without offline shopping (Accepted)
+Context: The owner wants the store installable on phones and desktops. Prices, stock, carts, sessions and orders change constantly and are personal; serving them from a device cache risks wrong prices, oversold stock and data left on the device after sign-out.
+Decision: A hand-written service worker (`client/public/sw.js`, registered in production builds only) precaches just an offline page and its assets. Page loads always go to the network and fall back to the offline page; API calls, other assets and other sites are never intercepted. Hashed assets keep relying on the browser cache (one year, `client/vercel.json`). The manifest gains id, scope, description and shortcuts; the storefront shows "Install app" when the browser offers installation, and both layouts show an offline notice.
+Alternatives: `vite-plugin-pwa`/Workbox precaching the whole app (a new dependency for little gain, stale app shells after deploys, lockfile churn on Windows); caching catalogue API responses for offline browsing (stale prices and stock, against the server-authoritative pricing rule).
+Consequences: Installable on Chrome, Edge and Android; Safari users use Share → Add to Home Screen. Nothing works offline beyond the offline page, by design. When the offline page or its assets change, bump `VERSION` in sw.js. No push notifications.
+Date: 2026-12-02
