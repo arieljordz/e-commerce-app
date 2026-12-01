@@ -9,7 +9,7 @@ Audit date: 2026-12-01, commit after `50f1437` (Phase 6). Method: prompt 06 chec
 ## Blockers (owner / deployment — not verifiable from the repository)
 | # | Blocker | How to close |
 |---|---|---|
-| B1 | Hosting not yet deployed; `client/vercel.json` still has the `REPLACE-WITH-RENDER-SERVICE` placeholder | Follow [VERCEL_RENDER_DEPLOYMENT.md](VERCEL_RENDER_DEPLOYMENT.md) for staging, then production |
+| B1 | In progress: the Render API is live and `client/vercel.json` points at it; the Vercel site and the end-to-end smoke test are not done yet | Follow [VERCEL_RENDER_DEPLOYMENT.md](VERCEL_RENDER_DEPLOYMENT.md) for staging, then production |
 | B2 | `TRUST_PROXY` hop count unconfirmed (rate limits and IP hashes depend on the real client IP) | On staging, log `req.ip` once behind Vercel → Render and set the hop count so it shows your own IP |
 | B3 | Production secrets do not exist yet | New `ACCESS_TOKEN_SECRET`, `IP_HASH_SECRET`, Atlas user, Cloudinary folder, SMTP and PayMongo live keys — only in Render. If the development Atlas password was ever pasted outside `server/.env`, rotate it |
 | B4 | Backups: Atlas free (M0) clusters have **no** backups | Production on M10+ with Cloud Backup, or a scheduled `mongodump` (see deployment doc). Perform one restore test before launch |
