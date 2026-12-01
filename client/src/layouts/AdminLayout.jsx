@@ -6,6 +6,7 @@ import { PageLoading } from '../components/ui/PageLoading.jsx';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
+import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
 
 const links = [
   { to: '/admin', label: 'Dashboard', end: true },
@@ -21,7 +22,7 @@ const links = [
 ];
 
 const linkClass = ({ isActive }) =>
-  `block rounded px-3 py-2 text-sm whitespace-nowrap ${isActive ? 'bg-pine font-medium text-volt' : 'text-slate-700 hover:bg-mint hover:text-pine'}`;
+  `block rounded px-3 py-2 text-sm whitespace-nowrap ${isActive ? 'bg-pine font-medium text-volt' : 'text-slate-700 hover:bg-mint hover:text-forest'}`;
 
 export function AdminLayout() {
   const { user } = useAuth();
@@ -60,7 +61,10 @@ export function AdminLayout() {
           <p className="truncate text-xs text-slate-500" title={user.email}>
             {user.email}
           </p>
-          <SignOutButton className="md:-ml-2" />
+          <div className="flex items-center gap-3 md:mt-2 md:justify-between">
+            <SignOutButton className="md:-ml-2" />
+            <ThemeToggle />
+          </div>
         </div>
       </aside>
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 md:px-8">

@@ -5,7 +5,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from './queryClient.js';
 import { routes } from './routes.jsx';
 import { AuthProvider } from '../features/auth/AuthProvider.jsx';
+import { initTheme } from '../features/theme/theme.js';
 import '../styles/index.css';
+
+initTheme();
 
 const router = createBrowserRouter(routes);
 const queryClient = createQueryClient();

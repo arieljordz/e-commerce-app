@@ -6,11 +6,12 @@ import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { SearchForm } from '../features/catalog/SearchForm.jsx';
 import { CartLink } from '../features/cart/CartLink.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
+import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
 function navClass({ isActive }) {
-  return `rounded px-2 py-1 text-sm underline-offset-8 ${isActive ? 'font-semibold text-pine underline decoration-volt decoration-[3px]' : 'text-slate-600 hover:text-pine hover:underline hover:decoration-volt hover:decoration-2'}`;
+  return `rounded px-2 py-1 text-sm underline-offset-8 ${isActive ? 'font-semibold text-forest underline decoration-volt decoration-[3px]' : 'text-slate-600 hover:text-forest hover:underline hover:decoration-volt hover:decoration-2'}`;
 }
 
 function AccountNav() {
@@ -97,6 +98,9 @@ export function StorefrontLayout() {
                 </NavLink>
               </li>
               <AccountNav />
+              <li>
+                <ThemeToggle />
+              </li>
             </ul>
           </nav>
         </div>

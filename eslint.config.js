@@ -22,6 +22,11 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
+    // Plain browser scripts served as-is (no bundler, no modules).
+    files: ['client/public/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: globals.browser },
+  },
+  {
     files: ['client/src/**/*.{js,jsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },

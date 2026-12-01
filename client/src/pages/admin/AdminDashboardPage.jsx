@@ -24,7 +24,7 @@ function SalesPanel({ d }) {
   return (
     <section
       aria-labelledby="sales-today"
-      className="relative overflow-hidden rounded-2xl bg-pine p-6 text-white sm:p-8"
+      className="relative overflow-hidden rounded-2xl bg-pine p-6 text-on-dark sm:p-8"
     >
       {/* Decorative neon arc, echoing the storefront hero. */}
       <span
@@ -74,7 +74,7 @@ function QueueItem({ label, count, to, hint }) {
         className="group flex items-center justify-between gap-3 rounded-lg px-3 py-3 hover:bg-mint"
       >
         <span>
-          <span className="block font-medium text-slate-900 group-hover:text-pine">{label}</span>
+          <span className="block font-medium text-slate-900 group-hover:text-forest">{label}</span>
           <span id={hintId} className="block text-xs text-slate-500">
             {waiting ? hint : 'Nothing waiting'}
           </span>
@@ -195,7 +195,7 @@ function LowestStock({ lowStock }) {
         {lowStock.total > lowStock.items.length && (
           <Link
             to="/admin/inventory"
-            className="text-sm text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-pine"
+            className="text-sm text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-forest"
           >
             See all {lowStock.total}
           </Link>
@@ -213,7 +213,7 @@ function LowestStock({ lowStock }) {
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   <Link
                     to={`/admin/products/${v.productId}`}
-                    className="min-w-0 truncate font-medium hover:text-pine hover:underline"
+                    className="min-w-0 truncate font-medium hover:text-forest hover:underline"
                   >
                     {v.productName ?? v.sku}
                     {options && <span className="font-normal text-slate-500"> ({options})</span>}

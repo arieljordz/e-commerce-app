@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* `dark:` utilities follow the chosen theme (data-theme on <html>), not only the OS. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -12,6 +15,68 @@
   /* Readable green on white (about 5.4:1) for links, icons and focus. */
   --color-fern: #0a7a3e;
   --color-mint: #eafff2;
+  /* Green text on page surfaces (hover, active nav). Pine in light mode, pale in dark. */
+  --color-forest: #0b2b1a;
+  /* Text that sits on a Pine panel or a solid red badge; white in both themes. */
+  --color-on-dark: #ffffff;
+}
+
+/*
+ * Dark theme.
+ * Components use plain Tailwind classes (bg-white, text-slate-600, border-slate-200 …).
+ * Instead of a `dark:` twin on every class, the dark theme redefines the colours those
+ * classes read: "white" becomes the dark surface and the slate scale is flipped, so
+ * slate-900 is the strongest text colour in both themes. Status tints (red/amber/green/
+ * blue 50–200) become dark tints and their 700–900 text shades become light.
+ * Rule for new code: use the same classes as before; reach for `dark:` only for a
+ * one-off that this mapping gets wrong.
+ */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-white: #111a16;
+  --color-slate-50: #0b120f;
+  --color-slate-100: #1c2a23;
+  --color-slate-200: #26372f;
+  --color-slate-300: #36493f;
+  --color-slate-400: #5f7268;
+  --color-slate-500: #8fa097;
+  --color-slate-600: #a8b7af;
+  --color-slate-700: #c4d0c9;
+  --color-slate-800: #dce5e0;
+  --color-slate-900: #eef4f0;
+
+  /* Brand: volt stays neon; pine is lifted a little so panels stand off the page. */
+  --color-pine: #11402a;
+  --color-fern: #4ade80;
+  --color-mint: #143021;
+  --color-forest: #b8f5cf;
+
+  --color-red-50: #2b1414;
+  --color-red-200: #5c2424;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-amber-50: #2a200b;
+  --color-amber-100: #3a2b0c;
+  --color-amber-200: #5a4313;
+  --color-amber-300: #7a5b19;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-green-50: #0f2a1a;
+  --color-green-100: #143a24;
+  --color-green-200: #1f5535;
+  --color-green-800: #bbf7d0;
+  --color-blue-50: #0f1f33;
+  --color-blue-800: #bfdbfe;
+}
+
+html {
+  background: var(--color-white);
 }
 
 /* Visible keyboard focus everywhere; mouse clicks don't show the ring. */

@@ -3,6 +3,12 @@
 ## Visual direction
 Modern minimalist general-store storefront. Prioritize product photography, readable typography, calm spacing, clear hierarchy and fast browsing. Avoid dashboard-like density on customer pages.
 
+### Colour and themes
+- Brand tokens live in `client/src/styles/index.css`: **volt** (neon fill, always with pine text), **pine** (dark panels, active nav), **fern** (readable green for links and focus), **mint** (hover/selected tint), **forest** (green text on page surfaces) and **on-dark** (text on pine or solid red).
+- Never put volt text on a light surface (about 1.3:1).
+- Light and dark themes: a Light / Dark / Match device switch sits in the storefront header and the admin sidebar. The choice is kept in this browser only (`localStorage` key `theme`); "Match device" removes it. `client/public/theme-init.js` applies it before the first paint (a file, not inline, because the CSP allows only same-origin scripts).
+- Dark mode works by redefining the colour variables, not by `dark:` classes: `white` becomes the dark surface and the slate scale is flipped, so keep using `bg-white`, `text-slate-600`, `border-slate-200` and so on. Status tints (red/amber/green/blue) are remapped too. Use `dark:` only for a one-off the mapping gets wrong, and check new screens in both themes.
+
 ## Customer experience
 - Responsive navigation with logo, search, categories, account and cart.
 - Homepage: hero/featured collection, category shortcuts, popular/new products.

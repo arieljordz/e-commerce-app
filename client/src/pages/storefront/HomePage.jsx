@@ -11,7 +11,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-12">
-      <section className="relative overflow-hidden rounded-2xl bg-pine px-6 py-12 text-white sm:px-10 sm:py-16">
+      <section className="relative overflow-hidden rounded-2xl bg-pine px-6 py-12 text-on-dark sm:px-10 sm:py-16">
         {/* A single neon arc in the corner; decorative only. */}
         <span
           aria-hidden="true"
@@ -41,7 +41,7 @@ export function HomePage() {
                   <li key={category.id}>
                     <Link
                       to={`/products?category=${category.slug}`}
-                      className="inline-block rounded-full border border-slate-300 px-4 py-1.5 text-sm hover:border-fern hover:bg-mint hover:text-pine"
+                      className="inline-block rounded-full border border-slate-300 px-4 py-1.5 text-sm hover:border-fern hover:bg-mint hover:text-forest"
                     >
                       {category.name}
                     </Link>
@@ -62,7 +62,7 @@ export function HomePage() {
           </h2>
           <Link
             to="/products"
-            className="text-sm text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-pine"
+            className="text-sm text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-forest"
           >
             View all
           </Link>
