@@ -52,6 +52,23 @@ describe('loadEnv', () => {
     ).toMatchObject({ appUrl: 'https://shop.example', cookieSecure: true });
   });
 
+  it('reduces CLIENT_ORIGIN entries to the origin browsers send', () => {
+    const config = loadEnv({
+      ...base,
+      CLIENT_ORIGIN:
+        ' https://shop.example/ ,https://shop.example,https://admin.example:8443/login?x=1',
+    });
+    expect(config.clientOrigins).toEqual(['https://shop.example', 'https://admin.example:8443']);
+    expect(config.appUrl).toBe('https://shop.example');
+  });
+
+  it('rejects CLIENT_ORIGIN entries that are not http(s) URLs', () => {
+    expect(() => loadEnv({ ...base, CLIENT_ORIGIN: 'shop.example' })).toThrow(/CLIENT_ORIGIN/);
+    expect(() => loadEnv({ ...base, CLIENT_ORIGIN: 'mailto:owner@shop.example' })).toThrow(
+      /CLIENT_ORIGIN/,
+    );
+  });
+
   it('requires https origins in production', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production' })).toThrow(
       'CLIENT_ORIGIN: must use https:// in production',

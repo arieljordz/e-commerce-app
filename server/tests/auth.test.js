@@ -362,4 +362,13 @@ describe('origin check (CSRF defence)', () => {
     const allowed = await login().set('Origin', ALLOWED_ORIGIN).send(customer);
     expect(allowed.status).toBe(401); // reached the handler (no such account)
   });
+
+  it('accepts the browser origin when CLIENT_ORIGIN has a trailing slash', async () => {
+    const { app } = setup({ env: { CLIENT_ORIGIN: `${ALLOWED_ORIGIN}/` } });
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .set('Origin', ALLOWED_ORIGIN)
+      .send(customer);
+    expect(res.status).toBe(401); // passed the origin check (no such account)
+  });
 });

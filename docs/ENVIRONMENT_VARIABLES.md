@@ -19,7 +19,7 @@ Validated at startup by `server/src/config/env.js`. Invalid or missing values st
 |---|---|---|---|
 | `NODE_ENV` | no | `development` | `development` \| `test` \| `production`. Production disables automatic index builds. |
 | `PORT` | no | `5000` | Render sets this itself. |
-| `CLIENT_ORIGIN` | **yes** | — | Comma-separated allowed browser origins for CORS, e.g. `https://my-store.vercel.app`. Must be `https://` in production. |
+| `CLIENT_ORIGIN` | **yes** | — | Comma-separated allowed browser origins for CORS, e.g. `https://my-store.vercel.app`. Must be `https://` in production. Each entry is reduced to its origin (scheme, host, port), so a trailing slash or a pasted page URL still matches what browsers send. |
 | `MONGODB_URI` | **yes** | — | Atlas connection string (`mongodb+srv://…`). Atlas clusters are replica sets, so transactions work (ADR-008). |
 | `TRUST_PROXY` | no | `0` | Proxy hops to trust for client IP/HTTPS. `0` locally; set on Render (see deployment doc). |
 | `LOG_LEVEL` | no | `info` | `fatal`…`trace` or `silent`. |

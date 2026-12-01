@@ -9,7 +9,10 @@ const originList = z
       .map((origin) => origin.trim())
       .filter(Boolean),
   )
-  .pipe(z.array(z.url()).min(1));
+  .pipe(z.array(z.url({ protocol: /^https?$/, error: 'must be an http(s) URL' })).min(1))
+  // Browsers send the Origin header as scheme://host[:port] only, so reduce each entry to
+  // that form: 'https://shop.example/' (trailing slash) or a pasted page URL still match.
+  .transform((origins) => [...new Set(origins.map((origin) => new URL(origin).origin))]);
 
 const secret = z.string().min(32, 'must be at least 32 characters');
 
