@@ -33,7 +33,7 @@ Alternatives: Direct cross-site calls with `SameSite=None` (fragile); custom dom
 Consequences: The Render URL is committed in `vercel.json`. Requests pass two proxies, so `TRUST_PROXY` must be verified on staging. Webhooks still call Render directly.
 Date: 2026-12-01
 
-## ADR-008 — MongoDB Atlas dev cluster; controlled index builds
+## ADR-008 — MongoDB Atlas dev cluster; controlled index builds (dev cluster superseded by ADR-022)
 Decision: Local development uses an Atlas dev cluster (a replica set, so transactions behave as in production). Mongoose `autoIndex` is on outside production and off in production, where indexes are built by a deliberate deploy step.
 Consequences: Developers need network access to Atlas. Automated tests in Phase 0 do not touch a database; tests that need transactions (Phase 3+) will use an in-memory replica set or a dedicated test database — decided when they are written.
 Date: 2026-12-01
@@ -122,3 +122,10 @@ Decision: A hand-written service worker (`client/public/sw.js`, registered in pr
 Alternatives: `vite-plugin-pwa`/Workbox precaching the whole app (a new dependency for little gain, stale app shells after deploys, lockfile churn on Windows); caching catalogue API responses for offline browsing (stale prices and stock, against the server-authoritative pricing rule).
 Consequences: Installable on Chrome, Edge and Android; Safari users use Share → Add to Home Screen. Nothing works offline beyond the offline page, by design. When the offline page or its assets change, bump `VERSION` in sw.js. No push notifications.
 Date: 2026-12-02
+
+## ADR-022 — Local development shares the production database; no committed env templates (Accepted)
+Context: The owner wants local development and production to connect to the same (production) Atlas database, and removed the `client/.env.example` and `server/.env.example` templates.
+Decision: `server/.env` (local) and Render both use the production `MONGODB_URI`. Because the data is shared: both use `STORAGE_PROVIDER=cloudinary` with the same folder (local storage would store laptop-only image URLs); `IP_HASH_SECRET` is the same in both; `ACCESS_TOKEN_SECRET` stays different; `PAYMENT_PROVIDER=sandbox` and `db:seed-sample` are not used. Production server values are kept locally in the git-ignored `server/.env.production` as a reference copy for Render. Env templates and the file layout live in `docs/ENVIRONMENT_VARIABLES.md` instead of `.env.example` files.
+Alternatives: A separate Atlas development database (ADR-008: safe experiments, sandbox payments and sample data, at the cost of keeping two databases); keeping committed `.env.example` templates.
+Consequences: Every local change is a live-store change. A local API (`NODE_ENV=development`) builds missing indexes in production on startup. The production database password and Cloudinary secret are stored on developer machines, so Atlas Network Access must allow those IPs and a leaked laptop means rotating them. `db:seed-sample` only guards on `NODE_ENV=production`, so it must not be run locally.
+Date: 2026-12-06

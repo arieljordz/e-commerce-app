@@ -9,7 +9,7 @@ Hosting uses the default domains: `<project>.vercel.app` for the client and `<se
 - Framework preset: Vite. Build command: `npm run build`. Output directory: `dist`.
 - Edit `client/vercel.json` and replace `REPLACE-WITH-RENDER-SERVICE` with the Render service host. Vercel rewrites cannot read environment variables, so this URL is committed.
 - The same file holds the SPA fallback rewrite to `index.html`. The `/api` rule must stay first.
-- Leave `VITE_API_BASE_URL` unset (defaults to `/api/v1`) unless you have a specific reason.
+- Leave `VITE_API_BASE_URL` unset (defaults to `/api/v1`) unless you have a specific reason. Set `VITE_APP_NAME` here (Vercel → Settings → Environment Variables) to change the store name: Vercel builds from Git and never reads the git-ignored `client/.env.production`.
 - `client/vercel.json` also sets security headers for the SPA: a Content-Security-Policy (scripts and styles only from the site itself, images also from `res.cloudinary.com`, no framing), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS, and caches hashed `/assets/*` for a year. If you serve images from another host or add analytics, extend the CSP first. Check with the browser console on staging: CSP violations are reported there.
 - Configure production and preview environments separately.
 
@@ -18,7 +18,7 @@ Hosting uses the default domains: `<project>.vercel.app` for the client and `<se
 - Build command: `npm ci --workspace server --include-workspace-root=false --omit=dev`
 - Start command: `npm start --workspace server`
 - Node version comes from `engines` (`>=22.13.0`); pin with `NODE_VERSION` if Render picks something else.
-- Environment: `NODE_ENV=production`, `CLIENT_ORIGIN=https://<project>.vercel.app`, `MONGODB_URI`, `TRUST_PROXY`, `ACCESS_TOKEN_SECRET`, `IP_HASH_SECRET` (new random values, not the development ones), `STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` (e.g. `store-prod`). Render sets `PORT`. The API refuses to start with local image storage in production because Render's disk is wiped on every deploy.
+- Environment: paste `server/.env.production` (Render → Environment → "Add from .env"); it holds `NODE_ENV=production`, `CLIENT_ORIGIN=https://<project>.vercel.app`, `APP_URL`, `MONGODB_URI`, `TRUST_PROXY`, `ACCESS_TOKEN_SECRET` (different from the local one), `IP_HASH_SECRET` (the same as local, because both share the production database, ADR-022), `STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` (the same folder as local). Render sets `PORT`. See [ENVIRONMENT_VARIABLES.md](ENVIRONMENT_VARIABLES.md) for the file layout. The API refuses to start with local image storage in production because Render's disk is wiped on every deploy.
 - `TRUST_PROXY`: requests pass through Vercel and then Render's proxy. Start with `1`; on staging confirm the hop count (rate limiting and IP hashes rely on the client IP): temporarily set `LOG_LEVEL=debug`, sign in from a known IP and compare. Increase by one if `req.ip` shows a Vercel or Render address.
 - `CLIENT_ORIGIN` must use `https://` in production (the API refuses to start otherwise).
 - Health checks: Render's health check path `/api/v1/health` (liveness, always 200). Uptime monitors use `/api/v1/health/ready` (503 while the database is unreachable).

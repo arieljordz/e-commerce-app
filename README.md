@@ -25,19 +25,23 @@ This package is a **project guidance and planning kit**, not a prebuilt running 
 
 ## Local development
 
-Requirements: Node.js 22.13+ (see `.nvmrc`), npm 10+, and a MongoDB Atlas dev cluster.
+Requirements: Node.js 22.13+ (see `.nvmrc`), npm 10+, access to the production MongoDB Atlas database and a Cloudinary account.
+
+> **Local development uses the production database** (ADR-022). Anything you create, edit or delete locally changes the live store. Never run `npm run db:seed-sample` or set `PAYMENT_PROVIDER=sandbox` with this setup.
 
 ```sh
 npm install                              # installs client + server (npm workspaces)
-cp server/.env.example server/.env       # then fill in MONGODB_URI and the two secrets (see below)
+# create server/.env from the template in docs/ENVIRONMENT_VARIABLES.md, then fill it in
 npm run dev                              # API on :5000 and storefront on :5173
 ```
 
 Open http://localhost:5173 (storefront), http://localhost:5173/account and http://localhost:5173/admin. The API health check is http://localhost:5173/api/v1/health (proxied to the server).
 
-In Atlas, add your current IP under **Network Access**, create a database user, and copy the `mongodb+srv://` string from **Connect → Drivers** into `MONGODB_URI`.
+There are no `.env.example` files: [docs/ENVIRONMENT_VARIABLES.md](docs/ENVIRONMENT_VARIABLES.md) lists the env files, their section order and copy-ready templates. `client/.env` is optional.
 
-Fill `ACCESS_TOKEN_SECRET` and `IP_HASH_SECRET` with two different random values (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`). The server refuses to start without them. See [docs/ENVIRONMENT_VARIABLES.md](docs/ENVIRONMENT_VARIABLES.md).
+In Atlas, add your current IP under **Network Access** and copy the production `mongodb+srv://` string from **Connect → Drivers** into `MONGODB_URI`.
+
+Fill `ACCESS_TOKEN_SECRET` with a random value different from production (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`) and `IP_HASH_SECRET` with the **same** value production uses. Fill the `CLOUDINARY_*` keys from the Cloudinary console. The server refuses to start without them.
 
 ### First admin account
 
@@ -70,7 +74,7 @@ CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on ever
 > **Adding dependencies:** npm sometimes drops platform-specific optional packages (native bindings for Rolldown and Lightning CSS, used by Vite and Tailwind) from `package-lock.json` when installing. After installing, check that `npm run build` still works and that `git diff package-lock.json` does not remove `@rolldown/binding-*` or `lightningcss-*` entries (CI on Linux needs them). If it does, stop the dev servers, delete `node_modules` and `package-lock.json`, and run `npm install` again.
 
 ### Product images in development
-With the default `STORAGE_PROVIDER=local`, uploaded images are saved in `server/uploads/` (gitignored) and served at `/uploads` through the Vite proxy. To try Cloudinary locally, set `STORAGE_PROVIDER=cloudinary` and the `CLOUDINARY_*` variables in `server/.env` (see `docs/ENVIRONMENT_VARIABLES.md`). Production always uses Cloudinary.
+Local development uses `STORAGE_PROVIDER=cloudinary`, like production: the database is shared, so every image URL must load on the live site. `STORAGE_PROVIDER=local` (saves to `server/uploads/`, served at `/uploads` through the Vite proxy) only suits a separate development database.
 
 ### Indexes for new collections
 Phase 2 adds the `categories`, `products`, `productVariants` and `inventoryMovements` collections; Phase 3 adds `carts`, `wishlists` and a store-wide history index on `inventoryMovements`; Phase 4 adds `addresses`, `orders` and `storeSettings`; Phase 5 adds `payments` and `paymentEvents`; Phase 6 adds `vouchers`, `voucherUsages`, `reviews`, `notifications` and two admin indexes on `orders`. Development builds their indexes on startup. For production, run `npm run db:sync-indexes -w server -- --dry-run`, review, then run it without `--dry-run`.
@@ -78,12 +82,12 @@ Phase 2 adds the `categories`, `products`, `productVariants` and `inventoryMovem
 ## Important payment note
 GCash and Maya are payment methods, not a universal direct API contract. Select a gateway/provider that supports the methods and merchant onboarding available to your business in the Philippines. Keep provider-specific code behind `PaymentProvider`. Use sandbox credentials first and verify webhook signatures using the provider's official documentation.
 
-This store uses PayMongo (ADR-018). For local development set `PAYMENT_PROVIDER=sandbox` in `server/.env`, then turn on online payment in Admin → Store settings: checkout opens a local test payment page instead of PayMongo. See `docs/VERCEL_RENDER_DEPLOYMENT.md` for the PayMongo setup.
+This store uses PayMongo (ADR-018). The `sandbox` provider (a local test payment page instead of PayMongo) only suits a separate development database. With the shared production database keep `PAYMENT_PROVIDER=none` locally: sandbox payments would create fake paid orders in live data. See `docs/VERCEL_RENDER_DEPLOYMENT.md` for the PayMongo setup.
 
 ## Suggested repository layout
 See `docs/FOLDER_STRUCTURE.md`. Adapt it to your existing repository rather than replacing working code blindly.
 
 ## Deployment
-See `docs/VERCEL_RENDER_DEPLOYMENT.md`. Keep separate development, preview/staging and production environment variables. Never commit `.env` files.
+See `docs/VERCEL_RENDER_DEPLOYMENT.md`. Production server values are kept in `server/.env.production` as a reference copy and set in Render; client values are set in Vercel. Never commit env files.
 
 Before going live, work through the go/no-go report and launch checklist in `docs/RELEASE_READINESS.md`. Production email uses any SMTP account (`EMAIL_PROVIDER=smtp`, see `docs/ENVIRONMENT_VARIABLES.md`).

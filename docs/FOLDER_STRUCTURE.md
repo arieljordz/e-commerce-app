@@ -4,8 +4,7 @@
 ecommerce-store/
 ├── CLAUDE.md
 ├── README.md
-├── .env.example
-├── .gitignore
+├── .gitignore                   # env files are never committed; see docs/ENVIRONMENT_VARIABLES.md
 ├── docs/
 ├── prompts/
 ├── .claude/

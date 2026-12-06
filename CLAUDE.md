@@ -91,4 +91,4 @@ Build a production-minded, single-store general e-commerce application. The firs
 - Admin fulfillment actions are permission-checked and recorded.
 - Tests cover critical flows and failure paths.
 - Responsive UI includes accessibility basics.
-- Documentation, `.env.example`, deployment instructions and operational notes are updated.
+- Documentation, `docs/ENVIRONMENT_VARIABLES.md` (variable tables and env templates; there are no `.env.example` files), deployment instructions and operational notes are updated.
