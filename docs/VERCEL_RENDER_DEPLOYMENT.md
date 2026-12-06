@@ -13,6 +13,23 @@ Hosting uses the default domains: `<project>.vercel.app` for the client and `<se
 - `client/vercel.json` also sets security headers for the SPA: a Content-Security-Policy (scripts and styles only from the site itself, images also from `res.cloudinary.com`, no framing), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS, and caches hashed `/assets/*` for a year. If you serve images from another host or add analytics, extend the CSP first. Check with the browser console on staging: CSP violations are reported there.
 - Configure production and preview environments separately.
 
+## Frontend — Render static site (alternative to Vercel)
+The client can also be hosted as a Render static site (`<site>.onrender.com`). Render does **not** read `client/vercel.json`, so its API rewrite, SPA fallback and security headers must be set in the Render dashboard instead. If they are missing, every `/api/*` call from the storefront returns 404 and the pages show "Something went wrong" with no products, categories or images.
+- New → Static Site from the repository, **Root Directory** left empty (repo root, so the workspace lockfile is used).
+- Build command: `npm ci && npm run build --workspace client`. Publish directory: `client/dist`.
+- Environment: set `VITE_APP_NAME` here if needed. Leave `VITE_API_BASE_URL` unset (`/api/v1`).
+- **Redirects/Rewrites** (in this order; the `/api` rule must be first). Rewrites apply without a redeploy.
+
+  | Source | Destination | Action |
+  |---|---|---|
+  | `/api/*` | `https://<service>.onrender.com/api/*` | Rewrite |
+  | `/*` | `/index.html` | Rewrite |
+
+  The first rule proxies API calls through the site's own origin, so auth cookies stay first-party (ADR-007). The second lets deep links such as `/products/<slug>` load on refresh.
+- **Headers**: add the headers from `client/vercel.json` for path `/*` (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`), and `Cache-Control: public, max-age=31536000, immutable` for `/assets/*`. Copy the values from that file so both hosts stay in step.
+- API settings: `CLIENT_ORIGIN` and `APP_URL` must be the static site's origin (`https://<site>.onrender.com`). Check the `TRUST_PROXY` hop count on this setup the same way as for Vercel.
+- Check: `https://<site>.onrender.com/api/v1/health` returns JSON from the API (not 404), and the home page lists products.
+
 ## Backend — Render
 - Node web service from the repository, **Root Directory** left empty (repo root, so the workspace lockfile is used).
 - Build command: `npm ci --workspace server --include-workspace-root=false --omit=dev`
@@ -65,7 +82,7 @@ After every production deploy (staging first):
 5. `/api/v1/health/ready` returns 200.
 
 ## Rollback
-- **Client**: Vercel → Deployments → previous deployment → "Promote to Production" (instant).
+- **Client**: Vercel → Deployments → previous deployment → "Promote to Production" (instant). On a Render static site: Events → previous deploy → "Rollback".
 - **API**: Render → Events/Deploys → previous deploy → "Rollback". Code and environment changes are independent: revert an environment change by editing the variable back and redeploying.
 - **Database**: changes so far only add collections, fields and indexes, so older code keeps working with newer data; rolling back code needs no data migration. Do not drop collections during an incident. Restore from backup only for data loss, into a new cluster first, then switch `MONGODB_URI`.
 - **Payments**: set `PAYMENT_PROVIDER=none` (or turn online payment off in Store settings) to stop new online orders; open ones still expire and restock.

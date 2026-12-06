@@ -89,6 +89,6 @@ This store uses PayMongo (ADR-018). The `sandbox` provider (a local test payment
 See `docs/FOLDER_STRUCTURE.md`. Adapt it to your existing repository rather than replacing working code blindly.
 
 ## Deployment
-See `docs/VERCEL_RENDER_DEPLOYMENT.md`. Production server values are kept in `server/.env.production` as a reference copy and set in Render; client values are set in Vercel. Never commit env files.
+See `docs/VERCEL_RENDER_DEPLOYMENT.md`. Production server values are kept in `server/.env.production` as a reference copy and set in Render; client values are set in Vercel (or in the Render static site, which also needs the rewrites described there). Never commit env files.
 
 Before going live, work through the go/no-go report and launch checklist in `docs/RELEASE_READINESS.md`. Production email uses any SMTP account (`EMAIL_PROVIDER=smtp`, see `docs/ENVIRONMENT_VARIABLES.md`).
