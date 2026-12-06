@@ -66,6 +66,7 @@ Emails are printed in the API's terminal (console email driver) instead of being
 | `npm run test` | Vitest for client and server. Server tests use a throwaway in-memory MongoDB (downloaded once, ~75 MB) and never touch Atlas |
 | `npm run admin:create -w server -- …` | Create or promote an admin (see above) |
 | `npm run db:sync-indexes -w server -- --dry-run` | Show index changes; without `--dry-run` creates missing indexes (production has auto-indexing off) |
+| `npm run db:sample-photos -w server -- --apply` | Replace the sample products' placeholder images with stock photos (dry run without `--apply`; see `docs/SAMPLE_PRODUCT_PHOTOS.md`) |
 | `npm run build` | Production build of the client into `client/dist` |
 | `npm start` | Start the API (production) |
 
