@@ -138,6 +138,7 @@ describe('checkout preview', () => {
     await addToCart(customer, variant.id, 2);
     await admin
       .post('/api/v1/admin/inventory/adjustments')
+      .set('Idempotency-Key', randomUUID())
       .send({ variantId: variant.id, type: 'adjustment', quantityDelta: -1, reason: 'Broken' });
     const other = await shopper(app);
     const res = await customer

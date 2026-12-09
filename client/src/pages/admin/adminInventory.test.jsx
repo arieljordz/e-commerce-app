@@ -72,12 +72,15 @@ describe('admin stock adjustment', () => {
     fireEvent.change(within(form).getByLabelText('Quantity'), { target: { value: '3' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Save stock change' }));
     expect(await screen.findByText('1')).toBeInTheDocument();
-    expect(calls.find((c) => c.key === 'POST /admin/inventory/adjustments').body).toEqual({
+    const sent = calls.find((c) => c.key === 'POST /admin/inventory/adjustments');
+    expect(sent.body).toEqual({
       variantId: VARIANT_ID,
       type: 'adjustment',
       quantityDelta: -3,
       reason: 'Broken',
     });
+    // Retries of one adjustment are applied once by the API.
+    expect(sent.headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.queryByRole('form', { name: 'Adjust stock for S' })).not.toBeInTheDocument();
   });
 });

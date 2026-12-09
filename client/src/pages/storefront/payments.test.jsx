@@ -150,6 +150,38 @@ describe('order awaiting payment', () => {
     expect(calls.some((c) => c.key === `POST /orders/${ORDER_NO}/payment-attempts`)).toBe(true);
   });
 
+  it('waits for a checkout another request is already opening, then uses it', async () => {
+    let posts = 0;
+    const calls = mockSession(customerUser, {
+      [`GET /orders/${ORDER_NO}`]: [200, { data: order() }],
+      [`POST /orders/${ORDER_NO}/payment-attempts`]: () => {
+        posts += 1;
+        return posts === 1
+          ? [
+              409,
+              {
+                error: {
+                  code: 'PAYMENT_ATTEMPT_IN_PROGRESS',
+                  message: 'The payment page is already being opened. Please wait a moment.',
+                },
+              },
+            ]
+          : [201, { data: { payment: { status: 'pending', checkoutUrl: CHECKOUT_URL } } }];
+      },
+    });
+    renderApp(`/account/orders/${ORDER_NO}`);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay now with GCash' }));
+    await waitFor(() => expect(goToCheckout).toHaveBeenCalledWith(CHECKOUT_URL), {
+      timeout: 4000,
+    });
+    expect(goToCheckout).toHaveBeenCalledTimes(1);
+    expect(calls.filter((c) => c.key === `POST /orders/${ORDER_NO}/payment-attempts`)).toHaveLength(
+      2,
+    );
+    expect(screen.queryByText(/already being opened/)).not.toBeInTheDocument();
+  }, 10_000);
+
   it('confirms the payment when the customer comes back from the gateway', async () => {
     let current = order();
     mockSession(customerUser, {

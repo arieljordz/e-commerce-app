@@ -156,14 +156,14 @@ Stock invariant: `stockOnHand >= 0` always, enforced by conditional updates (`st
 | `referenceId` | ObjectId | the order, when applicable |
 | `reason` | String | required for `adjustment` and `restock`, ≤ 300 |
 | `actorId` | ObjectId | admin, or null for system/customer actions |
-| `dedupeKey` | String | e.g. `order_cancelled:<orderId>:<variantId>`; set for order-driven types |
+| `dedupeKey` | String | e.g. `order_cancelled:<orderId>:<variantId>` for order-driven types, or `adjustment:<adminId>:<Idempotency-Key>` for admin restocks/adjustments (ones made before idempotent adjustments have none) |
 | `createdAt` | Date | no `updatedAt` (append-only) |
 
 Indexes:
 - `{ variantId: 1, createdAt: -1 }` — movement history of a SKU (admin).
 - `{ createdAt: -1, _id: -1 }` — store-wide history, newest first (admin inventory page); a `type` filter is applied while walking it. Added in Phase 3; production builds it with `npm run db:sync-indexes -w server` (non-blocking on Atlas; rollback: drop the index).
 - `{ referenceId: 1 }` partial on `referenceId` existing — movements of an order.
-- `{ dedupeKey: 1 }` unique, partial on `dedupeKey` existing — a restock/decrement for an order line can only be recorded once.
+- `{ dedupeKey: 1 }` unique, partial on `dedupeKey` existing — a restock/decrement for an order line, or an admin adjustment with a given key, can only be recorded once. A concurrent duplicate adjustment fails on this index, so its transaction (including its `$inc`) rolls back.
 
 The movement and the stock change are written in the same transaction. A decrement uses a conditional update (`stockOnHand >= amount`), so concurrent adjustments can never take stock below zero, and every movement's `stockAfter` matches the variant at that moment. Admin adjustments also write an `inventory.adjusted` audit log entry in the same transaction.
 
@@ -270,6 +270,7 @@ One document per checkout attempt (an order can have several after retries).
 | Field | Type | Notes |
 |---|---|---|
 | `orderId` | ObjectId | |
+| `attemptNumber` | Number | 1, 2, 3… per order: the count of the order's existing attempts + 1. Absent on attempts created before this field (they still count) |
 | `provider` | String | `paymongo` \| `sandbox` |
 | `channel` | String | `gcash` \| `maya` |
 | `amountCentavos`, `currency` | | must equal the order total at creation |
@@ -283,6 +284,7 @@ One document per checkout attempt (an order can have several after retries).
 Indexes:
 - `{ provider: 1, providerPaymentId: 1 }` unique, partial on `providerPaymentId` existing — webhook lookup.
 - `{ orderId: 1, createdAt: -1 }` — attempts of an order.
+- `{ orderId: 1, attemptNumber: 1 }` unique, partial on `attemptNumber` existing — two simultaneous "Pay now" requests compute the same number and only one attempt (one gateway checkout) is created. No backfill: existing attempts have no number, so the partial index cannot conflict with them, and counting still gives the next number. Build: `npm run db:sync-indexes -w server` (a local API start also builds missing indexes on the shared database, ADR-022). Rollback: drop `orderId_1_attemptNumber_1`; the leftover field is harmless.
 
 Never stored: card numbers, CVV, wallet credentials, full webhook payloads containing personal data.
 

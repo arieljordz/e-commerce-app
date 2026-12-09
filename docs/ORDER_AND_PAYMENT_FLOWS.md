@@ -27,6 +27,7 @@
 
 ## Failure and retry
 - Gateway creation failure: mark attempt failed; do not mark order paid.
+- Customer retry ("Pay now", `POST /orders/:orderNumber/payment-attempts`): reuses an open (`pending`) checkout. While another request is still opening one (latest attempt `created`, under 60 s old) it answers `409 PAYMENT_ATTEMPT_IN_PROGRESS` without calling the gateway; the client waits, asks again and gets that checkout. Requests arriving at the same instant compete for the next `attemptNumber` (unique per order), so at most one new attempt and one gateway checkout are created. An attempt stuck in `created` for over 60 s (server stopped mid gateway call; adapters time out at 15 s) is treated as abandoned and a new one may be opened.
 - Duplicate webhook: return safe success after recognizing processed event.
 - Out-of-order webhook: validate allowed transition; retrieve provider status if supported.
 - Payment timeout: use reconciliation job/manual admin check; do not infer payment failure solely from browser closure.

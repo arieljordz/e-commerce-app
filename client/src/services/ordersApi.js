@@ -43,13 +43,27 @@ export async function placeOrder(body, idempotencyKey) {
   return data;
 }
 
-/** Opens (or reuses) a gateway checkout for an order awaiting online payment. */
-export async function startPayment(orderNumber) {
-  return (
-    await apiRequest(`/orders/${encodeURIComponent(orderNumber)}/payment-attempts`, {
-      method: 'POST',
-    })
-  ).data.payment;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Opens (or reuses) a gateway checkout for an order awaiting online payment.
+ * If another request (a second tab, a double click) is already opening one, the
+ * API answers 409 PAYMENT_ATTEMPT_IN_PROGRESS; we wait and ask again, and the
+ * API then hands back that same checkout instead of opening a second one.
+ */
+export async function startPayment(orderNumber, { retries = 4, delayMs = 1500 } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return (
+        await apiRequest(`/orders/${encodeURIComponent(orderNumber)}/payment-attempts`, {
+          method: 'POST',
+        })
+      ).data.payment;
+    } catch (err) {
+      if (err?.code !== 'PAYMENT_ATTEMPT_IN_PROGRESS' || attempt >= retries) throw err;
+      await sleep(delayMs);
+    }
+  }
 }
 
 // Development sandbox gateway (PAYMENT_PROVIDER=sandbox only).

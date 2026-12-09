@@ -7,6 +7,15 @@ import { ApiError } from '../../utils/ApiError.js';
 import { sha256 } from '../../utils/crypto.js';
 
 const OPEN_ATTEMPT = ['created', 'pending', 'failed'];
+// An attempt still "created" this long after it began is treated as abandoned (the server
+// stopped mid gateway call); well past the gateway adapters' own request timeout.
+const OPENING_STALE_MS = 60_000;
+
+const attemptInProgress = () =>
+  ApiError.conflict(
+    'PAYMENT_ATTEMPT_IN_PROGRESS',
+    'The payment page is already being opened. Please wait a moment.',
+  );
 
 const history = (status, paymentStatus, note) => ({
   status,
@@ -52,16 +61,37 @@ export function createPaymentsService({
    * (the customer can retry until the hold ends) and never marks anything paid.
    */
   async function startAttempt(order) {
+    return (await openAttempt(order)).payment;
+  }
+
+  /**
+   * startAttempt, plus whether this call lost the race for the attempt number
+   * (then `payment` is the concurrent winner and the gateway was not called).
+   */
+  async function openAttempt(order) {
     const gateway = requireProvider();
-    const payment = await Payment.create({
-      orderId: order._id,
-      provider: gateway.key,
-      channel: order.paymentChannel,
-      amountCentavos: order.totalCentavos,
-      currency: order.currency,
-      status: 'created',
-      expiresAt: order.paymentDueAt,
-    });
+    // Concurrent requests compute the same number; the unique { orderId, attemptNumber }
+    // index lets one through, and the other answers with the winner's attempt
+    // without calling the gateway.
+    const attemptNumber = (await Payment.countDocuments({ orderId: order._id })) + 1;
+    let payment;
+    try {
+      payment = await Payment.create({
+        orderId: order._id,
+        attemptNumber,
+        provider: gateway.key,
+        channel: order.paymentChannel,
+        amountCentavos: order.totalCentavos,
+        currency: order.currency,
+        status: 'created',
+        expiresAt: order.paymentDueAt,
+      });
+    } catch (err) {
+      if (err?.code !== 11000) throw err;
+      const winner = await Payment.findOne({ orderId: order._id, attemptNumber }).lean();
+      if (!winner) throw err;
+      return { payment: toPaymentDto(winner), raceLost: true };
+    }
     const returnUrl = `${appUrl}/account/orders/${order.orderNumber}`;
     try {
       const { providerPaymentId, checkoutUrl } = await gateway.createCheckout({
@@ -80,7 +110,7 @@ export function createPaymentsService({
         { _id: order._id, status: 'pending_payment', paymentStatus: 'failed' },
         { $set: { paymentStatus: 'pending' } },
       );
-      return toPaymentDto(opened);
+      return { payment: toPaymentDto(opened), raceLost: false };
     } catch (err) {
       logger?.error(
         { err: { name: err.name, message: err.message }, orderNumber: order.orderNumber },
@@ -102,11 +132,18 @@ export function createPaymentsService({
         { _id: order._id, status: 'pending_payment', paymentStatus: 'pending' },
         { $set: { paymentStatus: 'failed' } },
       );
-      return toPaymentDto(await Payment.findById(payment._id).lean());
+      return {
+        payment: toPaymentDto(await Payment.findById(payment._id).lean()),
+        raceLost: false,
+      };
     }
   }
 
-  /** Customer "Pay now" / retry: reuses an open checkout, otherwise opens a new one. */
+  /**
+   * Customer "Pay now" / retry: reuses an open checkout, answers 409
+   * PAYMENT_ATTEMPT_IN_PROGRESS while another request is opening one, otherwise
+   * opens a new one.
+   */
   async function retryAttempt(userId, orderNumber) {
     requireProvider();
     const order = await Order.findOne({ userId, orderNumber }).lean();
@@ -122,7 +159,16 @@ export function createPaymentsService({
     }
     const latest = await latestAttempt(order._id);
     if (latest?.status === 'pending' && latest.checkoutUrl) return toPaymentDto(latest);
-    const payment = await startAttempt(order);
+    // Another request is still opening a checkout: never open a second one.
+    if (
+      latest?.status === 'created' &&
+      Date.now() - new Date(latest.createdAt).getTime() < OPENING_STALE_MS
+    ) {
+      throw attemptInProgress();
+    }
+    const { payment, raceLost } = await openAttempt(order);
+    // Lost the attempt number to a simultaneous request whose gateway call has not finished.
+    if (raceLost && payment.status === 'created') throw attemptInProgress();
     if (payment.status !== 'pending') {
       throw new ApiError(
         502,

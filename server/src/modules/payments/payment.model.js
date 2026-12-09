@@ -17,6 +17,14 @@ const { ObjectId } = mongoose.Schema.Types;
 const paymentSchema = new mongoose.Schema(
   {
     orderId: { type: ObjectId, ref: 'Order', required: true },
+    // 1, 2, 3… per order: the count of the order's earlier attempts plus one. Unique per
+    // order, so two concurrent "Pay now" requests cannot both open a checkout. Attempts
+    // created before this field existed have none (they still count toward the next one).
+    attemptNumber: {
+      type: Number,
+      min: 1,
+      validate: { validator: Number.isSafeInteger, message: 'attemptNumber must be an integer' },
+    },
     provider: { type: String, required: true },
     channel: { type: String, enum: PAYMENT_CHANNELS, required: true },
     // Must equal the order total at creation; webhooks are checked against it.
@@ -49,6 +57,11 @@ paymentSchema.index(
 );
 // Attempts of an order, newest first.
 paymentSchema.index({ orderId: 1, createdAt: -1 });
+// One attempt per number per order: the race guard for opening a checkout.
+paymentSchema.index(
+  { orderId: 1, attemptNumber: 1 },
+  { unique: true, partialFilterExpression: { attemptNumber: { $exists: true } } },
+);
 
 export const Payment = mongoose.model('Payment', paymentSchema);
 

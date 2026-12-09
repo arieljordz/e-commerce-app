@@ -16,9 +16,13 @@ export function StockAdjustForm({ productId, variant, label, onDone }) {
   const [direction, setDirection] = useState('remove');
   const [reason, setReason] = useState('');
   const [localError, setLocalError] = useState(null);
+  // One key per adjustment: resubmitting after a lost response or a double click is
+  // applied once by the API. A new key is made after each saved adjustment.
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const mutation = useMutation({
-    mutationFn: adjustStock,
+    mutationFn: (body) => adjustStock(body, idempotencyKey),
     onSuccess: () => {
+      setIdempotencyKey(crypto.randomUUID());
       queryClient.invalidateQueries({ queryKey: adminKeys.product(productId) });
       queryClient.invalidateQueries({ queryKey: ['admin', 'inventory'] });
       onDone?.();

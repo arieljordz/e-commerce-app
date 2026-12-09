@@ -54,19 +54,91 @@ export function createInventoryService({ auditLogs } = {}) {
     return movements.length;
   }
 
+  async function toAdjustmentResult(variant, movement, actor) {
+    const products = await namesFor([variant.productId]);
+    return {
+      variant: {
+        id: String(variant._id),
+        sku: variant.sku,
+        stockOnHand: variant.stockOnHand,
+      },
+      movement: toMovementDto(movement, {
+        productNames: new Map([...products].map(([id, p]) => [id, p.name])),
+        actorEmails: new Map([[String(actor.id), actor.email]]),
+      }),
+    };
+  }
+
+  /**
+   * Same key + same adjustment → the movement already recorded (with the
+   * variant's current stock); same key + a different adjustment → 409.
+   */
+  async function findAdjustmentReplay(
+    dedupeKey,
+    { variantId, quantityDelta, type, reason },
+    actor,
+  ) {
+    const movement = await InventoryMovement.findOne({ dedupeKey }).lean();
+    if (!movement) return null;
+    const sameRequest =
+      String(movement.variantId) === String(variantId) &&
+      movement.type === type &&
+      movement.quantityDelta === quantityDelta &&
+      (movement.reason ?? null) === (reason ?? null);
+    if (!sameRequest) {
+      throw ApiError.conflict(
+        'IDEMPOTENCY_KEY_REUSED',
+        'This key was already used for a different stock adjustment. Reopen the form and try again.',
+      );
+    }
+    const variant = await ProductVariant.findById(movement.variantId)
+      .select('sku productId stockOnHand')
+      .lean();
+    if (!variant) throw ApiError.notFound('Variant not found');
+    return { ...(await toAdjustmentResult(variant, movement, actor)), replayed: true };
+  }
+
   /**
    * Admin restock (positive) or correction (either sign). Concurrent
    * adjustments are safe: each one is a single conditional $inc, so stock
    * never goes below zero and every movement's stockAfter is exact.
+   *
+   * Idempotent per admin and Idempotency-Key: the key is stored as the
+   * movement's unique dedupeKey, so a retry or double submit changes stock
+   * once. A concurrent duplicate fails on that index, its transaction (and
+   * its $inc) rolls back, and it answers with the winner's movement.
    */
-  async function adjust({ variantId, quantityDelta, type, reason }, { actor, context }) {
+  async function adjust(body, { actor, context }, { idempotencyKey }) {
+    const { quantityDelta, type } = body;
     if (type === 'restock' && quantityDelta <= 0) {
       throw ApiError.validation([
         { path: 'quantityDelta', message: 'A restock must add stock (use a positive number)' },
       ]);
     }
+    const dedupeKey = `adjustment:${actor.id}:${idempotencyKey}`;
+    const replay = await findAdjustmentReplay(dedupeKey, body, actor);
+    if (replay) return replay;
 
-    const result = await mongoose.connection.transaction(async (session) => {
+    let result;
+    try {
+      result = await applyAdjustment(body, { actor, context, dedupeKey });
+    } catch (err) {
+      // A concurrent request with the same key may have committed first.
+      const winner = await findAdjustmentReplay(dedupeKey, body, actor);
+      if (winner) return winner;
+      throw err;
+    }
+    return {
+      ...(await toAdjustmentResult(result.variant, result.movement, actor)),
+      replayed: false,
+    };
+  }
+
+  async function applyAdjustment(
+    { variantId, quantityDelta, type, reason },
+    { actor, context, dedupeKey },
+  ) {
+    return mongoose.connection.transaction(async (session) => {
       const filter = { _id: variantId };
       if (quantityDelta < 0) filter.stockOnHand = { $gte: -quantityDelta };
       const variant = await ProductVariant.findOneAndUpdate(
@@ -97,6 +169,7 @@ export function createInventoryService({ auditLogs } = {}) {
             stockAfter: variant.stockOnHand,
             reason,
             actorId: actor.id,
+            dedupeKey,
           },
         ],
         { session },
@@ -118,19 +191,6 @@ export function createInventoryService({ auditLogs } = {}) {
       );
       return { variant, movement };
     });
-
-    const products = await namesFor([result.variant.productId]);
-    return {
-      variant: {
-        id: String(result.variant._id),
-        sku: result.variant.sku,
-        stockOnHand: result.variant.stockOnHand,
-      },
-      movement: toMovementDto(result.movement, {
-        productNames: new Map([...products].map(([id, p]) => [id, p.name])),
-        actorEmails: new Map([[String(actor.id), actor.email]]),
-      }),
-    };
   }
 
   async function listMovements({ variantId, type, page, limit }) {

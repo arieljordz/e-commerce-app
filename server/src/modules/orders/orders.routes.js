@@ -5,12 +5,10 @@ import { requireRole } from '../../middleware/authenticate.js';
 
 const pass = (_req, _res, next) => next();
 import { centavosSchema, objectIdSchema, paginationSchema } from '../../utils/schemas.js';
-import { ApiError } from '../../utils/ApiError.js';
+import { requireIdempotencyKey } from '../../utils/idempotencyKey.js';
 import { PAYMENT_METHODS } from './order.model.js';
 import { ORDER_NUMBER_PATTERN } from './orderNumber.js';
 import { PAYMENT_CHANNELS } from '../payments/payment.model.js';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const paymentChannel = z.enum(PAYMENT_CHANNELS);
 
@@ -54,16 +52,6 @@ const orderParams = z.object({
 const cancelSchema = z.object({ reason: z.string().trim().max(500).optional() });
 const listQuery = z.object(paginationSchema({ defaultLimit: 10, maxLimit: 50 }));
 
-function idempotencyKey(req) {
-  const key = req.get('Idempotency-Key');
-  if (!key || !UUID_PATTERN.test(key)) {
-    throw ApiError.validation([
-      { path: 'Idempotency-Key', message: 'An Idempotency-Key header (UUID) is required' },
-    ]);
-  }
-  return key.toLowerCase();
-}
-
 /** /api/v1/checkout */
 export function createCheckoutRouter({ authenticate, checkoutService, rateLimits }) {
   const router = Router();
@@ -93,7 +81,7 @@ export function createOrdersRouter({
     rateLimits?.placeOrder ?? pass,
     validate({ body: placeOrderSchema }),
     async (req, res) => {
-      const key = idempotencyKey(req);
+      const key = requireIdempotencyKey(req);
       const { order, payment, replayed } = await checkoutService.placeOrder(
         req.user,
         req.validated.body,

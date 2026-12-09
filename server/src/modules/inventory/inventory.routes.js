@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../middleware/validate.js';
 import { objectIdSchema, paginationSchema } from '../../utils/schemas.js';
+import { requireIdempotencyKey } from '../../utils/idempotencyKey.js';
 import { adminContext } from '../audit-logs/adminContext.js';
 import { MOVEMENT_TYPES } from './inventoryMovement.model.js';
 
@@ -29,10 +30,15 @@ const lowStockQuerySchema = z.object(paginationSchema({ defaultLimit: 50, maxLim
 export function createAdminInventoryRouter({ inventoryService }) {
   const router = Router();
 
+  // Requires an Idempotency-Key: a retried or double-submitted adjustment is applied once.
   router.post('/adjustments', validate({ body: adjustmentSchema }), async (req, res) => {
-    res
-      .status(201)
-      .json({ data: await inventoryService.adjust(req.validated.body, adminContext(req)) });
+    const idempotencyKey = requireIdempotencyKey(req);
+    const { replayed, ...data } = await inventoryService.adjust(
+      req.validated.body,
+      adminContext(req),
+      { idempotencyKey },
+    );
+    res.status(replayed ? 200 : 201).json({ data });
   });
 
   router.get('/movements', validate({ query: movementsQuerySchema }), async (req, res) => {

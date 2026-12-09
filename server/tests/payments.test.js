@@ -275,6 +275,114 @@ describe('paying online', () => {
   });
 });
 
+/** Holds the gateway call open until release() so requests can overlap it. */
+function gateCheckout(provider) {
+  const original = provider.createCheckout;
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  let entered;
+  const enteredOnce = new Promise((resolve) => (entered = resolve));
+  const state = { calls: 0 };
+  provider.createCheckout = async (args) => {
+    state.calls += 1;
+    entered();
+    await gate;
+    return original.call(provider, args);
+  };
+  return {
+    state,
+    release,
+    entered: enteredOnce,
+    restore: () => (provider.createCheckout = original),
+  };
+}
+
+async function failedOrder({ app, customer, provider }) {
+  const placed = await placeOnline(customer);
+  await deliver(app, provider, sessionOf(placed), 'failed');
+  return placed.body.data.order.orderNumber;
+}
+
+describe('idempotent payment attempts', () => {
+  it('answers in-progress while another request is opening the checkout', async () => {
+    const ctx = await setup();
+    const orderNumber = await failedOrder(ctx);
+    const gate = gateCheckout(ctx.provider);
+    const url = `/api/v1/orders/${orderNumber}/payment-attempts`;
+
+    const first = ctx.customer.post(url).then((res) => res);
+    await gate.entered;
+    const second = await ctx.customer.post(url);
+    expect(second.status).toBe(409);
+    expect(second.body.error.code).toBe('PAYMENT_ATTEMPT_IN_PROGRESS');
+
+    gate.release();
+    const opened = await first;
+    expect(opened.status).toBe(201);
+    gate.restore();
+
+    // Asking again now reuses the checkout the first request opened.
+    const third = await ctx.customer.post(url);
+    expect(third.status).toBe(201);
+    expect(third.body.data.payment.checkoutUrl).toBe(opened.body.data.payment.checkoutUrl);
+    expect(gate.state.calls).toBe(1);
+    expect(await Payment.countDocuments()).toBe(2);
+  });
+
+  it('opens one checkout for simultaneous retries', async () => {
+    const ctx = await setup();
+    const orderNumber = await failedOrder(ctx);
+    const gate = gateCheckout(ctx.provider);
+    const url = `/api/v1/orders/${orderNumber}/payment-attempts`;
+
+    const pending = Array.from({ length: 5 }, () => ctx.customer.post(url).then((res) => res));
+    await gate.entered;
+    setTimeout(gate.release, 50);
+    const results = await Promise.all(pending);
+    gate.restore();
+
+    expect(gate.state.calls).toBe(1);
+    const opened = results.filter((r) => r.status === 201);
+    expect(opened.length).toBeGreaterThanOrEqual(1);
+    expect(new Set(opened.map((r) => r.body.data.payment.checkoutUrl)).size).toBe(1);
+    for (const res of results.filter((r) => r.status !== 201)) {
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('PAYMENT_ATTEMPT_IN_PROGRESS');
+    }
+    const attempts = await Payment.find().sort({ attemptNumber: 1 }).lean();
+    expect(attempts.map((a) => [a.attemptNumber, a.status])).toEqual([
+      [1, 'failed'],
+      [2, 'pending'],
+    ]);
+  });
+
+  it('numbers attempts after ones made before numbering, and moves past an abandoned one', async () => {
+    const ctx = await setup();
+    const orderNumber = await failedOrder(ctx);
+    const order = await Order.findOne({ orderNumber }).lean();
+    // An attempt created before attemptNumber existed…
+    await Payment.collection.updateMany({}, { $unset: { attemptNumber: '' } });
+    // …and one the server abandoned mid gateway call two minutes ago.
+    const old = new Date(Date.now() - 2 * 60_000);
+    await Payment.collection.insertOne({
+      orderId: order._id,
+      attemptNumber: 2,
+      provider: 'sandbox',
+      channel: 'gcash',
+      amountCentavos: order.totalCentavos,
+      currency: 'PHP',
+      status: 'created',
+      createdAt: old,
+      updatedAt: old,
+    });
+
+    const retry = await ctx.customer.post(`/api/v1/orders/${orderNumber}/payment-attempts`);
+    expect(retry.status).toBe(201);
+    const latest = await Payment.findOne({ status: 'pending' }).lean();
+    expect(latest.attemptNumber).toBe(3);
+  });
+});
+
 describe('unpaid orders', () => {
   const expire = async (paymentsService) => {
     await Order.updateMany(

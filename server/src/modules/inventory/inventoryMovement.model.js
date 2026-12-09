@@ -30,7 +30,8 @@ const inventoryMovementSchema = new mongoose.Schema(
     referenceId: { type: mongoose.Schema.Types.ObjectId },
     reason: { type: String, trim: true, maxlength: 300 },
     actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
-    // e.g. "order_cancelled:<orderId>:<variantId>" — a movement can be recorded once.
+    // e.g. "order_cancelled:<orderId>:<variantId>", or "adjustment:<adminId>:<Idempotency-Key>"
+    // for admin adjustments — a movement can be recorded once.
     dedupeKey: { type: String },
   },
   { timestamps: { createdAt: true, updatedAt: false }, strict: true },
@@ -46,7 +47,8 @@ inventoryMovementSchema.index(
   { referenceId: 1 },
   { partialFilterExpression: { referenceId: { $exists: true } } },
 );
-// An order-driven movement can only be recorded once.
+// An order-driven movement, or an admin adjustment with a given Idempotency-Key, can only
+// be recorded once.
 inventoryMovementSchema.index(
   { dedupeKey: 1 },
   { unique: true, partialFilterExpression: { dedupeKey: { $exists: true } } },
