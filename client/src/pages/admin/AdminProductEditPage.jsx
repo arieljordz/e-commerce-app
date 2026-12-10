@@ -72,7 +72,7 @@ export function AdminProductEditPage() {
   const product = query.data;
 
   return (
-    <div className="max-w-7xl space-y-6">
+    <div className="space-y-6">
       <div>
         <Link
           to="/admin/products"
@@ -87,7 +87,7 @@ export function AdminProductEditPage() {
           out about the same height), then variants across the full width so the table has
           room to stay a table instead of collapsing into cards. Phones/tablets: one column
           in the same order. */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
         <div className="min-w-0 space-y-6">
           <DetailsPanel product={product} refetch={query.refetch} />
           <OptionsPanel

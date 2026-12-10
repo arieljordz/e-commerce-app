@@ -12,7 +12,14 @@ import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Panel } from '../../components/ui/Fields.jsx';
 import { imageUrl } from '../../utils/imageUrl.js';
-import { DeleteIcon, SaveIcon, UploadIcon } from '../../components/ui/icons.js';
+import {
+  DeleteIcon,
+  ICON_SM,
+  MoveDownIcon,
+  MoveUpIcon,
+  SaveIcon,
+  UploadIcon,
+} from '../../components/ui/icons.js';
 
 const MAX_IMAGES = 10;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -67,7 +74,7 @@ function UploadForm({ product }) {
           ref={fileRef}
           type="file"
           accept={ACCEPT}
-          className="mt-1 block text-sm"
+          className="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-900 hover:file:border-fern hover:file:bg-mint"
         />
         <p className="mt-1 text-xs text-slate-500">JPEG, PNG or WebP, up to 5 MB.</p>
       </div>
@@ -91,6 +98,26 @@ function UploadForm({ product }) {
   );
 }
 
+/** Square icon-only button: the label is its accessible name and hover tooltip. */
+function IconButton({ icon: Icon, label, tone, disabled, onClick }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-300 bg-white disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9 ${
+        tone === 'danger'
+          ? 'text-red-700 hover:border-red-200 hover:bg-red-50'
+          : 'text-slate-700 hover:border-fern hover:bg-mint'
+      }`}
+    >
+      <Icon size={ICON_SM} aria-hidden="true" />
+    </button>
+  );
+}
+
 function ImageItem({ product, image, index }) {
   const [alt, setAlt] = useState(image.alt);
   const ids = product.images.map((i) => i.id);
@@ -109,62 +136,48 @@ function ImageItem({ product, image, index }) {
     move.mutate(order);
   }
 
+  const altId = useId();
+  const position = `image ${index + 1}`;
+
+  // Header row: thumbnail, position and the reorder/remove tools; the alt text gets the
+  // card's full width underneath, so it stays readable in the narrow side column.
   return (
-    <li className="flex flex-col gap-3 rounded-md border border-slate-200 p-3 sm:flex-row">
-      <img
-        src={imageUrl(image.url, { width: 200 })}
-        alt={image.alt}
-        className="h-24 w-24 shrink-0 rounded object-cover"
-      />
-      <div className="min-w-0 flex-1 space-y-2">
-        <FormAlert>{error?.message}</FormAlert>
-        {index === 0 && <p className="text-xs font-medium text-slate-600">Cover image</p>}
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            saveAlt.mutate(alt);
-          }}
-          className="flex flex-wrap items-end gap-2"
-        >
-          <TextField
-            label={`Alt text for image ${index + 1}`}
-            value={alt}
-            onChange={(e) => setAlt(e.target.value)}
-            maxLength={150}
-            className="min-w-0 flex-1"
-          />
-          <Button
-            icon={SaveIcon}
-            type="submit"
-            variant="secondary"
-            loading={saveAlt.isPending}
-            disabled={alt === image.alt}
-          >
-            Save
-          </Button>
-        </form>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            variant="link"
+    <li className="space-y-3 rounded-lg border border-slate-200 p-3">
+      <div className="flex items-start gap-3">
+        <img
+          src={imageUrl(image.url, { width: 200 })}
+          alt={image.alt}
+          className="h-20 w-20 shrink-0 rounded-md object-cover sm:h-16 sm:w-16"
+        />
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="text-sm font-semibold whitespace-nowrap">Image {index + 1}</p>
+          {index === 0 && (
+            <span className="mt-1 inline-block rounded bg-volt px-2 py-0.5 text-xs font-semibold text-pine">
+              Cover
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <IconButton
+            icon={MoveUpIcon}
+            label={`Move ${position} up`}
             disabled={index === 0 || move.isPending}
             onClick={() => moveTo(index - 1)}
-          >
-            Move up<span className="sr-only"> image {index + 1}</span>
-          </Button>
-          <Button
-            variant="link"
+          />
+          <IconButton
+            icon={MoveDownIcon}
+            label={`Move ${position} down`}
             disabled={index === ids.length - 1 || move.isPending}
             onClick={() => moveTo(index + 1)}
-          >
-            Move down<span className="sr-only"> image {index + 1}</span>
-          </Button>
-          <Button
+          />
+          <IconButton
             icon={DeleteIcon}
-            variant="link"
-            loading={remove.isPending}
+            label={`Remove ${position}`}
+            tone="danger"
+            disabled={remove.isPending}
             onClick={async () => {
               const ok = await confirm({
-                title: 'Remove this image?',
+                title: `Remove ${position}?`,
                 description: image.alt
                   ? `“${image.alt}” will be deleted from this product.`
                   : 'It will be deleted from this product.',
@@ -174,12 +187,42 @@ function ImageItem({ product, image, index }) {
               });
               if (ok) remove.mutate();
             }}
+          />
+        </div>
+      </div>
+      <FormAlert>{error?.message}</FormAlert>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          saveAlt.mutate(alt);
+        }}
+        className="space-y-1"
+      >
+        <label htmlFor={altId} className="block text-sm font-medium text-slate-800">
+          Alt text<span className="sr-only"> for {position}</span>
+        </label>
+        <div className="flex gap-2">
+          <input
+            id={altId}
+            value={alt}
+            onChange={(e) => setAlt(e.target.value)}
+            maxLength={150}
+            placeholder="Describe the image"
+            className="block min-h-11 w-full min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:min-h-0"
+          />
+          <Button
+            icon={SaveIcon}
+            type="submit"
+            variant="secondary"
+            className="shrink-0"
+            loading={saveAlt.isPending}
+            disabled={alt === image.alt}
           >
-            Remove<span className="sr-only"> image {index + 1}</span>
+            Save
           </Button>
         </div>
-        {confirmDialog}
-      </div>
+      </form>
+      {confirmDialog}
     </li>
   );
 }

@@ -64,6 +64,8 @@ export { default as DeleteIcon } from 'lucide-react/icons/trash-2';
 export { default as SaveIcon } from 'lucide-react/icons/save';
 export { default as ArchiveIcon } from 'lucide-react/icons/archive';
 export { default as UploadIcon } from 'lucide-react/icons/upload';
+export { default as MoveUpIcon } from 'lucide-react/icons/arrow-up';
+export { default as MoveDownIcon } from 'lucide-react/icons/arrow-down';
 export { default as RetryIcon } from 'lucide-react/icons/refresh-cw';
 export { default as PublishIcon } from 'lucide-react/icons/send';
 export { default as InviteIcon } from 'lucide-react/icons/user-plus';
