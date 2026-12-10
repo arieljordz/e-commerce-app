@@ -5,6 +5,7 @@ import { ProductGrid } from '../../components/catalog/ProductCard.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { ClearIcon, FiltersIcon, ICON_SM, SearchIcon } from '../../components/ui/icons.js';
 
 const SORT_OPTIONS = [
   { value: '', label: 'Recommended' },
@@ -157,17 +158,7 @@ export function ProductListPage() {
             onClick={() => setFiltersOpen((open) => !open)}
             className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm font-medium hover:border-fern hover:bg-mint md:hidden"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M4 6h16M7 12h10M10 18h4" />
-            </svg>
+            <FiltersIcon size={ICON_SM} />
             Filters
             {activeFilters > 0 && (
               <span className="rounded-full bg-volt px-1.5 text-xs font-semibold text-pine">
@@ -243,6 +234,7 @@ export function ProductListPage() {
           />
           {hasFilters && (
             <Button
+              icon={ClearIcon}
               variant="link"
               onClick={() => update({ q: '', category: '', minPrice: '', maxPrice: '' })}
             >
@@ -267,7 +259,7 @@ export function ProductListPage() {
                   />
                 </>
               ) : (
-                <EmptyState title="No products found">
+                <EmptyState icon={SearchIcon} title="No products found">
                   {hasFilters
                     ? 'Try removing a filter or searching for something else.'
                     : 'Check back soon.'}

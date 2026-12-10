@@ -1,3 +1,5 @@
+import { CloseIcon, ICON_LG, MenuIcon } from './icons.js';
+
 /** Hamburger / close button. `badge` shows a small dot (e.g. unread notifications). */
 export function MenuToggle({
   open,
@@ -17,17 +19,7 @@ export function MenuToggle({
       className={`relative inline-flex h-11 w-11 items-center justify-center rounded-md text-slate-700 hover:bg-mint hover:text-forest ${className}`}
     >
       <span className="sr-only">{label}</span>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="h-6 w-6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      >
-        {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-      </svg>
+      {open ? <CloseIcon size={ICON_LG} /> : <MenuIcon size={ICON_LG} />}
       {badge && !open && (
         <span
           aria-hidden="true"

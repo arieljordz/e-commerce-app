@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
+import { MarkReadIcon, NotificationsIcon } from '../../components/ui/icons.js';
 
 /** Notifications of the signed-in user. Used under /account and /admin. */
 export function NotificationsPage() {
@@ -19,6 +20,7 @@ export function NotificationsPage() {
         <h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
         {notifications.data?.meta.unreadCount > 0 && (
           <Button
+            icon={MarkReadIcon}
             variant="secondary"
             loading={markRead.isPending && !markRead.variables}
             onClick={() => markRead.mutate(undefined)}
@@ -76,7 +78,7 @@ export function NotificationsPage() {
               />
             </div>
           ) : (
-            <EmptyState title="No notifications yet">
+            <EmptyState icon={NotificationsIcon} title="No notifications yet">
               Order updates and messages from the store appear here.
             </EmptyState>
           )

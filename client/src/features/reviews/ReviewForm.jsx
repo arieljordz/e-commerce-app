@@ -6,6 +6,7 @@ import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
+import { PublishIcon } from '../../components/ui/icons.js';
 
 const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 
@@ -79,7 +80,7 @@ export function ReviewForm({ orderNumber, item, onCancel }) {
         error={fieldErrors.body}
       />
       <div className="flex gap-2">
-        <Button type="submit" loading={submit.isPending} loadingText="Sending…">
+        <Button icon={PublishIcon} type="submit" loading={submit.isPending} loadingText="Sending…">
           Submit review
         </Button>
         <Button variant="secondary" onClick={onCancel}>

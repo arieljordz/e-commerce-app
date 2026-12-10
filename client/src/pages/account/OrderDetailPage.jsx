@@ -18,6 +18,7 @@ import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
 import { goToCheckout, startPayment } from '../../services/ordersApi.js';
 import { ReviewForm } from '../../features/reviews/ReviewForm.jsx';
+import { CancelledIcon, PaidIcon, ReviewsIcon } from '../../components/ui/icons.js';
 
 const REVIEW_STATUS = {
   pending: 'Thanks! Your review is waiting for approval.',
@@ -50,7 +51,11 @@ function OrderReviews({ order }) {
                   onCancel={() => setOpen(null)}
                 />
               ) : (
-                <Button variant="secondary" onClick={() => setOpen(item.productId)}>
+                <Button
+                  icon={ReviewsIcon}
+                  variant="secondary"
+                  onClick={() => setOpen(item.productId)}
+                >
                   Write a review<span className="sr-only"> of {item.productName}</span>
                 </Button>
               )}
@@ -75,7 +80,12 @@ function PayNow({ order }) {
         order. After that it is cancelled automatically.
       </p>
       <FormAlert>{pay.error?.message}</FormAlert>
-      <Button loading={pay.isPending} loadingText="Opening payment…" onClick={() => pay.mutate()}>
+      <Button
+        icon={PaidIcon}
+        loading={pay.isPending}
+        loadingText="Opening payment…"
+        onClick={() => pay.mutate()}
+      >
         Pay now with {CHANNEL_LABELS[order.paymentChannel] ?? 'GCash or Maya'}
       </Button>
     </div>
@@ -113,7 +123,7 @@ function CancelOrder({ orderNumber }) {
 
   if (!open) {
     return (
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button icon={CancelledIcon} variant="secondary" onClick={() => setOpen(true)}>
         Cancel order
       </Button>
     );
@@ -138,7 +148,12 @@ function CancelOrder({ orderNumber }) {
       />
       <FormAlert>{cancel.error?.message}</FormAlert>
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" loading={cancel.isPending} loadingText="Cancelling…">
+        <Button
+          icon={CancelledIcon}
+          type="submit"
+          loading={cancel.isPending}
+          loadingText="Cancelling…"
+        >
           Confirm cancellation
         </Button>
         <Button variant="secondary" onClick={() => setOpen(false)}>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { ICON_MD, SearchIcon } from '../../components/ui/icons.js';
 
 /** Header product search; submits to /products?q=… */
 export function SearchForm({ className = '' }) {
@@ -38,9 +39,11 @@ function SearchBox({ initialText, className }) {
       />
       <button
         type="submit"
-        className="min-h-11 shrink-0 rounded-md border border-slate-300 px-3 text-sm hover:border-fern hover:bg-mint md:min-h-10"
+        title="Search"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-slate-300 px-3 text-sm hover:border-fern hover:bg-mint md:min-h-10"
       >
-        Search
+        <SearchIcon size={ICON_MD} />
+        <span className="sr-only">Search</span>
       </button>
     </form>
   );

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext.js';
 import { useAddToCart, useIsCustomer, useToggleWishlist, useWishlist } from './queries.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { AddIcon, CartIcon, ICON_SM, MinusIcon, WishlistIcon } from '../../components/ui/icons.js';
 
 const MAX_QUANTITY = 99;
 
@@ -29,7 +30,7 @@ export function QuantityInput({
   const id = useId();
   const clamp = (n) => Math.min(Math.max(1, n), max);
   const button =
-    'h-11 w-11 rounded-md border border-slate-300 text-lg leading-none hover:bg-slate-50 disabled:opacity-40 sm:h-9 sm:w-9';
+    'inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-300 hover:bg-slate-50 disabled:opacity-40 sm:h-9 sm:w-9';
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={id} className="text-sm font-medium">
@@ -42,7 +43,7 @@ export function QuantityInput({
         disabled={disabled || value <= 1}
         onClick={() => onChange(clamp(value - 1))}
       >
-        −
+        <MinusIcon size={ICON_SM} />
       </button>
       <input
         id={id}
@@ -62,7 +63,7 @@ export function QuantityInput({
         disabled={disabled || value >= max}
         onClick={() => onChange(clamp(value + 1))}
       >
-        +
+        <AddIcon size={ICON_SM} />
       </button>
     </div>
   );
@@ -101,8 +102,9 @@ export function AddToCart({ variant }) {
         type="submit"
         disabled={!canBuy || add.isPending}
         aria-busy={add.isPending || undefined}
-        className="w-full rounded-md bg-volt px-4 py-3 text-sm font-semibold text-pine hover:bg-volt-strong disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-md bg-volt px-4 py-3 text-sm font-semibold text-pine hover:bg-volt-strong disabled:cursor-not-allowed disabled:opacity-50"
       >
+        {canBuy && <CartIcon size={ICON_SM} className="shrink-0" />}
         {add.isPending
           ? 'Adding…'
           : canBuy
@@ -138,7 +140,7 @@ export function WishlistButton({ productId }) {
     const redirect = encodeURIComponent(location.pathname);
     return (
       <Link to={`/login?redirect=${redirect}`} className={className}>
-        <span aria-hidden="true">♡</span> Save to wishlist
+        <WishlistIcon size={ICON_SM} className="shrink-0" /> Save to wishlist
       </Link>
     );
   }
@@ -154,9 +156,11 @@ export function WishlistButton({ productId }) {
         onClick={() => toggle.mutate({ productId, saved })}
         className={className}
       >
-        <span aria-hidden="true" className={saved ? 'text-red-600' : ''}>
-          {saved ? '♥' : '♡'}
-        </span>
+        {/* Filled when saved; aria-pressed says the same to screen readers. */}
+        <WishlistIcon
+          size={ICON_SM}
+          className={`shrink-0 ${saved ? 'fill-current text-red-600' : ''}`}
+        />
         {saved ? 'Saved to wishlist' : 'Save to wishlist'}
       </button>
       <FormAlert>{toggle.error?.message}</FormAlert>

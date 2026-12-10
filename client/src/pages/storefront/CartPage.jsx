@@ -13,6 +13,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
+import { CartIcon, CheckoutIcon, DeleteIcon, ICON_SM } from '../../components/ui/icons.js';
 
 const STATUS_TEXT = {
   out_of_stock: 'Out of stock — remove it to continue',
@@ -73,6 +74,7 @@ function CartLine({ line }) {
           <p className="text-sm font-medium text-red-700">{STATUS_TEXT[line.status]}</p>
         )}
         <Button
+          icon={DeleteIcon}
           variant="link"
           className="text-xs"
           loading={remove.isPending}
@@ -135,6 +137,7 @@ export function CartPage() {
                   ))}
                 </ul>
                 <Button
+                  icon={DeleteIcon}
                   variant="link"
                   className="text-sm"
                   loading={clear.isPending}
@@ -166,8 +169,9 @@ export function CartPage() {
                 {data.items.every((line) => line.status === 'ok') ? (
                   <Link
                     to="/checkout"
-                    className="block w-full rounded-md bg-volt px-4 py-3 text-center text-sm font-semibold text-pine hover:bg-volt-strong"
+                    className="flex w-full items-center justify-center gap-2 rounded-md bg-volt px-4 py-3 text-sm font-semibold text-pine hover:bg-volt-strong"
                   >
+                    <CheckoutIcon size={ICON_SM} className="shrink-0" />
                     Checkout
                   </Link>
                 ) : (
@@ -175,8 +179,9 @@ export function CartPage() {
                     type="button"
                     disabled
                     aria-describedby="checkout-note"
-                    className="w-full rounded-md bg-volt px-4 py-3 text-sm font-semibold text-pine disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-md bg-volt px-4 py-3 text-sm font-semibold text-pine disabled:cursor-not-allowed disabled:opacity-50"
                   >
+                    <CheckoutIcon size={ICON_SM} className="shrink-0" />
                     Checkout
                   </button>
                 )}
@@ -188,7 +193,7 @@ export function CartPage() {
               </aside>
             </div>
           ) : (
-            <EmptyState title="Your cart is empty">
+            <EmptyState icon={CartIcon} title="Your cart is empty">
               <Link to="/products" className="underline">
                 Browse products
               </Link>

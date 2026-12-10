@@ -6,7 +6,7 @@
 // - Pages are always fetched from the network; only when that fails is the offline page shown.
 // - Hashed /assets are already cached for a year by the browser (client/vercel.json).
 // Bump VERSION when the precached files change, so old caches are removed.
-const VERSION = 'v1';
+const VERSION = 'v2'; // v2: new app icon (favicon.svg)
 const CACHE = `offline-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/offline.css', '/theme-init.js', '/favicon.svg'];

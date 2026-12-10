@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useCategories, useProducts } from '../../features/catalog/queries.js';
 import { ProductGrid } from '../../components/catalog/ProductCard.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
+import { ProductsIcon } from '../../components/ui/icons.js';
 
 const NEWEST = { sort: 'newest', limit: 8 };
 
@@ -72,7 +73,9 @@ export function HomePage() {
             data.length ? (
               <ProductGrid products={data} />
             ) : (
-              <EmptyState title="No products yet">Check back soon.</EmptyState>
+              <EmptyState icon={ProductsIcon} title="No products yet">
+                Check back soon.
+              </EmptyState>
             )
           }
         </QueryState>

@@ -4,6 +4,7 @@ import { ProductCard } from '../../components/catalog/ProductCard.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
+import { DeleteIcon, WishlistIcon } from '../../components/ui/icons.js';
 
 export function WishlistPage() {
   const isCustomer = useIsCustomer();
@@ -27,6 +28,7 @@ export function WishlistPage() {
                       <ProductCard product={product} />
                       {/* Above the card's full-size link overlay. */}
                       <Button
+                        icon={DeleteIcon}
                         variant="link"
                         className="relative z-10 text-xs"
                         disabled={toggle.isPending}
@@ -39,7 +41,7 @@ export function WishlistPage() {
                 </ul>
               </>
             ) : (
-              <EmptyState title="No saved products">
+              <EmptyState icon={WishlistIcon} title="No saved products">
                 <Link to="/products" className="underline">
                   Browse products
                 </Link>{' '}

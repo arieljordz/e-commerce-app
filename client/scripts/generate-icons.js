@@ -1,5 +1,6 @@
 // Generates the app icons in client/public from one shape definition, with no
-// dependencies: a Volt diamond (the header logo mark) on a Pine tile.
+// dependencies: a Volt shopping bag on a Pine tile, with the brand diamond (the header
+// logo mark) cut out of the bag.
 //
 //   npm run icons -w client
 //
@@ -25,18 +26,36 @@ const VOLT = [0x39, 0xff, 0x88];
 const APP_NAME = 'My Online Store';
 const SHORT_NAME = 'Store';
 
-// Proportions in a 0..1 square.
+// Proportions in a 0..1 square, centred on 0 (so -0.5..0.5).
 const TILE_RADIUS = 0.22; // rounded tile corners ("any" icons and the SVG)
-const DIAMOND = 0.3; // centre-to-tip distance of the diamond
-const DIAMOND_RADIUS = 0.045; // softened diamond corners
-const MASKABLE_DIAMOND = 0.24; // smaller, inside the maskable safe zone (radius 0.4)
+// Bag body: a paper bag, narrower at the top than at the bottom.
+const BAG = { cy: 0.08, topHalfW: 0.2, bottomHalfW: 0.27, halfH: 0.22, radius: 0.045 };
+const HANDLE = { cy: -0.14, r: 0.11, half: 0.024 }; // thin arc above the bag
+const HOLE = { cy: 0.1, tip: 0.095, radius: 0.015 }; // diamond cut out of the bag
+const MASKABLE_SCALE = 0.78; // smaller, inside the maskable safe zone (radius 0.4)
 
 // ---- Shapes as signed distance functions (negative inside) -------------------
-function roundedBox(px, py, half, radius) {
+function roundedBox(px, py, half, radius, halfY = half) {
   const qx = Math.abs(px) - half + radius;
-  const qy = Math.abs(py) - half + radius;
+  const qy = Math.abs(py) - halfY + radius;
   const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0));
   return outside + Math.min(Math.max(qx, qy), 0) - radius;
+}
+
+function handle(x, y) {
+  // The top half of a ring; the flat ends tuck into the bag body.
+  const ring = Math.abs(Math.hypot(x, y - HANDLE.cy) - HANDLE.r) - HANDLE.half;
+  return Math.max(ring, y - (HANDLE.cy + 0.04));
+}
+
+function bagMark(x, y) {
+  // Taper: the half width grows from top to bottom (near enough a true distance).
+  const t = Math.min(Math.max((y - (BAG.cy - BAG.halfH)) / (2 * BAG.halfH), 0), 1);
+  const halfW = BAG.topHalfW + (BAG.bottomHalfW - BAG.topHalfW) * t;
+  const body = roundedBox(x, y - BAG.cy, halfW, BAG.radius, BAG.halfH);
+  const bag = Math.min(body, handle(x, y));
+  const hole = diamond(x, y - HOLE.cy, HOLE.tip, HOLE.radius);
+  return Math.max(bag, -hole);
 }
 
 function diamond(x, y, tip, radius) {
@@ -47,7 +66,7 @@ function diamond(x, y, tip, radius) {
 }
 
 // ---- Rasteriser ----------------------------------------------------------------
-function render(size, { rounded, tip }) {
+function render(size, { rounded, scale = 1 }) {
   const pixels = Buffer.alloc(size * size * 4);
   const aa = 1 / size; // one pixel, for edge smoothing
   const cover = (d) => Math.min(Math.max(0.5 - d / aa, 0), 1);
@@ -56,7 +75,7 @@ function render(size, { rounded, tip }) {
       const x = (i + 0.5) / size - 0.5;
       const y = (j + 0.5) / size - 0.5;
       const tile = rounded ? cover(roundedBox(x, y, 0.5, TILE_RADIUS)) : 1;
-      const mark = cover(diamond(x, y, tip, DIAMOND_RADIUS * (tip / DIAMOND)));
+      const mark = cover(bagMark(x / scale, y / scale) * scale);
       const o = (j * size + i) * 4;
       for (let c = 0; c < 3; c++) {
         pixels[o + c] = Math.round(PINE[c] + (VOLT[c] - PINE[c]) * mark);
@@ -114,14 +133,29 @@ function ico(images) {
   return Buffer.concat([head, ...images.map((i) => i.data)]);
 }
 
+// The tapered body inset by its corner radius; a round-joined stroke of twice the radius
+// brings it back out with rounded corners.
+function bodyPath() {
+  const r = (n) => Number((n * 100 + 50).toFixed(2));
+  const { cy, topHalfW, bottomHalfW, halfH, radius } = BAG;
+  const top = cy - halfH + radius;
+  const bottom = cy + halfH - radius;
+  const tw = topHalfW - radius;
+  const bw = bottomHalfW - radius;
+  return `M${r(-tw)} ${r(top)}H${r(tw)}L${r(bw)} ${r(bottom)}H${r(-bw)}Z`;
+}
+
 function svg() {
   const hex = (rgb) => `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-  const side = (DIAMOND / Math.SQRT2) * 2 * 100;
-  const start = 50 - side / 2;
-  const r = (n) => Number(n.toFixed(2));
+  const r = (n) => Number((n * 100 + 50).toFixed(2)); // -0.5..0.5 to 0..100
+  const d = (n) => Number((n * 100).toFixed(2)); // lengths
+  const side = (HOLE.tip / Math.SQRT2) * 2;
+  const hy = HANDLE.cy;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="${TILE_RADIUS * 100}" fill="${hex(PINE)}"/>
-  <rect x="${r(start)}" y="${r(start)}" width="${r(side)}" height="${r(side)}" rx="${DIAMOND_RADIUS * 100}" fill="${hex(VOLT)}" transform="rotate(45 50 50)"/>
+  <rect width="100" height="100" rx="${d(TILE_RADIUS)}" fill="${hex(PINE)}"/>
+  <path d="M${r(-HANDLE.r)} ${r(hy + 0.04)}V${r(hy)}A${d(HANDLE.r)} ${d(HANDLE.r)} 0 0 1 ${r(HANDLE.r)} ${r(hy)}V${r(hy + 0.04)}" fill="none" stroke="${hex(VOLT)}" stroke-width="${d(HANDLE.half * 2)}"/>
+  <path d="${bodyPath()}" fill="${hex(VOLT)}" stroke="${hex(VOLT)}" stroke-width="${d(BAG.radius * 2)}" stroke-linejoin="round"/>
+  <rect x="${r(-side / 2)}" y="${r(HOLE.cy - side / 2)}" width="${d(side)}" height="${d(side)}" rx="${d(HOLE.radius)}" fill="${hex(PINE)}" transform="rotate(45 50 ${r(HOLE.cy)})"/>
 </svg>
 `;
 }
@@ -129,13 +163,11 @@ function svg() {
 const make = (size, opts) => png(size, render(size, opts));
 const files = {
   'favicon.svg': svg(),
-  'favicon.ico': ico(
-    [16, 32].map((size) => ({ size, data: make(size, { rounded: true, tip: DIAMOND }) })),
-  ),
-  'apple-touch-icon.png': make(180, { rounded: false, tip: DIAMOND }),
-  'icon-192.png': make(192, { rounded: true, tip: DIAMOND }),
-  'icon-512.png': make(512, { rounded: true, tip: DIAMOND }),
-  'icon-maskable-512.png': make(512, { rounded: false, tip: MASKABLE_DIAMOND }),
+  'favicon.ico': ico([16, 32].map((size) => ({ size, data: make(size, { rounded: true }) }))),
+  'apple-touch-icon.png': make(180, { rounded: false }),
+  'icon-192.png': make(192, { rounded: true }),
+  'icon-512.png': make(512, { rounded: true }),
+  'icon-maskable-512.png': make(512, { rounded: false, scale: MASKABLE_SCALE }),
   'site.webmanifest': `${JSON.stringify(
     {
       id: '/',

@@ -4,6 +4,7 @@ import { CheckboxField } from '../../components/ui/Fields.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
+import { SaveIcon } from '../../components/ui/icons.js';
 
 const EMPTY = {
   label: '',
@@ -109,7 +110,7 @@ export function AddressForm({
         />
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={mutation.isPending} loadingText="Saving…">
+        <Button icon={SaveIcon} type="submit" loading={mutation.isPending} loadingText="Saving…">
           {submitLabel}
         </Button>
         {onCancel && (

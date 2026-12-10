@@ -5,6 +5,7 @@ import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
+import { SaveIcon } from '../../components/ui/icons.js';
 
 export function ProfilePage() {
   const { user, setUser } = useAuth();
@@ -61,7 +62,7 @@ export function ProfilePage() {
           onChange={update('phone')}
           error={errors.fieldErrors.phone}
         />
-        <Button type="submit" loading={submitting} loadingText="Saving…">
+        <Button icon={SaveIcon} type="submit" loading={submitting} loadingText="Saving…">
           Save changes
         </Button>
       </form>

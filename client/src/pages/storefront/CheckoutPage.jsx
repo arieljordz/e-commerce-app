@@ -18,6 +18,7 @@ import { QueryState } from '../../components/ui/QueryState.jsx';
 import { CHANNEL_LABELS } from '../../features/orders/orderStatus.js';
 import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
+import { AddIcon, CheckoutIcon, ClearIcon, VoucherIcon } from '../../components/ui/icons.js';
 
 const PAYMENT_LABELS = {
   cod: { title: 'Cash on delivery', detail: 'Pay the rider when your order arrives.' },
@@ -91,7 +92,12 @@ function AddressStep({ addresses, addressId, onSelect }) {
             ))}
           </fieldset>
           {addresses.length < 10 && (
-            <Button variant="link" className="text-sm" onClick={() => setAdding(true)}>
+            <Button
+              icon={AddIcon}
+              variant="link"
+              className="text-sm"
+              onClick={() => setAdding(true)}
+            >
               Add a new address
             </Button>
           )}
@@ -249,6 +255,7 @@ function CheckoutForm({ addresses }) {
                   ` applied: −${formatPHP(preview.data.voucher.discountCentavos)}`}
               </span>
               <Button
+                icon={ClearIcon}
                 variant="link"
                 onClick={() => {
                   setVoucherCode('');
@@ -273,7 +280,12 @@ function CheckoutForm({ addresses }) {
                 value={voucherInput}
                 onChange={(e) => setVoucherInput(e.target.value)}
               />
-              <Button type="submit" variant="secondary" disabled={!voucherInput.trim()}>
+              <Button
+                icon={VoucherIcon}
+                type="submit"
+                variant="secondary"
+                disabled={!voucherInput.trim()}
+              >
                 Apply
               </Button>
             </form>
@@ -341,6 +353,7 @@ function CheckoutForm({ addresses }) {
               )}
               <FormAlert>{place.error?.message}</FormAlert>
               <Button
+                icon={CheckoutIcon}
                 className="w-full py-3"
                 disabled={!addressId || quote.problems.length > 0 || preview.isFetching}
                 loading={place.isPending}

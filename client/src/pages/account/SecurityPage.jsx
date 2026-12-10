@@ -4,6 +4,7 @@ import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
+import { PasswordIcon } from '../../components/ui/icons.js';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirm: '' };
 
@@ -75,7 +76,7 @@ export function SecurityPage() {
           onChange={update('confirm')}
           error={errors.fieldErrors.confirm}
         />
-        <Button type="submit" loading={submitting} loadingText="Saving…">
+        <Button icon={PasswordIcon} type="submit" loading={submitting} loadingText="Saving…">
           Change password
         </Button>
       </form>

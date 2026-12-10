@@ -8,6 +8,7 @@ import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { formatPHP } from '../../utils/money.js';
 import { CHANNEL_LABELS } from '../../features/orders/orderStatus.js';
+import { PaymentFailedIcon, SuccessIcon } from '../../components/ui/icons.js';
 
 /**
  * Stand-in for the gateway's hosted payment page in development
@@ -59,6 +60,7 @@ export function SandboxPaymentPage() {
         <div className="space-y-3">
           <FormAlert>{complete.error?.message}</FormAlert>
           <Button
+            icon={SuccessIcon}
             className="w-full py-3"
             loading={complete.isPending && complete.variables === 'paid'}
             loadingText="Paying…"
@@ -68,6 +70,7 @@ export function SandboxPaymentPage() {
             Simulate successful payment
           </Button>
           <Button
+            icon={PaymentFailedIcon}
             variant="secondary"
             className="w-full"
             disabled={complete.isPending}

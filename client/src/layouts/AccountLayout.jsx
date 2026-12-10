@@ -1,13 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
+import {
+  AddressIcon,
+  ICON_SM,
+  NotificationsIcon,
+  OrdersIcon,
+  PasswordIcon,
+  ProfileIcon,
+  WishlistIcon,
+} from '../components/ui/icons.js';
 
 const links = [
-  { to: '/account', label: 'Profile', end: true },
-  { to: '/account/orders', label: 'Orders' },
-  { to: '/account/addresses', label: 'Addresses' },
-  { to: '/account/security', label: 'Password' },
-  { to: '/account/wishlist', label: 'Wishlist' },
-  { to: '/account/notifications', label: 'Notifications' },
+  { to: '/account', label: 'Profile', icon: ProfileIcon, end: true },
+  { to: '/account/orders', label: 'Orders', icon: OrdersIcon },
+  { to: '/account/addresses', label: 'Addresses', icon: AddressIcon },
+  { to: '/account/security', label: 'Password', icon: PasswordIcon },
+  { to: '/account/wishlist', label: 'Wishlist', icon: WishlistIcon },
+  { to: '/account/notifications', label: 'Notifications', icon: NotificationsIcon },
 ];
 
 export function AccountLayout() {
@@ -36,13 +45,14 @@ export function AccountLayout() {
                 to={link.to}
                 end={link.end}
                 className={({ isActive }) =>
-                  `block border-b-2 px-3 py-3 text-sm whitespace-nowrap md:rounded md:border-b-0 md:py-2 ${
+                  `flex items-center gap-2 border-b-2 px-3 py-3 text-sm whitespace-nowrap md:rounded md:border-b-0 md:py-2 ${
                     isActive
                       ? 'border-volt font-semibold text-forest md:bg-mint'
                       : 'border-transparent text-slate-600 hover:text-forest md:hover:bg-slate-50'
                   }`
                 }
               >
+                <link.icon size={ICON_SM} className="shrink-0" />
                 {link.label}
               </NavLink>
             </li>

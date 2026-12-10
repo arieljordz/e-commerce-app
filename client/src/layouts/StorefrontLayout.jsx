@@ -13,12 +13,23 @@ import { useUnreadCount } from '../features/notifications/queries.js';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
 import { InstallAppButton } from '../features/pwa/InstallAppButton.jsx';
 import { OfflineNotice } from '../features/pwa/OfflineNotice.jsx';
+import {
+  AccountIcon,
+  CartIcon,
+  DashboardIcon,
+  HomeIcon,
+  ICON_MD,
+  InviteIcon,
+  ShopIcon,
+  SignInIcon,
+  WishlistIcon,
+} from '../components/ui/icons.js';
 
 const MENU_ID = 'site-menu';
 
 // One set of links: a stacked menu below `lg`, an inline row from `lg` up.
 function navClass({ isActive }) {
-  return `block rounded-md px-3 py-3 text-base underline-offset-8 lg:inline-block lg:px-2 lg:py-1 lg:text-sm ${
+  return `flex items-center gap-3 rounded-md px-3 py-3 text-base underline-offset-8 lg:inline-flex lg:gap-1.5 lg:px-2 lg:py-1 lg:text-sm ${
     isActive
       ? 'bg-mint font-semibold text-forest lg:bg-transparent lg:underline lg:decoration-volt lg:decoration-[3px]'
       : 'text-slate-700 hover:bg-mint hover:text-forest lg:text-slate-600 lg:hover:bg-transparent lg:hover:underline lg:hover:decoration-volt lg:hover:decoration-2'
@@ -35,14 +46,16 @@ function AccountNav() {
       <>
         <li>
           <NavLink to="/login" className={navClass}>
+            <SignInIcon size={ICON_MD} className="shrink-0" />
             Sign in
           </NavLink>
         </li>
         <li className="pt-2 lg:pt-0">
           <Link
             to="/register"
-            className="block rounded-md bg-volt px-3 py-3 text-center text-base font-semibold text-pine hover:bg-volt-strong lg:inline-block lg:py-1.5 lg:text-sm"
+            className="flex items-center justify-center gap-2 rounded-md bg-volt px-3 py-3 text-base font-semibold text-pine hover:bg-volt-strong lg:inline-flex lg:py-1.5 lg:text-sm"
           >
+            <InviteIcon size={ICON_MD} className="shrink-0 lg:hidden" />
             Create account
           </Link>
         </li>
@@ -55,43 +68,39 @@ function AccountNav() {
       {user.role === 'admin' && (
         <li>
           <NavLink to="/admin" className={navClass}>
+            <DashboardIcon size={ICON_MD} className="shrink-0" />
             Admin
           </NavLink>
         </li>
       )}
+      {/* From lg these three are icon-only: the text stays for screen readers (and as a tooltip). */}
       {user.role === 'customer' && (
-        <li>
-          <NotificationsLink className={navClass} />
-        </li>
+        <>
+          <li>
+            <NavLink to="/account/wishlist" title="Wishlist" className={navClass}>
+              <WishlistIcon size={ICON_MD} className="shrink-0" />
+              <span className="lg:sr-only">Wishlist</span>
+            </NavLink>
+          </li>
+          <li>
+            <NotificationsLink className={navClass} icon compact />
+          </li>
+        </>
       )}
       <li>
-        <NavLink to="/account" className={navClass}>
-          Account
+        <NavLink to="/account" title="Account" className={navClass}>
+          <AccountIcon size={ICON_MD} className="shrink-0" />
+          <span className="lg:sr-only">Account</span>
         </NavLink>
       </li>
       <li>
-        <SignOutButton className="w-full px-3 py-3 text-left text-base lg:w-auto lg:px-2 lg:py-1 lg:text-sm" />
+        <SignOutButton
+          icon
+          iconSize={ICON_MD}
+          className="w-full gap-3 px-3 py-3 text-left text-base lg:w-auto lg:gap-1.5 lg:px-2 lg:py-1 lg:text-sm"
+        />
       </li>
     </>
-  );
-}
-
-function CartIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-6 w-6"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6" />
-      <circle cx="9" cy="20" r="1.3" />
-      <circle cx="17" cy="20" r="1.3" />
-    </svg>
   );
 }
 
@@ -132,11 +141,13 @@ export function StorefrontLayout() {
             <ul className="flex flex-col gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2">
               <li>
                 <NavLink to="/" end className={navClass}>
+                  <HomeIcon size={ICON_MD} className="shrink-0" />
                   Home
                 </NavLink>
               </li>
               <li>
                 <NavLink to="/products" className={navClass}>
+                  <ShopIcon size={ICON_MD} className="shrink-0" />
                   Shop
                 </NavLink>
               </li>
@@ -155,7 +166,7 @@ export function StorefrontLayout() {
                   isActive ? 'font-semibold text-forest' : 'text-slate-700'
                 }`
               }
-              icon={<CartIcon />}
+              icon={<CartIcon size={ICON_MD + 2} className="shrink-0" />}
             />
             <MenuToggle
               open={menu.open}

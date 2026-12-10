@@ -8,6 +8,7 @@ import { AddressForm, AddressLines } from '../../features/orders/AddressForm.jsx
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
+import { AddIcon, AddressIcon, DeleteIcon, EditIcon } from '../../components/ui/icons.js';
 
 const MAX_ADDRESSES = 10;
 
@@ -27,7 +28,7 @@ function AddressCard({ address, onEdit }) {
       </div>
       <AddressLines address={address} />
       <div className="flex flex-wrap gap-4">
-        <Button variant="link" className="text-sm" onClick={onEdit}>
+        <Button icon={EditIcon} variant="link" className="text-sm" onClick={onEdit}>
           Edit<span className="sr-only"> {name}</span>
         </Button>
         {!address.isDefault && (
@@ -41,6 +42,7 @@ function AddressCard({ address, onEdit }) {
           </Button>
         )}
         <Button
+          icon={DeleteIcon}
           variant="link"
           className="text-sm text-red-700"
           loading={remove.isPending}
@@ -89,6 +91,7 @@ export function AddressesPage() {
         <h1 className="text-2xl font-bold tracking-tight">Addresses</h1>
         {addresses.data && addresses.data.length < MAX_ADDRESSES && (
           <Button
+            icon={AddIcon}
             onClick={() => {
               create.reset();
               setEditing('new');
@@ -114,7 +117,7 @@ export function AddressesPage() {
               ))}
             </ul>
           ) : (
-            <EmptyState title="No saved addresses">
+            <EmptyState icon={AddressIcon} title="No saved addresses">
               Add one to check out faster. You can save up to {MAX_ADDRESSES}.
             </EmptyState>
           )

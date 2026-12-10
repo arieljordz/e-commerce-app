@@ -11,6 +11,26 @@ export const ICON_SM = 16;
 export const ICON_MD = 20;
 export const ICON_LG = 24;
 
+// Storefront and account
+export { default as HomeIcon } from 'lucide-react/icons/house';
+export { default as ShopIcon } from 'lucide-react/icons/store';
+export { default as CartIcon } from 'lucide-react/icons/shopping-cart';
+export { default as WishlistIcon } from 'lucide-react/icons/heart';
+export { default as AccountIcon } from 'lucide-react/icons/circle-user';
+export { default as ProfileIcon } from 'lucide-react/icons/user-round';
+export { default as AddressIcon } from 'lucide-react/icons/map-pin';
+export { default as PasswordIcon } from 'lucide-react/icons/key-round';
+export { default as SignInIcon } from 'lucide-react/icons/log-in';
+export { default as CheckoutIcon } from 'lucide-react/icons/lock';
+export { default as VoucherIcon } from 'lucide-react/icons/tag';
+export { default as MinusIcon } from 'lucide-react/icons/minus';
+export { default as MenuIcon } from 'lucide-react/icons/menu';
+export { default as CloseIcon } from 'lucide-react/icons/x';
+export { default as LightIcon } from 'lucide-react/icons/sun';
+export { default as DarkIcon } from 'lucide-react/icons/moon';
+export { default as SystemIcon } from 'lucide-react/icons/monitor';
+export { default as MarkReadIcon } from 'lucide-react/icons/check-check';
+export { default as NextStepIcon } from 'lucide-react/icons/arrow-right';
 // Admin areas
 export { default as DashboardIcon } from 'lucide-react/icons/layout-dashboard';
 export { default as OrdersIcon } from 'lucide-react/icons/shopping-bag';
@@ -63,4 +83,3 @@ export { default as CancelledIcon } from 'lucide-react/icons/ban';
 export { default as CashIcon } from 'lucide-react/icons/banknote';
 export { default as PaidIcon } from 'lucide-react/icons/credit-card';
 export { default as PaymentFailedIcon } from 'lucide-react/icons/circle-x';
-

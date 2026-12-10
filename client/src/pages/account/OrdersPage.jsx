@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { useOrders } from '../../features/orders/queries.js';
-import { ICON_SM } from '../../components/ui/icons.js';
+import { ICON_SM, OrdersIcon } from '../../components/ui/icons.js';
 import {
   ORDER_STATUS_ICONS,
   STATUS_TONES,
@@ -75,7 +75,7 @@ export function OrdersPage() {
               />
             </div>
           ) : (
-            <EmptyState title="No orders yet">
+            <EmptyState icon={OrdersIcon} title="No orders yet">
               <Link to="/products" className="underline">
                 Start shopping
               </Link>
