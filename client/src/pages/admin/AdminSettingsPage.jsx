@@ -94,6 +94,9 @@ function SettingsForm({ settings }) {
     setForm((f) => ({ ...f, [key]: value }));
   };
 
+  // Compared with the saved values so the save bar can say whether anything changed.
+  const dirty = JSON.stringify(form) !== JSON.stringify(toForm(settings));
+
   function submit(event) {
     event.preventDefault();
     const { body, errors: found } = toBody(form, settings.version);
@@ -122,7 +125,6 @@ function SettingsForm({ settings }) {
           Reload the latest settings
         </Button>
       )}
-      {save.isSuccess && <FormAlert tone="success">Settings saved.</FormAlert>}
 
       {/* Desktop: panels two by two (Shipping | COD, Store details | Online payment), each
           pair stretched to the same height. Phones/tablets: one column in the same order.
@@ -137,6 +139,8 @@ function SettingsForm({ settings }) {
               <TextField
                 label="Shipping fee (₱)"
                 inputMode="decimal"
+                placeholder="0.00"
+                hint="Enter 0 to never charge shipping."
                 value={form.shippingFee}
                 onChange={set('shippingFee')}
                 error={errors.shippingFeeCentavos}
@@ -144,6 +148,7 @@ function SettingsForm({ settings }) {
               <TextField
                 label="Free shipping from (₱)"
                 inputMode="decimal"
+                placeholder="e.g. 1500.00"
                 hint="Leave empty for no free shipping."
                 value={form.freeShippingThreshold}
                 onChange={set('freeShippingThreshold')}
@@ -163,6 +168,7 @@ function SettingsForm({ settings }) {
             <TextField
               label="Maximum COD order total (₱)"
               inputMode="decimal"
+              disabled={!form.codEnabled}
               hint={`Orders above this must be paid online. Currently ${formatPHP(settings.codMaxOrderTotalCentavos)}.`}
               value={form.codMax}
               onChange={set('codMax')}
@@ -179,6 +185,7 @@ function SettingsForm({ settings }) {
             <div className="grid gap-4 @md:grid-cols-2">
               <TextField
                 label="Store name"
+                className="@md:col-span-2"
                 maxLength={100}
                 value={form.storeName}
                 onChange={set('storeName')}
@@ -209,10 +216,10 @@ function SettingsForm({ settings }) {
         >
           <div className="space-y-4">
             {!settings.onlinePaymentConfigured && (
-              <p className="text-sm text-amber-800">
+              <FormAlert tone="warning">
                 No payment gateway is configured on the server. Set the gateway keys in the API
-                deployment's environment, then turn this on.
-              </p>
+                deployment&apos;s environment, then turn this on.
+              </FormAlert>
             )}
             <CheckboxField
               label="Offer GCash and Maya"
@@ -223,6 +230,7 @@ function SettingsForm({ settings }) {
             <TextField
               label="Hold unpaid orders for (minutes)"
               inputMode="numeric"
+              disabled={!form.onlinePaymentEnabled}
               hint="Stock is reserved for this long while the customer pays (10–120)."
               value={form.onlinePaymentHoldMinutes}
               onChange={set('onlinePaymentHoldMinutes')}
@@ -231,9 +239,42 @@ function SettingsForm({ settings }) {
           </div>
         </Panel>
       </div>
-      <Button icon={SaveIcon} type="submit" loading={save.isPending} loadingText="Saving…">
-        Save settings
-      </Button>
+      {/* Save bar: stays at the bottom of the screen so Save is always in reach, and says
+          whether there is anything to save. Bleeds to the main area's edges. */}
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/85 lg:-mx-8 lg:px-8">
+        <p aria-live="polite" className="text-sm text-slate-600">
+          {save.isPending
+            ? 'Saving…'
+            : dirty
+              ? 'You have unsaved changes.'
+              : save.isSuccess
+                ? 'Settings saved.'
+                : 'All changes saved.'}
+        </p>
+        <div className="flex gap-2">
+          {dirty && !save.isPending && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                save.reset();
+                setLocalErrors({});
+                setForm(toForm(settings));
+              }}
+            >
+              Discard changes
+            </Button>
+          )}
+          <Button
+            icon={SaveIcon}
+            type="submit"
+            loading={save.isPending}
+            loadingText="Saving…"
+            disabled={!dirty}
+          >
+            Save settings
+          </Button>
+        </div>
+      </div>
     </form>
   );
 }
@@ -241,7 +282,7 @@ function SettingsForm({ settings }) {
 export function AdminSettingsPage() {
   const settings = useQuery({ queryKey: settingsKey, queryFn: getStoreSettings });
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">Store settings</h1>
       <QueryState query={settings} loadingLabel="Loading settings…">
         {(data) => <SettingsForm settings={data} />}
