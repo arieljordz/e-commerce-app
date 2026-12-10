@@ -136,17 +136,20 @@ function WorkQueue({ d }) {
 
 function StatusRow({ status, count, max, tone }) {
   const width = max ? Math.max((count / max) * 100, count ? 4 : 0) : 0;
+  const label = ORDER_STATUS_LABELS[status] ?? status;
   return (
     <li>
       <Link
         to={`/admin/orders?status=${status}`}
-        className="grid grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-3 rounded px-1 py-1.5 text-sm hover:bg-mint"
+        className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-2 rounded px-1 py-2 text-sm hover:bg-mint sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] sm:gap-3 sm:py-1.5"
       >
-        <span className="truncate text-slate-700">{ORDER_STATUS_LABELS[status] ?? status}</span>
+        <span className="truncate text-slate-700" title={label}>
+          {label}
+        </span>
         <span aria-hidden="true" className="h-2 rounded-full bg-slate-100">
           <span className={`block h-2 rounded-full ${tone}`} style={{ width: `${width}%` }} />
         </span>
-        <span className="text-right font-medium tabular-nums">{count}</span>
+        <span className="min-w-8 text-right font-medium tabular-nums">{count}</span>
       </Link>
     </li>
   );
@@ -188,7 +191,7 @@ function LowestStock({ lowStock }) {
       aria-labelledby="lowest-stock"
       className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6"
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="lowest-stock" className="text-lg font-semibold">
           Lowest stock
         </h2>
@@ -210,10 +213,10 @@ function LowestStock({ lowStock }) {
             const options = (v.optionValues ?? []).map((o) => o.value).join(', ');
             return (
               <li key={v.variantId}>
-                <div className="flex items-baseline justify-between gap-3 text-sm">
+                <div className="flex items-start justify-between gap-3 text-sm">
                   <Link
                     to={`/admin/products/${v.productId}`}
-                    className="min-w-0 truncate font-medium hover:text-forest hover:underline"
+                    className="line-clamp-2 min-w-0 font-medium break-words hover:text-forest hover:underline"
                   >
                     {v.productName ?? v.sku}
                     {options && <span className="font-normal text-slate-500"> ({options})</span>}
@@ -225,13 +228,18 @@ function LowestStock({ lowStock }) {
                   </span>
                 </div>
                 <div className="mt-1.5 flex items-center gap-3">
-                  <span aria-hidden="true" className="h-1.5 flex-1 rounded-full bg-slate-100">
+                  <span aria-hidden="true" className="h-1.5 min-w-12 flex-1 rounded-full bg-slate-100">
                     <span
                       className={`block h-1.5 rounded-full ${out ? 'bg-red-600' : 'bg-amber-500'}`}
                       style={{ width: `${out ? 100 : Math.max(ratio * 100, 6)}%` }}
                     />
                   </span>
-                  <span className="shrink-0 font-mono text-xs text-slate-500">{v.sku}</span>
+                  <span
+                    className="max-w-[55%] min-w-0 truncate font-mono text-xs text-slate-500"
+                    title={v.sku}
+                  >
+                    {v.sku}
+                  </span>
                 </div>
                 <span className="sr-only">Alert level {v.lowStockThreshold}</span>
               </li>
@@ -255,11 +263,13 @@ export function AdminDashboardPage() {
       <QueryState query={dashboard} loadingLabel="Loading summary…">
         {(d) => (
           <div className="space-y-6">
-            <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+            {/* Explicit minmax(0, …) columns: a plain `grid` sizes its implicit column to
+                the widest no-wrap text (long product names, SKUs), overflowing on phones. */}
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <SalesPanel d={d} />
               <WorkQueue d={d} />
             </div>
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <OrdersByStatus counts={d.ordersByStatus} />
               <LowestStock lowStock={d.lowStock} />
             </div>
