@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyBasisPoints,
   assertCentavos,
+  formatPHP,
   multiplyCentavos,
   parsePesos,
   sumCentavos,
@@ -37,5 +38,21 @@ describe('money', () => {
     expect(() => parsePesos('1.234')).toThrow(TypeError);
     expect(() => parsePesos('-5')).toThrow(TypeError);
     expect(() => parsePesos('abc')).toThrow(TypeError);
+  });
+
+  it('formats centavos as pesos with separators and two decimals', () => {
+    expect(formatPHP(0)).toBe('₱0.00');
+    expect(formatPHP(50)).toBe('₱0.50');
+    expect(formatPHP(12550)).toBe('₱125.50');
+    expect(formatPHP(125050)).toBe('₱1,250.50');
+    expect(formatPHP(100000000)).toBe('₱1,000,000.00');
+    expect(formatPHP(-12550)).toBe('−₱125.50');
+  });
+
+  it('formats invalid amounts as an empty string instead of throwing', () => {
+    expect(formatPHP(12.5)).toBe('');
+    expect(formatPHP(null)).toBe('');
+    expect(formatPHP(undefined)).toBe('');
+    expect(formatPHP('12550')).toBe('');
   });
 });

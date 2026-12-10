@@ -59,6 +59,10 @@ describe('fulfilment', () => {
       .send({ to: 'delivered', collectedAmountCentavos: 50000 });
     expect(short.status).toBe(409);
     expect(short.body.error.code).toBe('COLLECTION_AMOUNT_MISMATCH');
+    expect(short.body.error.message).toBe(
+      'Confirm the amount collected: ₱650.00 is due on this order',
+    );
+    expect(short.body.error.details).toEqual({ totalCentavos: 65000 });
 
     const res = await advance(admin, orderNumber, [
       { to: 'delivered', collectedAmountCentavos: 65000 },

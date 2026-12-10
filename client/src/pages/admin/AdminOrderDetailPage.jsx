@@ -23,7 +23,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
-import { formatPHP, pesosToCentavos } from '../../utils/money.js';
+import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/money.js';
 import {
   BackIcon,
   DeliveredIcon,
@@ -227,7 +227,7 @@ function CancelPanel({ order }) {
 }
 
 function ShippingFeePanel({ order }) {
-  const [fee, setFee] = useState((order.shippingFeeCentavos / 100).toFixed(2));
+  const [fee, setFee] = useState(centavosToPesosInput(order.shippingFeeCentavos));
   const change = useOrderAction(order.orderNumber, (body) =>
     changeShippingFee(order.orderNumber, body),
   );
@@ -251,7 +251,7 @@ function ShippingFeePanel({ order }) {
 }
 
 function RefundPanel({ order }) {
-  const [amount, setAmount] = useState((order.totalCentavos / 100).toFixed(2));
+  const [amount, setAmount] = useState(centavosToPesosInput(order.totalCentavos));
   const [reference, setReference] = useState('');
   const refund = useOrderAction(order.orderNumber, (body) => recordRefund(order.orderNumber, body));
   return (

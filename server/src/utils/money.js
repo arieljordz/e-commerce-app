@@ -48,3 +48,18 @@ export function parsePesos(input) {
   const centavos = Number(pesos) * 100 + Number(fraction.padEnd(2, '0'));
   return assertCentavos(centavos);
 }
+
+/**
+ * Formats centavos for people to read, matching the client's formatPHP:
+ * 12550 -> "₱125.50", 100000000 -> "₱1,000,000.00". Integer arithmetic only.
+ * Returns '' for anything that is not a safe integer so a message never
+ * crashes the request that builds it.
+ */
+export function formatPHP(centavos) {
+  if (!Number.isSafeInteger(centavos)) return '';
+  const sign = centavos < 0 ? '−' : '';
+  const abs = Math.abs(centavos);
+  const pesos = String(Math.trunc(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fraction = String(abs % 100).padStart(2, '0');
+  return `${sign}₱${pesos}.${fraction}`;
+}

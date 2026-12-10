@@ -1,3 +1,5 @@
+import { formatPHP } from '../../utils/money.js';
+
 export function passwordResetEmail({ to, name, resetUrl, expiresInMinutes }) {
   return {
     to,
@@ -13,9 +15,6 @@ export function passwordResetEmail({ to, name, resetUrl, expiresInMinutes }) {
     ].join('\n'),
   };
 }
-
-const peso = (centavos) =>
-  `₱${Math.trunc(centavos / 100).toLocaleString('en-PH')}.${String(centavos % 100).padStart(2, '0')}`;
 
 /** Order status change (shipped, delivered, cancelled, …). Plain text. */
 export function orderUpdateEmail({ to, name, order, title, body, appUrl }) {
@@ -46,16 +45,16 @@ export function orderConfirmationEmail({ order, appUrl }) {
       '',
       ...order.items.map(
         (item) =>
-          `- ${item.productName}${item.variantLabel ? ` (${item.variantLabel})` : ''} × ${item.quantity}: ${peso(item.lineTotalCentavos)}`,
+          `- ${item.productName}${item.variantLabel ? ` (${item.variantLabel})` : ''} × ${item.quantity}: ${formatPHP(item.lineTotalCentavos)}`,
       ),
       '',
-      `Subtotal: ${peso(order.subtotalCentavos)}`,
-      ...(order.discountCentavos ? [`Discount: −${peso(order.discountCentavos)}`] : []),
-      `Shipping: ${peso(order.shippingFeeCentavos)}`,
-      `Total: ${peso(order.totalCentavos)}`,
+      `Subtotal: ${formatPHP(order.subtotalCentavos)}`,
+      ...(order.discountCentavos ? [`Discount: −${formatPHP(order.discountCentavos)}`] : []),
+      `Shipping: ${formatPHP(order.shippingFeeCentavos)}`,
+      `Total: ${formatPHP(order.totalCentavos)}`,
       '',
       order.paymentMethod === 'cod'
-        ? `Payment: cash on delivery. Please prepare ${peso(order.totalCentavos)}.`
+        ? `Payment: cash on delivery. Please prepare ${formatPHP(order.totalCentavos)}.`
         : `Payment: paid online${order.paymentChannel ? ` (${order.paymentChannel === 'maya' ? 'Maya' : 'GCash'})` : ''}.`,
       '',
       'Ship to:',

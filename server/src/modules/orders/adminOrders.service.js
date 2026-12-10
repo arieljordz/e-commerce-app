@@ -5,6 +5,7 @@ import { Payment, toPaymentDto } from '../payments/payment.model.js';
 import { AuditLog } from '../audit-logs/auditLog.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { escapeRegex, pageMeta } from '../../utils/schemas.js';
+import { formatPHP } from '../../utils/money.js';
 import { ORDER_NUMBER_PATTERN } from './orderNumber.js';
 
 /**
@@ -155,7 +156,7 @@ export function createAdminOrdersService({
         if (input.collectedAmountCentavos !== current.totalCentavos) {
           throw ApiError.conflict(
             'COLLECTION_AMOUNT_MISMATCH',
-            `Confirm the amount collected: ${current.totalCentavos} centavos is due on this order`,
+            `Confirm the amount collected: ${formatPHP(current.totalCentavos)} is due on this order`,
             { totalCentavos: current.totalCentavos },
           );
         }
@@ -329,7 +330,7 @@ export function createAdminOrdersService({
           action: 'order.shipping_fee_changed',
           entityType: 'order',
           entityId: order._id,
-          summary: `${order.orderNumber}: shipping ${current.shippingFeeCentavos} → ${shippingFeeCentavos} centavos (${reason})`,
+          summary: `${order.orderNumber}: shipping ${formatPHP(current.shippingFeeCentavos)} → ${formatPHP(shippingFeeCentavos)} (${reason})`,
           changes: {
             before: {
               shippingFeeCentavos: current.shippingFeeCentavos,
@@ -346,7 +347,7 @@ export function createAdminOrdersService({
     await notificationsService?.orderNotice(
       updated,
       'Shipping fee updated',
-      `${reason}. Your new total is ₱${(totalCentavos / 100).toFixed(2)}, paid on delivery.`,
+      `${reason}. Your new total is ${formatPHP(totalCentavos)}, paid on delivery.`,
     );
     return detail(updated);
   }
@@ -386,7 +387,7 @@ export function createAdminOrdersService({
           action: 'order.refund_recorded',
           entityType: 'order',
           entityId: order._id,
-          summary: `${order.orderNumber}: refund of ${amountCentavos} centavos recorded (${providerReference})`,
+          summary: `${order.orderNumber}: refund of ${formatPHP(amountCentavos)} recorded (${providerReference})`,
           changes: {
             before: { paymentStatus: 'refund_pending' },
             after: { paymentStatus: 'refunded', amountCentavos, providerReference },
@@ -400,7 +401,7 @@ export function createAdminOrdersService({
     await notificationsService?.orderNotice(
       updated,
       'Refund issued',
-      `₱${(amountCentavos / 100).toFixed(2)} was refunded to your ${
+      `${formatPHP(amountCentavos)} was refunded to your ${
         updated.paymentChannel === 'maya' ? 'Maya' : 'GCash'
       } account. It may take a few days to appear.`,
       'payment',
