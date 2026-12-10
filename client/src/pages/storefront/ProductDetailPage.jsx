@@ -21,9 +21,11 @@ function Gallery({ images, name }) {
     return <div className="aspect-square rounded-lg bg-slate-100" aria-hidden="true" />;
   }
   const current = images[Math.min(index, images.length - 1)];
+  // Phones/tablets: thumbnails scroll in a row under the photo. Desktop: they become a
+  // rail beside it, so the photo keeps its width without growing taller.
   return (
-    <div className="space-y-3">
-      <div className="aspect-square overflow-hidden rounded-lg bg-slate-100">
+    <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-start">
+      <div className="aspect-square min-w-0 flex-1 overflow-hidden rounded-lg bg-slate-100">
         <img
           src={imageUrl(current.url, { width: 900 })}
           alt={current.alt || name}
@@ -31,9 +33,12 @@ function Gallery({ images, name }) {
         />
       </div>
       {images.length > 1 && (
-        <ul className="flex gap-2 overflow-x-auto" aria-label="Product images">
+        <ul
+          className="flex shrink-0 gap-2 overflow-x-auto p-0.5 lg:max-h-[calc(100dvh-10rem)] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto"
+          aria-label="Product images"
+        >
           {images.map((image, i) => (
-            <li key={image.id}>
+            <li key={image.id} className="shrink-0">
               <button
                 type="button"
                 onClick={() => setIndex(i)}
@@ -123,9 +128,14 @@ function ProductView({ product }) {
           </ol>
         </nav>
       )}
-      <div className="grid gap-8 md:grid-cols-2">
-        <Gallery images={product.images} name={product.name} />
-        <div className="space-y-6">
+      {/* From tablet width up the photo stays in view (below the sticky header) while the
+          details, description and reviews scroll beside it, so the column next to a tall
+          photo is never left empty. On phones everything stacks in reading order. */}
+      <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:gap-12">
+        <div className="min-w-0 md:sticky md:top-24 md:self-start">
+          <Gallery images={product.images} name={product.name} />
+        </div>
+        <div className="min-w-0 space-y-6">
           <div className="space-y-2">
             {product.brand && <p className="text-sm text-slate-500">{product.brand}</p>}
             <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
@@ -176,13 +186,14 @@ function ProductView({ product }) {
               <p className="text-sm whitespace-pre-line text-slate-700">{product.description}</p>
             </section>
           )}
+
+          <ProductReviews
+            slug={product.slug}
+            ratingAverage={product.ratingAverage ?? 0}
+            ratingCount={product.ratingCount ?? 0}
+          />
         </div>
       </div>
-      <ProductReviews
-        slug={product.slug}
-        ratingAverage={product.ratingAverage ?? 0}
-        ratingCount={product.ratingCount ?? 0}
-      />
     </div>
   );
 }
