@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
+import { StoreMark } from '../components/StoreMark.jsx';
 import { RouteTitle } from '../components/RouteTitle.jsx';
 import { MenuToggle } from '../components/ui/MenuToggle.jsx';
 import { useNavMenu } from '../components/ui/useNavMenu.js';
@@ -122,9 +123,9 @@ export function StorefrontLayout() {
             to="/"
             className="group flex min-h-11 min-w-0 flex-1 items-center md:max-w-64 md:flex-none gap-2 text-lg font-bold tracking-tight"
           >
-            <span
-              aria-hidden="true"
-              className="inline-block h-3 w-3 shrink-0 rotate-45 rounded-[3px] bg-volt ring-2 ring-pine transition-transform group-hover:rotate-[135deg] motion-reduce:transition-none"
+            <StoreMark
+              size={32}
+              className="transition-transform group-hover:-rotate-6 motion-reduce:transition-none"
             />
             {/* Admin-set names can be up to 100 characters: cap at two lines. */}
             <span className="line-clamp-2 break-words">{storeName}</span>

@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
+import { StoreMark } from '../components/StoreMark.jsx';
 import { RouteTitle } from '../components/RouteTitle.jsx';
 import { PageLoading } from '../components/ui/PageLoading.jsx';
 import { MenuToggle } from '../components/ui/MenuToggle.jsx';
@@ -65,10 +66,7 @@ export function AdminLayout() {
         {/* From lg the sidebar is narrow: the name takes the full width, "View store" goes below. */}
         <div className="flex items-center gap-2 px-4 py-2 lg:flex-wrap lg:gap-y-0 lg:py-4">
           <Link to="/admin" className="flex min-h-11 min-w-0 items-center gap-2 lg:basis-full">
-            <span
-              aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px] bg-volt ring-2 ring-pine"
-            />
+            <StoreMark size={28} />
             <span className="min-w-0">
               {/* Admin-set names can be up to 100 characters: cap at two lines. */}
               <span className="line-clamp-2 font-bold tracking-tight break-words">
