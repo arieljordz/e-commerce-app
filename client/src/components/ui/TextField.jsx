@@ -1,25 +1,40 @@
 import { useId } from 'react';
 
-export function TextField({ label, error, hint, id, className = '', ...inputProps }) {
+/**
+ * Labelled input with optional hint and error. `trailing` renders inside the right edge of
+ * the input (e.g. a show-password button) and receives the input's id.
+ */
+export function TextField({ label, error, hint, id, className = '', trailing, ...inputProps }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
+
+  const input = (
+    <input
+      id={inputId}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+      className={`block w-full rounded-md border px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 disabled:bg-slate-50 ${
+        trailing ? 'pr-12' : 'mt-1'
+      } ${error ? 'border-red-600' : 'border-slate-300'}`}
+      {...inputProps}
+    />
+  );
 
   return (
     <div className={className}>
       <label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
         {label}
       </label>
-      <input
-        id={inputId}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
-        className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 disabled:bg-slate-50 ${
-          error ? 'border-red-600' : 'border-slate-300'
-        }`}
-        {...inputProps}
-      />
+      {trailing ? (
+        <div className="relative mt-1">
+          {input}
+          <div className="absolute inset-y-0 right-0 flex items-center">{trailing(inputId)}</div>
+        </div>
+      ) : (
+        input
+      )}
       {hint && (
         <p id={hintId} className="mt-1 text-xs text-slate-500">
           {hint}

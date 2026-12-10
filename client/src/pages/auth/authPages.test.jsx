@@ -31,6 +31,25 @@ describe('LoginPage', () => {
     });
   });
 
+  it('hints the email format and lets the user show and hide the password', async () => {
+    mockSession(null);
+    renderApp('/login');
+    await screen.findByRole('heading', { name: 'Sign in' });
+    expect(screen.getByLabelText('Email')).toHaveAttribute('placeholder', 'you@example.com');
+
+    const password = screen.getByLabelText('Password');
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    expect(password).toHaveAttribute('type', 'password');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(toggle);
+    expect(password).toHaveAttribute('type', 'text');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(toggle);
+    expect(password).toHaveAttribute('type', 'password');
+  });
+
   it('ignores an off-site redirect target', async () => {
     mockSession(null, { 'POST /auth/login': [200, { data: { user: customerUser } }] });
     const router = renderApp('/login?redirect=%2F%2Fevil.example');
