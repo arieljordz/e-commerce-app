@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { SkipLink } from '../components/SkipLink.jsx';
 import { StoreMark } from '../components/StoreMark.jsx';
 import { RouteTitle } from '../components/RouteTitle.jsx';
@@ -37,8 +37,17 @@ function navClass({ isActive }) {
   }`;
 }
 
+// Account pages that have their own header link. On these only that link is highlighted,
+// not Account as well; Account stays highlighted on the rest (profile, orders, addresses…).
+const OWN_HEADER_LINKS = ['/account/wishlist', '/account/notifications'];
+
+function isUnder(pathname, path) {
+  return pathname === path || pathname.startsWith(`${path}/`);
+}
+
 function AccountNav() {
   const { status, user } = useAuth();
+  const { pathname } = useLocation();
   // Render nothing while the session is being checked to avoid a sign-in/sign-out flicker.
   if (status === 'loading') return null;
 
@@ -63,6 +72,10 @@ function AccountNav() {
       </>
     );
   }
+
+  const accountActive =
+    isUnder(pathname, '/account') &&
+    !(user.role === 'customer' && OWN_HEADER_LINKS.some((path) => isUnder(pathname, path)));
 
   return (
     <>
@@ -89,10 +102,15 @@ function AccountNav() {
         </>
       )}
       <li>
-        <NavLink to="/account" title="Account" className={navClass}>
+        <Link
+          to="/account"
+          title="Account"
+          aria-current={accountActive ? 'page' : undefined}
+          className={navClass({ isActive: accountActive })}
+        >
           <AccountIcon size={ICON_MD} className="shrink-0" />
           <span className="lg:sr-only">Account</span>
-        </NavLink>
+        </Link>
       </li>
       <li>
         <SignOutButton
