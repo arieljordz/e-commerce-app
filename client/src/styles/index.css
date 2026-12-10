@@ -94,6 +94,38 @@ body {
   }
 }
 
+/*
+ * Hand cursor on everything clickable. Tailwind v4's preflight resets buttons to the
+ * default arrow, so restore the pointer here. In @layer base so utilities such as
+ * `disabled:cursor-not-allowed` still win.
+ */
+@layer base {
+  a[href],
+  button,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  summary,
+  select,
+  label:has(input[type='checkbox'], input[type='radio']),
+  input[type='button'],
+  input[type='submit'],
+  input[type='reset'],
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='file'],
+  input[type='file']::file-selector-button {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled='true'],
+  label:has(input:disabled) {
+    cursor: not-allowed;
+  }
+}
+
 /* Visible keyboard focus everywhere; mouse clicks don't show the ring. */
 :focus-visible {
   outline: 2px solid var(--color-fern);
