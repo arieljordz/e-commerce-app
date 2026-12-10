@@ -21,11 +21,13 @@ import { Panel, TextAreaField } from '../../components/ui/Fields.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/money.js';
 import {
   BackIcon,
+  CancelledIcon,
   DeliveredIcon,
   DeliveryFailedIcon,
   ICON_SM,
@@ -207,21 +209,45 @@ function CancelPanel({ order }) {
   const cancel = useOrderAction(order.orderNumber, (reason) =>
     adminCancelOrder(order.orderNumber, reason),
   );
+  // The reason typed in the panel, held while the confirmation modal is open.
+  const [pendingReason, setPendingReason] = useState(null);
+  const effect =
+    order.paymentStatus === 'paid'
+      ? 'Stock is returned. The payment becomes a refund to issue in the gateway dashboard.'
+      : 'Stock is returned and the customer is notified.';
   return (
-    <Panel
-      title="Cancel order"
-      description={
-        order.paymentStatus === 'paid'
-          ? 'Stock is returned. The payment becomes a refund to issue in the gateway dashboard.'
-          : 'Stock is returned and the customer is notified.'
-      }
-    >
+    <Panel title="Cancel order" description={effect}>
       <ReasonForm
         label="Reason (shown to the customer)"
         submitLabel="Cancel order"
-        mutation={cancel}
-        onSubmit={(reason) => cancel.mutate(reason)}
+        // Errors show in the modal while it is open; it resets them when dismissed.
+        mutation={pendingReason === null ? cancel : { isPending: false, error: null }}
+        onSubmit={(reason) => {
+          cancel.reset();
+          setPendingReason(reason);
+        }}
       />
+      <ConfirmDialog
+        open={pendingReason !== null}
+        title={`Cancel order ${order.orderNumber}?`}
+        description={`This can’t be undone. ${effect}`}
+        confirmLabel="Cancel order"
+        cancelLabel="Keep order"
+        confirmIcon={CancelledIcon}
+        tone="danger"
+        pending={cancel.isPending}
+        pendingLabel="Cancelling…"
+        error={cancel.error?.message}
+        onConfirm={() => cancel.mutate(pendingReason, { onSuccess: () => setPendingReason(null) })}
+        onCancel={() => {
+          setPendingReason(null);
+          cancel.reset();
+        }}
+      >
+        <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+          <span className="font-medium">Reason shown to the customer:</span> {pendingReason}
+        </p>
+      </ConfirmDialog>
     </Panel>
   );
 }

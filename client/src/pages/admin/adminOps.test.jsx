@@ -178,6 +178,40 @@ describe('admin orders', () => {
     );
   });
 
+  it('asks for confirmation before cancelling an order', async () => {
+    const calls = mockSession(adminUser, {
+      [`GET /admin/orders/${N}`]: [200, { data: adminOrder() }],
+      [`POST /admin/orders/${N}/cancel`]: [
+        200,
+        { data: adminOrder({ status: 'cancelled', customerCanCancel: false }) },
+      ],
+    });
+    renderApp(`/admin/orders/${N}`);
+    const panel = (await screen.findByRole('heading', { name: 'Cancel order' })).closest('section');
+    fireEvent.change(within(panel).getByLabelText('Reason (shown to the customer)'), {
+      target: { value: 'Out of stock at the supplier' },
+    });
+
+    // Keep order: nothing is sent.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cancel order' }));
+    let dialog = screen.getByRole('dialog', { name: `Cancel order ${N}?` });
+    expect(dialog).toHaveTextContent('Out of stock at the supplier');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep order' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(calls.some((c) => c.key.endsWith('/cancel'))).toBe(false);
+
+    // Confirm: the cancel request carries the reason, and the modal closes on success.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cancel order' }));
+    dialog = screen.getByRole('dialog', { name: `Cancel order ${N}?` });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel order' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.key.endsWith('/cancel'))?.body).toEqual({
+        reason: 'Out of stock at the supplier',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it('cancels with a reason and records refunds for paid orders', async () => {
     const calls = mockSession(adminUser, {
       [`GET /admin/orders/${N}`]: [
