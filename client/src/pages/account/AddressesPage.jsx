@@ -6,6 +6,7 @@ import {
 } from '../../features/orders/queries.js';
 import { AddressForm, AddressLines } from '../../features/orders/AddressForm.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useConfirm } from '../../components/ui/useConfirm.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { AddIcon, AddressIcon, DeleteIcon, EditIcon } from '../../components/ui/icons.js';
@@ -16,6 +17,7 @@ function AddressCard({ address, onEdit }) {
   const remove = useAddressMutation(addressMutations.remove);
   const setDefault = useAddressMutation(addressMutations.setDefault);
   const name = address.label || address.recipientName;
+  const [confirm, confirmDialog] = useConfirm();
   return (
     <li className="space-y-3 rounded-lg border border-slate-200 p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -46,16 +48,22 @@ function AddressCard({ address, onEdit }) {
           variant="link"
           className="text-sm text-red-700"
           loading={remove.isPending}
-          onClick={() => {
-            if (window.confirm('Delete this address? Past orders keep their own copy.')) {
-              remove.mutate(address.id);
-            }
+          onClick={async () => {
+            const ok = await confirm({
+              title: 'Delete this address?',
+              description: 'Past orders keep their own copy of it.',
+              confirmLabel: 'Delete address',
+              confirmIcon: DeleteIcon,
+              tone: 'danger',
+            });
+            if (ok) remove.mutate(address.id);
           }}
         >
           Delete<span className="sr-only"> {name}</span>
         </Button>
       </div>
       <FormAlert>{(remove.error ?? setDefault.error)?.message}</FormAlert>
+      {confirmDialog}
     </li>
   );
 }

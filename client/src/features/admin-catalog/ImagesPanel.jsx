@@ -7,6 +7,7 @@ import {
 } from '../../services/adminCatalogApi.js';
 import { useProductMutation } from './useProductMutation.js';
 import { Button } from '../../components/ui/Button.jsx';
+import { useConfirm } from '../../components/ui/useConfirm.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Panel } from '../../components/ui/Fields.jsx';
@@ -98,6 +99,7 @@ function ImageItem({ product, image, index }) {
     updateProductImage(product.id, image.id, text),
   );
   const remove = useProductMutation(product.id, () => deleteProductImage(product.id, image.id));
+  const [confirm, confirmDialog] = useConfirm();
   const error = move.error ?? saveAlt.error ?? remove.error;
 
   function moveTo(target) {
@@ -160,13 +162,23 @@ function ImageItem({ product, image, index }) {
             icon={DeleteIcon}
             variant="link"
             loading={remove.isPending}
-            onClick={() => {
-              if (window.confirm('Remove this image?')) remove.mutate();
+            onClick={async () => {
+              const ok = await confirm({
+                title: 'Remove this image?',
+                description: image.alt
+                  ? `“${image.alt}” will be deleted from this product.`
+                  : 'It will be deleted from this product.',
+                confirmLabel: 'Remove image',
+                confirmIcon: DeleteIcon,
+                tone: 'danger',
+              });
+              if (ok) remove.mutate();
             }}
           >
             Remove<span className="sr-only"> image {index + 1}</span>
           </Button>
         </div>
+        {confirmDialog}
       </div>
     </li>
   );

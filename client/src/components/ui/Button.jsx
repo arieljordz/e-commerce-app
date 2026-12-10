@@ -3,6 +3,8 @@ import { ICON_SM } from './icons.js';
 const VARIANTS = {
   primary: 'bg-volt font-semibold text-pine hover:bg-volt-strong active:bg-volt-strong',
   secondary: 'border border-slate-300 bg-white text-slate-900 hover:border-fern hover:bg-mint',
+  // Solid red-600 is not remapped by the dark theme, so white text stays ~4.8:1 in both.
+  danger: 'bg-red-600 font-semibold text-on-dark hover:bg-red-600/90 active:bg-red-600/80',
   link: 'px-0 py-0 text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-forest',
 };
 

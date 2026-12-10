@@ -10,6 +10,7 @@ import {
 import { QuantityInput } from '../../features/cart/AddToCart.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useConfirm } from '../../components/ui/useConfirm.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
@@ -93,6 +94,7 @@ export function CartPage() {
   const isCustomer = useIsCustomer();
   const cart = useCart();
   const clear = useClearCart();
+  const [confirm, confirmDialog] = useConfirm();
 
   if (!isCustomer) {
     return (
@@ -141,12 +143,21 @@ export function CartPage() {
                   variant="link"
                   className="text-sm"
                   loading={clear.isPending}
-                  onClick={() => {
-                    if (window.confirm('Remove everything from your cart?')) clear.mutate();
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: 'Clear your cart?',
+                      description: 'Every item will be removed from your cart.',
+                      confirmLabel: 'Clear cart',
+                      cancelLabel: 'Keep items',
+                      confirmIcon: DeleteIcon,
+                      tone: 'danger',
+                    });
+                    if (ok) clear.mutate();
                   }}
                 >
                   Clear cart
                 </Button>
+                {confirmDialog}
               </section>
 
               <aside

@@ -4,6 +4,7 @@ import { adminKeys, useAdminCategories } from '../../features/admin-catalog/quer
 import { createCategory, deleteCategory, updateCategory } from '../../services/adminCatalogApi.js';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useConfirm } from '../../components/ui/useConfirm.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { CheckboxField, Panel, SelectField } from '../../components/ui/Fields.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
@@ -125,6 +126,7 @@ function CategoryRow({ category, parents, depth }) {
     },
   });
   const remove = useMutation({ mutationFn: () => deleteCategory(category.id), onSuccess: refresh });
+  const [confirm, confirmDialog] = useConfirm();
 
   if (editing) {
     return (
@@ -172,8 +174,16 @@ function CategoryRow({ category, parents, depth }) {
           variant="link"
           aria-label={`Delete ${category.name}`}
           loading={remove.isPending}
-          onClick={() => {
-            if (window.confirm(`Delete the category “${category.name}”?`)) remove.mutate();
+          onClick={async () => {
+            const ok = await confirm({
+              title: `Delete “${category.name}”?`,
+              description:
+                'This can’t be undone. A category that still has subcategories or products can’t be deleted; hide it instead.',
+              confirmLabel: 'Delete category',
+              confirmIcon: DeleteIcon,
+              tone: 'danger',
+            });
+            if (ok) remove.mutate();
           }}
         >
           Delete
@@ -184,6 +194,7 @@ function CategoryRow({ category, parents, depth }) {
           <FormAlert>{remove.error.message}</FormAlert>
         </div>
       )}
+      {confirmDialog}
     </li>
   );
 }

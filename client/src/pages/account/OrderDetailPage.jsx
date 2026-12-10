@@ -12,6 +12,8 @@ import { AddressLines } from '../../features/orders/AddressForm.jsx';
 import { StatusPill } from './OrdersPage.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { TextField } from '../../components/ui/TextField.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { formatPHP } from '../../utils/money.js';
@@ -121,46 +123,38 @@ function CancelOrder({ orderNumber }) {
   const [reason, setReason] = useState('');
   const cancel = useCancelOrder(orderNumber);
 
-  if (!open) {
-    return (
+  return (
+    <>
       <Button icon={CancelledIcon} variant="secondary" onClick={() => setOpen(true)}>
         Cancel order
       </Button>
-    );
-  }
-  return (
-    <form
-      className="space-y-3 rounded-lg border border-slate-200 p-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        cancel.mutate(reason.trim() || undefined);
-      }}
-    >
-      <label htmlFor="cancel-reason" className="block text-sm font-medium">
-        Reason (optional)
-      </label>
-      <input
-        id="cancel-reason"
-        value={reason}
-        maxLength={500}
-        onChange={(e) => setReason(e.target.value)}
-        className="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-      />
-      <FormAlert>{cancel.error?.message}</FormAlert>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          icon={CancelledIcon}
-          type="submit"
-          loading={cancel.isPending}
-          loadingText="Cancelling…"
-        >
-          Confirm cancellation
-        </Button>
-        <Button variant="secondary" onClick={() => setOpen(false)}>
-          Keep order
-        </Button>
-      </div>
-    </form>
+      <ConfirmDialog
+        open={open}
+        title={`Cancel order ${orderNumber}?`}
+        description="This can’t be undone."
+        confirmLabel="Cancel order"
+        cancelLabel="Keep order"
+        confirmIcon={CancelledIcon}
+        tone="danger"
+        pending={cancel.isPending}
+        pendingLabel="Cancelling…"
+        error={cancel.error?.message}
+        onConfirm={() =>
+          cancel.mutate(reason.trim() || undefined, { onSuccess: () => setOpen(false) })
+        }
+        onCancel={() => {
+          setOpen(false);
+          cancel.reset();
+        }}
+      >
+        <TextField
+          label="Reason (optional)"
+          value={reason}
+          maxLength={500}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </ConfirmDialog>
+    </>
   );
 }
 

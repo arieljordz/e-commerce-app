@@ -339,7 +339,8 @@ describe('orders', () => {
     fireEvent.change(screen.getByLabelText('Reason (optional)'), {
       target: { value: 'Wrong size' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm cancellation' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cancel order ORD-261201-ABC123?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel order' }));
     expect(await screen.findByText('Wrong size')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument();
     expect(calls.find((c) => c.key.endsWith('/cancel')).body).toEqual({ reason: 'Wrong size' });
