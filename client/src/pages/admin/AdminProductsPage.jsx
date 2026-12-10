@@ -6,6 +6,7 @@ import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { StatusBadge } from '../../components/ui/Fields.jsx';
 import { formatPriceRange } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
+import { AddIcon, ICON_SM } from '../../components/ui/icons.js';
 
 const STATUSES = ['', 'draft', 'active', 'archived'];
 
@@ -37,8 +38,9 @@ export function AdminProductsPage() {
         <h1 className="text-2xl font-bold tracking-tight">Products</h1>
         <Link
           to="/admin/products/new"
-          className="rounded-md bg-volt px-4 py-2 text-sm font-semibold text-pine hover:bg-volt-strong"
+          className="inline-flex items-center gap-2 rounded-md bg-volt px-4 py-2 text-sm font-semibold text-pine hover:bg-volt-strong"
         >
+          <AddIcon size={ICON_SM} className="shrink-0" />
           New product
         </Link>
       </div>

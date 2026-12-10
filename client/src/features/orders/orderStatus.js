@@ -1,4 +1,19 @@
 // Customer-facing wording for order and payment states (ARCHITECTURE §6).
+import {
+  AwaitingPaymentIcon,
+  CancelledIcon,
+  CashIcon,
+  DeliveredIcon,
+  DeliveryFailedIcon,
+  PackedIcon,
+  PaidIcon,
+  PaymentFailedIcon,
+  PlacedIcon,
+  ProcessingIcon,
+  ReturnedIcon,
+  RetryIcon,
+  ShippedIcon,
+} from '../../components/ui/icons.js';
 
 export const ORDER_STATUS_LABELS = {
   pending_payment: 'Awaiting payment',
@@ -22,6 +37,31 @@ export const PAYMENT_STATUS_LABELS = {
   expired: 'Payment expired',
   refund_pending: 'Refund in progress',
   refunded: 'Refunded',
+};
+
+// One icon per state, so a status never depends on colour alone.
+export const ORDER_STATUS_ICONS = {
+  pending_payment: AwaitingPaymentIcon,
+  placed: PlacedIcon,
+  processing: ProcessingIcon,
+  packed: PackedIcon,
+  shipped: ShippedIcon,
+  delivered: DeliveredIcon,
+  delivery_failed: DeliveryFailedIcon,
+  returned: ReturnedIcon,
+  cancelled: CancelledIcon,
+};
+
+export const PAYMENT_STATUS_ICONS = {
+  unpaid: CashIcon,
+  collected: CashIcon,
+  failed_collection: PaymentFailedIcon,
+  pending: AwaitingPaymentIcon,
+  paid: PaidIcon,
+  failed: PaymentFailedIcon,
+  expired: PaymentFailedIcon,
+  refund_pending: RetryIcon,
+  refunded: ReturnedIcon,
 };
 
 export const CHANNEL_LABELS = { gcash: 'GCash', maya: 'Maya' };

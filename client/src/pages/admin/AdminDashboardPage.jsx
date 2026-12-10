@@ -2,7 +2,17 @@ import { useId } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getDashboard } from '../../services/adminOpsApi.js';
-import { ORDER_STATUS_LABELS } from '../../features/orders/orderStatus.js';
+import { ORDER_STATUS_ICONS, ORDER_STATUS_LABELS } from '../../features/orders/orderStatus.js';
+import {
+  ICON_LG,
+  ICON_SM,
+  InventoryIcon,
+  OrdersIcon,
+  RevenueIcon,
+  ReturnedIcon,
+  ReviewsIcon,
+  WarningIcon,
+} from '../../components/ui/icons.js';
 import { QueryState } from '../../components/ui/QueryState.jsx';
 import { formatPHP } from '../../utils/money.js';
 
@@ -33,7 +43,8 @@ function SalesPanel({ d }) {
       />
       <div className="relative grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <div>
-          <h2 id="sales-today" className="text-sm text-emerald-100">
+          <h2 id="sales-today" className="flex items-center gap-2 text-sm text-emerald-100">
+            <RevenueIcon size={ICON_SM} className="shrink-0 text-volt" />
             Sales today, {manilaDate()}
           </h2>
           <p className="mt-2 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
@@ -62,7 +73,7 @@ function SalesPanel({ d }) {
   );
 }
 
-function QueueItem({ label, count, to, hint }) {
+function QueueItem({ label, count, to, hint, icon: Icon }) {
   const waiting = count > 0;
   const hintId = useId();
   return (
@@ -73,7 +84,14 @@ function QueueItem({ label, count, to, hint }) {
         aria-describedby={hintId}
         className="group flex items-center justify-between gap-3 rounded-lg px-3 py-3 hover:bg-mint"
       >
-        <span>
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+            waiting ? 'bg-mint text-forest' : 'bg-slate-100 text-slate-400'
+          }`}
+        >
+          <Icon size={ICON_LG} />
+        </span>
+        <span className="min-w-0 flex-1">
           <span className="block font-medium text-slate-900 group-hover:text-forest">{label}</span>
           <span id={hintId} className="block text-xs text-slate-500">
             {waiting ? hint : 'Nothing waiting'}
@@ -107,24 +125,28 @@ function WorkQueue({ d }) {
       <ul className="mt-3 divide-y divide-slate-100">
         <QueueItem
           label="To process"
+          icon={OrdersIcon}
           count={d.toProcess}
           hint="New orders to confirm and pack"
           to="/admin/orders?status=placed"
         />
         <QueueItem
           label="Refunds to issue"
+          icon={ReturnedIcon}
           count={d.refundsPending}
           hint="Paid orders that were cancelled"
           to="/admin/orders?paymentStatus=refund_pending"
         />
         <QueueItem
           label="Reviews to approve"
+          icon={ReviewsIcon}
           count={d.pendingReviews}
           hint="Waiting before they go public"
           to="/admin/reviews"
         />
         <QueueItem
           label="Low-stock SKUs"
+          icon={InventoryIcon}
           count={d.lowStock.total}
           hint="At or below their alert level"
           to="/admin/inventory"
@@ -137,14 +159,16 @@ function WorkQueue({ d }) {
 function StatusRow({ status, count, max, tone }) {
   const width = max ? Math.max((count / max) * 100, count ? 4 : 0) : 0;
   const label = ORDER_STATUS_LABELS[status] ?? status;
+  const Icon = ORDER_STATUS_ICONS[status];
   return (
     <li>
       <Link
         to={`/admin/orders?status=${status}`}
-        className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-2 rounded px-1 py-2 text-sm hover:bg-mint sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] sm:gap-3 sm:py-1.5"
+        className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-2 rounded px-1 py-2 text-sm hover:bg-mint sm:grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_auto] sm:gap-3 sm:py-1.5"
       >
-        <span className="truncate text-slate-700" title={label}>
-          {label}
+        <span className="flex min-w-0 items-center gap-1.5 text-slate-700" title={label}>
+          {Icon && <Icon size={ICON_SM} className="shrink-0 text-slate-500" />}
+          <span className="truncate">{label}</span>
         </span>
         <span aria-hidden="true" className="h-2 rounded-full bg-slate-100">
           <span className={`block h-2 rounded-full ${tone}`} style={{ width: `${width}%` }} />
@@ -192,7 +216,8 @@ function LowestStock({ lowStock }) {
       className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="lowest-stock" className="text-lg font-semibold">
+        <h2 id="lowest-stock" className="flex items-center gap-2 text-lg font-semibold">
+          <WarningIcon size={ICON_SM} className="shrink-0 text-amber-600" />
           Lowest stock
         </h2>
         {lowStock.total > lowStock.items.length && (

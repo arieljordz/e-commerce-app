@@ -6,6 +6,7 @@ import { useListParams } from '../../features/admin-ops/useListParams.js';
 import {
   formatDateTime,
   ORDER_STATUS_LABELS,
+  PAYMENT_STATUS_ICONS,
   PAYMENT_STATUS_LABELS,
   paymentStatusLabel,
 } from '../../features/orders/orderStatus.js';
@@ -16,6 +17,20 @@ import { Button } from '../../components/ui/Button.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { formatPHP } from '../../utils/money.js';
+import { ClearIcon, FiltersIcon, ICON_SM, SearchIcon } from '../../components/ui/icons.js';
+
+function PaymentCell({ order }) {
+  const Icon = PAYMENT_STATUS_ICONS[order.paymentStatus];
+  return (
+    <span className="inline-flex items-start gap-1.5">
+      {Icon && <Icon size={ICON_SM} className="mt-px shrink-0 text-slate-500" />}
+      <span>
+        {order.paymentMethod === 'cod' ? 'COD' : 'Online'} ·{' '}
+        {paymentStatusLabel(order.paymentStatus)}
+      </span>
+    </span>
+  );
+}
 
 const STATUSES = Object.keys(ORDER_STATUS_LABELS);
 const PAYMENT_STATUSES = Object.keys(PAYMENT_STATUS_LABELS);
@@ -58,13 +73,14 @@ export function AdminOrdersPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Button type="submit" variant="secondary">
+          <Button icon={SearchIcon} type="submit" variant="secondary">
             Search
           </Button>
         </form>
         {/* Phones: the three filters fold away behind a button that shows how many are set. */}
         <div className="flex items-center justify-between gap-3 sm:hidden">
           <Button
+            icon={FiltersIcon}
             variant="secondary"
             aria-expanded={showFilters}
             aria-controls={FILTERS_ID}
@@ -85,6 +101,7 @@ export function AdminOrdersPage() {
           </Button>
           {activeFilters > 0 && (
             <Button
+              icon={ClearIcon}
               variant="link"
               className="min-h-11"
               onClick={() => update({ status: '', paymentStatus: '', paymentMethod: '' })}
@@ -179,8 +196,7 @@ export function AdminOrdersPage() {
                           <StatusPill status={o.status} />
                         </td>
                         <td data-label="Payment" className="px-3 py-2 text-xs">
-                          {o.paymentMethod === 'cod' ? 'COD' : 'Online'} ·{' '}
-                          {paymentStatusLabel(o.paymentStatus)}
+                          <PaymentCell order={o} />
                         </td>
                         <td data-label="Total" className="px-3 py-2 text-right tabular-nums">
                           {formatPHP(o.totalCentavos)}

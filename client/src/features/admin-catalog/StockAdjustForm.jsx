@@ -6,6 +6,7 @@ import { adminKeys } from './queries.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
+import { SaveIcon } from '../../components/ui/icons.js';
 
 /** Restock or correct one variant's stock. The API applies it atomically and records why. */
 export function StockAdjustForm({ productId, variant, label, onDone }) {
@@ -112,6 +113,7 @@ export function StockAdjustForm({ productId, variant, label, onDone }) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button
+          icon={SaveIcon}
           type="submit"
           className="px-3 py-1.5"
           loading={mutation.isPending}

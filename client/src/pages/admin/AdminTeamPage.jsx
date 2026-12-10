@@ -11,6 +11,7 @@ import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
+import { InviteIcon } from '../../components/ui/icons.js';
 
 function NewAdminForm() {
   const queryClient = useQueryClient();
@@ -54,7 +55,7 @@ function NewAdminForm() {
           hint="At least 8 characters. Ask them to change it."
         />
       </div>
-      <Button type="submit" loading={create.isPending} loadingText="Creating…">
+      <Button icon={InviteIcon} type="submit" loading={create.isPending} loadingText="Creating…">
         Create admin
       </Button>
     </form>

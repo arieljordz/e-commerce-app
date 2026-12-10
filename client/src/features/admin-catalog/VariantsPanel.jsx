@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Panel } from '../../components/ui/Fields.jsx';
 import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/money.js';
+import { AddIcon, SaveIcon } from '../../components/ui/icons.js';
 
 const cell =
   'w-full min-w-0 rounded-md border border-slate-300 px-2 py-2 text-sm disabled:bg-slate-50 md:py-1';
@@ -109,6 +110,7 @@ function VariantRow({ product, variant }) {
         </td>
         <td className="px-2 py-2">
           <Button
+            icon={SaveIcon}
             variant="secondary"
             className="mt-1 w-full px-3 py-2 md:mt-0 md:w-auto md:py-1"
             loading={save.isPending}
@@ -271,7 +273,7 @@ function NewVariantsForm({ product, missing }) {
         Opening stock is recorded in the inventory history. Change stock later with “Adjust” on a
         variant.
       </p>
-      <Button type="submit" loading={create.isPending} loadingText="Creating…">
+      <Button icon={AddIcon} type="submit" loading={create.isPending} loadingText="Creating…">
         Create variants
       </Button>
     </form>

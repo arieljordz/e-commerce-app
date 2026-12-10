@@ -9,6 +9,7 @@ import { QueryState } from '../../components/ui/QueryState.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
 import { catalogKeys } from '../../features/catalog/queries.js';
 import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/money.js';
+import { RetryIcon, SaveIcon } from '../../components/ui/icons.js';
 
 const settingsKey = ['admin', 'store-settings'];
 
@@ -105,6 +106,7 @@ function SettingsForm({ settings }) {
       <FormAlert>{formError}</FormAlert>
       {save.error?.code === 'VERSION_CONFLICT' && (
         <Button
+          icon={RetryIcon}
           variant="secondary"
           onClick={async () => {
             const fresh = await queryClient.fetchQuery({
@@ -220,7 +222,7 @@ function SettingsForm({ settings }) {
           />
         </div>
       </Panel>
-      <Button type="submit" loading={save.isPending} loadingText="Saving…">
+      <Button icon={SaveIcon} type="submit" loading={save.isPending} loadingText="Saving…">
         Save settings
       </Button>
     </form>

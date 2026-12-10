@@ -6,6 +6,7 @@ import { CheckboxField, TextAreaField } from '../../components/ui/Fields.jsx';
 import { flattenCategories, useAdminCategories } from './queries.js';
 import { formErrorsOf } from '../../utils/formErrors.js';
 import { toDetailsForm } from './productForm.js';
+import { SaveIcon } from '../../components/ui/icons.js';
 
 /** Name, URL, brand, description, tags and categories (create and edit). */
 export function ProductDetailsForm({ product, submitLabel, onSubmit, pending, error, success }) {
@@ -105,7 +106,7 @@ export function ProductDetailsForm({ product, submitLabel, onSubmit, pending, er
           </p>
         )}
       </fieldset>
-      <Button type="submit" loading={pending} loadingText="Saving…">
+      <Button icon={SaveIcon} type="submit" loading={pending} loadingText="Saving…">
         {submitLabel}
       </Button>
     </form>

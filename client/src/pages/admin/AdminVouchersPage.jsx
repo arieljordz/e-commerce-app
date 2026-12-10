@@ -11,6 +11,7 @@ import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
 import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/money.js';
+import { AddIcon, EditIcon, SaveIcon } from '../../components/ui/icons.js';
 
 const blank = {
   code: '',
@@ -225,7 +226,7 @@ function VoucherForm({ voucher, onDone }) {
       </div>
       <CheckboxField label="Active" checked={form.isActive} onChange={set('isActive')} />
       <div className="flex gap-2">
-        <Button type="submit" loading={save.isPending} loadingText="Saving…">
+        <Button icon={SaveIcon} type="submit" loading={save.isPending} loadingText="Saving…">
           {editing ? 'Save voucher' : 'Create voucher'}
         </Button>
         <Button variant="secondary" onClick={onDone}>
@@ -255,7 +256,11 @@ export function AdminVouchersPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Vouchers</h1>
-        {!editing && <Button onClick={() => setEditing('new')}>New voucher</Button>}
+        {!editing && (
+          <Button icon={AddIcon} onClick={() => setEditing('new')}>
+            New voucher
+          </Button>
+        )}
       </div>
       {editing && (
         <Panel title={editing === 'new' ? 'New voucher' : `Edit ${editing.code}`}>
@@ -301,7 +306,7 @@ export function AdminVouchersPage() {
                         {v.endsAt && ` · ends ${formatDateTime(v.endsAt)}`}
                       </p>
                     </div>
-                    <Button variant="secondary" onClick={() => setEditing(v)}>
+                    <Button icon={EditIcon} variant="secondary" onClick={() => setEditing(v)}>
                       Edit<span className="sr-only"> {v.code}</span>
                     </Button>
                   </li>

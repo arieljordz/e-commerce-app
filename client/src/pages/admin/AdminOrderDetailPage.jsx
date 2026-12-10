@@ -24,6 +24,17 @@ import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { formatPHP, pesosToCentavos } from '../../utils/money.js';
+import {
+  BackIcon,
+  DeliveredIcon,
+  DeliveryFailedIcon,
+  ICON_SM,
+  PackedIcon,
+  ProcessingIcon,
+  ReturnedIcon,
+  SaveIcon,
+  ShippedIcon,
+} from '../../components/ui/icons.js';
 
 const ADMIN_CANCELLABLE = ['pending_payment', 'placed', 'processing', 'packed'];
 const FEE_EDITABLE = ['placed', 'processing', 'packed'];
@@ -61,10 +72,18 @@ function FulfilmentActions({ order }) {
   let content;
   switch (order.status) {
     case 'placed':
-      content = <Button onClick={() => go({ to: 'processing' })}>Start processing</Button>;
+      content = (
+        <Button icon={ProcessingIcon} onClick={() => go({ to: 'processing' })}>
+          Start processing
+        </Button>
+      );
       break;
     case 'processing':
-      content = <Button onClick={() => go({ to: 'packed' })}>Mark packed</Button>;
+      content = (
+        <Button icon={PackedIcon} onClick={() => go({ to: 'packed' })}>
+          Mark packed
+        </Button>
+      );
       break;
     case 'packed':
     case 'delivery_failed':
@@ -91,11 +110,15 @@ function FulfilmentActions({ order }) {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit">
+            <Button icon={ShippedIcon} type="submit">
               {order.status === 'packed' ? 'Mark shipped' : 'Ship again'}
             </Button>
             {order.status === 'delivery_failed' && (
-              <Button variant="secondary" onClick={() => go({ to: 'returned' })}>
+              <Button
+                icon={ReturnedIcon}
+                variant="secondary"
+                onClick={() => go({ to: 'returned' })}
+              >
                 Parcel returned (restock)
               </Button>
             )}
@@ -126,8 +149,14 @@ function FulfilmentActions({ order }) {
             />
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit">Mark delivered</Button>
-            <Button variant="secondary" onClick={() => go({ to: 'delivery_failed' })}>
+            <Button icon={DeliveredIcon} type="submit">
+              Mark delivered
+            </Button>
+            <Button
+              icon={DeliveryFailedIcon}
+              variant="secondary"
+              onClick={() => go({ to: 'delivery_failed' })}
+            >
               Delivery failed
             </Button>
           </div>
@@ -283,7 +312,7 @@ function NotePanel({ order }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
-        <Button type="submit" variant="secondary" loading={save.isPending}>
+        <Button icon={SaveIcon} type="submit" variant="secondary" loading={save.isPending}>
           Save note
         </Button>
       </form>
@@ -324,9 +353,10 @@ export function AdminOrderDetailPage() {
         <div className="space-y-1">
           <Link
             to="/admin/orders"
-            className="inline-flex min-h-11 items-center text-sm text-slate-600 md:min-h-0 hover:underline"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-600 md:min-h-0 hover:underline"
           >
-            ← Orders
+            <BackIcon size={ICON_SM} className="shrink-0" />
+            Orders
           </Link>
           <h1 className="text-2xl font-bold tracking-tight">Order {o.orderNumber}</h1>
           <p className="text-sm text-slate-600">

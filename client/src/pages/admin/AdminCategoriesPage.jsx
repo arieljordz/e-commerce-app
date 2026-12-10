@@ -8,6 +8,7 @@ import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { CheckboxField, Panel, SelectField } from '../../components/ui/Fields.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
+import { DeleteIcon, EditIcon, SaveIcon } from '../../components/ui/icons.js';
 
 const EMPTY = { name: '', slug: '', parentId: '', sortOrder: '0', isActive: true };
 
@@ -94,7 +95,7 @@ function CategoryForm({
         onChange={set('isActive')}
       />
       <div className="flex gap-2">
-        <Button type="submit" loading={pending} loadingText="Saving…">
+        <Button icon={SaveIcon} type="submit" loading={pending} loadingText="Saving…">
           {submitLabel}
         </Button>
         {onCancel && (
@@ -157,6 +158,7 @@ function CategoryRow({ category, parents, depth }) {
       </div>
       <div className="flex items-center gap-3">
         <Button
+          icon={EditIcon}
           variant="link"
           onClick={() => setEditing(true)}
           aria-label={`Edit ${category.name}`}
@@ -164,6 +166,7 @@ function CategoryRow({ category, parents, depth }) {
           Edit
         </Button>
         <Button
+          icon={DeleteIcon}
           variant="link"
           aria-label={`Delete ${category.name}`}
           loading={remove.isPending}

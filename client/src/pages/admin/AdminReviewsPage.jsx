@@ -10,6 +10,7 @@ import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { Stars } from '../../features/reviews/Stars.jsx';
+import { PublishIcon } from '../../components/ui/icons.js';
 
 const STATUS_LABELS = { pending: 'Waiting', published: 'Published', rejected: 'Rejected' };
 
@@ -52,7 +53,11 @@ function ReviewCard({ review }) {
       <FormAlert>{moderate.error?.message}</FormAlert>
       <div className="flex flex-wrap items-end gap-2">
         {review.status !== 'published' && (
-          <Button loading={moderate.isPending} onClick={() => moderate.mutate('published')}>
+          <Button
+            icon={PublishIcon}
+            loading={moderate.isPending}
+            onClick={() => moderate.mutate('published')}
+          >
             Publish
           </Button>
         )}

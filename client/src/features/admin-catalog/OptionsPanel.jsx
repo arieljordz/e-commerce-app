@@ -6,6 +6,7 @@ import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Panel } from '../../components/ui/Fields.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
+import { AddIcon, DeleteIcon, SaveIcon } from '../../components/ui/icons.js';
 
 const MAX_OPTIONS = 3;
 
@@ -75,6 +76,7 @@ export function OptionsPanel({ product }) {
             />
             {!locked && (
               <Button
+                icon={DeleteIcon}
                 variant="link"
                 className="sm:mb-6"
                 onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
@@ -87,13 +89,14 @@ export function OptionsPanel({ product }) {
         <div className="flex flex-wrap gap-2">
           {!locked && rows.length < MAX_OPTIONS && (
             <Button
+              icon={AddIcon}
               variant="secondary"
               onClick={() => setRows((r) => [...r, { name: '', values: '' }])}
             >
               Add option
             </Button>
           )}
-          <Button type="submit" loading={save.isPending} loadingText="Saving…">
+          <Button icon={SaveIcon} type="submit" loading={save.isPending} loadingText="Saving…">
             Save options
           </Button>
         </div>

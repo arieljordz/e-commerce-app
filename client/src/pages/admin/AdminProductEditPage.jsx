@@ -14,6 +14,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
+import { BackIcon, ICON_SM, RetryIcon } from '../../components/ui/icons.js';
 
 function DetailsPanel({ product, refetch }) {
   const [reloads, setReloads] = useState(0);
@@ -33,6 +34,7 @@ function DetailsPanel({ product, refetch }) {
             your unsaved edits will be lost.
           </FormAlert>
           <Button
+            icon={RetryIcon}
             variant="secondary"
             onClick={async () => {
               await refetch();
@@ -74,9 +76,10 @@ export function AdminProductEditPage() {
       <div>
         <Link
           to="/admin/products"
-          className="inline-flex min-h-11 items-center text-sm text-slate-600 md:min-h-0 hover:text-slate-900"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-600 md:min-h-0 hover:text-slate-900"
         >
-          ← Products
+          <BackIcon size={ICON_SM} className="shrink-0" />
+          Products
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
       </div>

@@ -11,6 +11,7 @@ import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Panel } from '../../components/ui/Fields.jsx';
 import { imageUrl } from '../../utils/imageUrl.js';
+import { DeleteIcon, SaveIcon, UploadIcon } from '../../components/ui/icons.js';
 
 const MAX_IMAGES = 10;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -76,7 +77,13 @@ function UploadForm({ product }) {
         onChange={(e) => setAlt(e.target.value)}
         maxLength={150}
       />
-      <Button type="submit" variant="secondary" loading={upload.isPending} loadingText="Uploading…">
+      <Button
+        icon={UploadIcon}
+        type="submit"
+        variant="secondary"
+        loading={upload.isPending}
+        loadingText="Uploading…"
+      >
         Upload image
       </Button>
     </form>
@@ -125,6 +132,7 @@ function ImageItem({ product, image, index }) {
             className="min-w-0 flex-1"
           />
           <Button
+            icon={SaveIcon}
             type="submit"
             variant="secondary"
             loading={saveAlt.isPending}
@@ -149,6 +157,7 @@ function ImageItem({ product, image, index }) {
             Move down<span className="sr-only"> image {index + 1}</span>
           </Button>
           <Button
+            icon={DeleteIcon}
             variant="link"
             loading={remove.isPending}
             onClick={() => {

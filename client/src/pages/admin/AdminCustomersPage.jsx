@@ -15,6 +15,7 @@ import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { formatPHP } from '../../utils/money.js';
+import { BackIcon, ICON_SM, SearchIcon } from '../../components/ui/icons.js';
 
 export function AdminCustomersPage() {
   const [filters, update] = useListParams({ q: true, status: ['active', 'inactive'] });
@@ -42,7 +43,7 @@ export function AdminCustomersPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Button type="submit" variant="secondary">
+          <Button icon={SearchIcon} type="submit" variant="secondary">
             Search
           </Button>
         </form>
@@ -150,9 +151,10 @@ export function AdminCustomerDetailPage() {
       <div className="space-y-1">
         <Link
           to="/admin/customers"
-          className="inline-flex min-h-11 items-center text-sm text-slate-600 md:min-h-0 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-600 md:min-h-0 hover:underline"
         >
-          ← Customers
+          <BackIcon size={ICON_SM} className="shrink-0" />
+          Customers
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">{c.name}</h1>
         <p className="text-sm text-slate-600">

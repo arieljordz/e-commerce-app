@@ -12,23 +12,38 @@ import { NotificationsLink } from '../features/notifications/NotificationsLink.j
 import { useUnreadCount } from '../features/notifications/queries.js';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
 import { OfflineNotice } from '../features/pwa/OfflineNotice.jsx';
+import {
+  CategoriesIcon,
+  CustomersIcon,
+  DashboardIcon,
+  ICON_MD,
+  ICON_SM,
+  InventoryIcon,
+  OrdersIcon,
+  ProductsIcon,
+  ReviewsIcon,
+  SettingsIcon,
+  TeamIcon,
+  ViewStoreIcon,
+  VouchersIcon,
+} from '../components/ui/icons.js';
 
 const MENU_ID = 'admin-menu';
 const links = [
-  { to: '/admin', label: 'Dashboard', end: true },
-  { to: '/admin/orders', label: 'Orders' },
-  { to: '/admin/products', label: 'Products' },
-  { to: '/admin/categories', label: 'Categories' },
-  { to: '/admin/inventory', label: 'Inventory' },
-  { to: '/admin/vouchers', label: 'Vouchers' },
-  { to: '/admin/reviews', label: 'Reviews' },
-  { to: '/admin/customers', label: 'Customers' },
-  { to: '/admin/team', label: 'Team & audit log' },
-  { to: '/admin/settings', label: 'Settings' },
+  { to: '/admin', label: 'Dashboard', icon: DashboardIcon, end: true },
+  { to: '/admin/orders', label: 'Orders', icon: OrdersIcon },
+  { to: '/admin/products', label: 'Products', icon: ProductsIcon },
+  { to: '/admin/categories', label: 'Categories', icon: CategoriesIcon },
+  { to: '/admin/inventory', label: 'Inventory', icon: InventoryIcon },
+  { to: '/admin/vouchers', label: 'Vouchers', icon: VouchersIcon },
+  { to: '/admin/reviews', label: 'Reviews', icon: ReviewsIcon },
+  { to: '/admin/customers', label: 'Customers', icon: CustomersIcon },
+  { to: '/admin/team', label: 'Team & audit log', icon: TeamIcon },
+  { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
 const linkClass = ({ isActive }) =>
-  `block rounded-md px-3 py-3 text-sm whitespace-nowrap lg:py-2 ${
+  `flex items-center gap-2 rounded-md px-3 py-3 text-sm whitespace-nowrap lg:py-2 ${
     isActive ? 'bg-pine font-medium text-volt' : 'text-slate-700 hover:bg-mint hover:text-forest'
   }`;
 
@@ -64,8 +79,9 @@ export function AdminLayout() {
           </Link>
           <Link
             to="/"
-            className="ml-auto inline-flex min-h-11 shrink-0 items-center px-2 text-sm whitespace-nowrap text-slate-600 hover:text-slate-900 lg:ml-0 lg:min-h-9 lg:pl-[1.125rem]"
+            className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-sm whitespace-nowrap text-slate-600 hover:text-slate-900 lg:ml-0 lg:min-h-9 lg:pl-[1.125rem]"
           >
+            <ViewStoreIcon size={ICON_SM} className="shrink-0" />
             View store
           </Link>
           <MenuToggle
@@ -87,12 +103,13 @@ export function AdminLayout() {
               {links.map((link) => (
                 <li key={link.to}>
                   <NavLink to={link.to} end={link.end} className={linkClass}>
-                    {link.label}
+                    <link.icon size={ICON_MD} className="shrink-0" />
+                    <span className="min-w-0 truncate">{link.label}</span>
                   </NavLink>
                 </li>
               ))}
               <li>
-                <NotificationsLink to="/admin/notifications" className={linkClass} />
+                <NotificationsLink to="/admin/notifications" className={linkClass} icon />
               </li>
             </ul>
           </nav>
@@ -101,7 +118,7 @@ export function AdminLayout() {
               {user.email}
             </p>
             <div className="flex items-center gap-3 lg:mt-2 lg:justify-between">
-              <SignOutButton className="min-h-11 px-2 py-1 text-sm lg:-ml-2 lg:min-h-0" />
+              <SignOutButton className="min-h-11 px-2 py-1 text-sm lg:-ml-2 lg:min-h-0" icon />
               <ThemeToggle />
             </div>
           </div>

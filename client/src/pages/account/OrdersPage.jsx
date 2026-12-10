@@ -1,6 +1,8 @@
 import { Link, useSearchParams } from 'react-router';
 import { useOrders } from '../../features/orders/queries.js';
+import { ICON_SM } from '../../components/ui/icons.js';
 import {
+  ORDER_STATUS_ICONS,
   STATUS_TONES,
   formatDateTime,
   orderStatusLabel,
@@ -11,10 +13,12 @@ import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
 
 export function StatusPill({ status }) {
+  const Icon = ORDER_STATUS_ICONS[status];
   return (
     <span
-      className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${STATUS_TONES[status] ?? 'bg-blue-50 text-blue-800'}`}
+      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ${STATUS_TONES[status] ?? 'bg-blue-50 text-blue-800'}`}
     >
+      {Icon && <Icon size={ICON_SM} className="shrink-0" />}
       {orderStatusLabel(status)}
     </span>
   );
