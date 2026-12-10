@@ -32,40 +32,51 @@ export function ProductDetailsForm({ product, submitLabel, onSubmit, pending, er
         event.preventDefault();
         onSubmit(form);
       }}
-      className="space-y-4"
+      className="@container space-y-4"
     >
       <FormAlert>{formError}</FormAlert>
       {success && <FormAlert tone="success">{success}</FormAlert>}
-      <TextField
-        label="Name"
-        value={form.name}
-        onChange={set('name')}
-        maxLength={150}
-        required
-        error={fieldErrors.name}
-      />
-      {product && (
+      {/* Short fields pair up once the form's own box is wide enough (≈36rem); the
+          description and categories always span the full width. */}
+      <div className="grid gap-4 @xl:grid-cols-2">
         <TextField
-          label="URL slug"
-          value={form.slug}
-          onChange={set('slug')}
-          maxLength={160}
-          disabled={!product.slugEditable}
-          hint={
-            product.slugEditable
-              ? `Shown in the address: /products/${form.slug || '…'}`
-              : 'The URL is fixed once a product has been published, so existing links keep working.'
-          }
-          error={fieldErrors.slug}
+          label="Name"
+          value={form.name}
+          onChange={set('name')}
+          maxLength={150}
+          required
+          error={fieldErrors.name}
         />
-      )}
-      <TextField
-        label="Brand"
-        value={form.brand}
-        onChange={set('brand')}
-        maxLength={60}
-        error={fieldErrors.brand}
-      />
+        <TextField
+          label="Brand"
+          value={form.brand}
+          onChange={set('brand')}
+          maxLength={60}
+          error={fieldErrors.brand}
+        />
+        {product && (
+          <TextField
+            label="URL slug"
+            value={form.slug}
+            onChange={set('slug')}
+            maxLength={160}
+            disabled={!product.slugEditable}
+            hint={
+              product.slugEditable
+                ? `Shown in the address: /products/${form.slug || '…'}`
+                : 'The URL is fixed once a product has been published, so existing links keep working.'
+            }
+            error={fieldErrors.slug}
+          />
+        )}
+        <TextField
+          label="Tags"
+          value={form.tags}
+          onChange={set('tags')}
+          hint="Comma-separated, used by search. Up to 20."
+          error={fieldErrors.tags}
+        />
+      </div>
       <TextAreaField
         label="Description"
         rows={6}
@@ -75,17 +86,10 @@ export function ProductDetailsForm({ product, submitLabel, onSubmit, pending, er
         hint="Plain text. Line breaks are kept."
         error={fieldErrors.description}
       />
-      <TextField
-        label="Tags"
-        value={form.tags}
-        onChange={set('tags')}
-        hint="Comma-separated, used by search. Up to 20."
-        error={fieldErrors.tags}
-      />
       <fieldset aria-describedby={fieldErrors.categoryIds ? 'categories-error' : undefined}>
         <legend className="text-sm font-medium text-slate-800">Categories (1–5)</legend>
         {options.length ? (
-          <div className="mt-2 grid gap-1 sm:grid-cols-2">
+          <div className="mt-2 grid gap-1 @sm:grid-cols-2 @3xl:grid-cols-3">
             {options.map((option) => (
               <CheckboxField
                 key={option.id}
