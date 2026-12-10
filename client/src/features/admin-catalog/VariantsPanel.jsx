@@ -10,7 +10,7 @@ import { Panel } from '../../components/ui/Fields.jsx';
 import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/money.js';
 
 const cell =
-  'w-full min-w-0 rounded-md border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-50';
+  'w-full min-w-0 rounded-md border border-slate-300 px-2 py-2 text-sm disabled:bg-slate-50 md:py-1';
 
 function fromVariant(variant) {
   return {
@@ -47,10 +47,10 @@ function VariantRow({ product, variant }) {
   return (
     <>
       <tr className="align-top">
-        <th scope="row" className="px-2 py-2 text-left font-medium whitespace-nowrap">
+        <th scope="row" className="px-2 py-2 text-left font-medium md:whitespace-nowrap">
           {label}
         </th>
-        <td className="px-2 py-2">
+        <td data-label="SKU" className="px-2 py-2">
           <input
             aria-label={`SKU for ${label}`}
             className={cell}
@@ -60,7 +60,7 @@ function VariantRow({ product, variant }) {
             title={variant.hasBeenOrdered ? 'Locked: this variant has been ordered' : undefined}
           />
         </td>
-        <td className="px-2 py-2">
+        <td data-label="Price (₱)" className="px-2 py-2">
           <input
             aria-label={`Price for ${label} (₱)`}
             inputMode="decimal"
@@ -69,7 +69,7 @@ function VariantRow({ product, variant }) {
             onChange={set('price')}
           />
         </td>
-        <td className="px-2 py-2">
+        <td data-label="Compare-at (₱)" className="px-2 py-2">
           <input
             aria-label={`Compare-at price for ${label} (₱)`}
             inputMode="decimal"
@@ -78,18 +78,18 @@ function VariantRow({ product, variant }) {
             onChange={set('compareAt')}
           />
         </td>
-        <td className="px-2 py-2 text-right whitespace-nowrap">
+        <td data-label="Stock" className="px-2 py-2 text-right whitespace-nowrap">
           <span className="tabular-nums">{variant.stockOnHand}</span>{' '}
           <Button
             variant="link"
-            className="ml-1 text-xs"
+            className="ml-1 min-h-11 text-xs md:min-h-0"
             aria-expanded={adjusting}
             onClick={() => setAdjusting((open) => !open)}
           >
             Adjust<span className="sr-only"> stock for {label}</span>
           </Button>
         </td>
-        <td className="px-2 py-2">
+        <td data-label="Low-stock alert" className="px-2 py-2">
           <input
             aria-label={`Low-stock alert for ${label}`}
             inputMode="numeric"
@@ -98,19 +98,19 @@ function VariantRow({ product, variant }) {
             onChange={set('lowStockThreshold')}
           />
         </td>
-        <td className="px-2 py-2 text-center">
+        <td data-label="Active" className="px-2 py-2 text-center">
           <input
             type="checkbox"
             aria-label={`${label} is active`}
             checked={form.isActive}
             onChange={set('isActive')}
-            className="h-4 w-4"
+            className="h-5 w-5 md:h-4 md:w-4"
           />
         </td>
         <td className="px-2 py-2">
           <Button
             variant="secondary"
-            className="px-3 py-1"
+            className="mt-1 w-full px-3 py-2 md:mt-0 md:w-auto md:py-1"
             loading={save.isPending}
             onClick={submit}
           >
@@ -193,8 +193,8 @@ function NewVariantsForm({ product, missing }) {
     <form onSubmit={submit} className="space-y-3">
       <h3 className="text-sm font-semibold">Add variants</h3>
       <FormAlert>{localError ?? create.error?.message}</FormAlert>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="@container relative overflow-x-auto">
+        <table className="stack-table stack-table-flush w-full text-sm">
           <thead className="text-left text-xs text-slate-600">
             <tr>
               <th scope="col" className="px-2 py-1">
@@ -219,17 +219,22 @@ function NewVariantsForm({ product, missing }) {
               const name = describeOptions(row.optionValues);
               return (
                 <tr key={row.key}>
-                  <td className="px-2 py-1">
+                  <td data-label="Create" className="px-2 py-1">
                     <input
                       type="checkbox"
                       aria-label={`Create ${name}`}
                       checked={row.include}
                       onChange={(e) => update(row.key, 'include', e.target.checked)}
-                      className="h-4 w-4"
+                      className="h-5 w-5 md:h-4 md:w-4"
                     />
                   </td>
-                  <td className="px-2 py-1 whitespace-nowrap">{name}</td>
-                  <td className="px-2 py-1">
+                  <td
+                    data-main
+                    className="px-2 py-1 font-medium md:font-normal md:whitespace-nowrap"
+                  >
+                    {name}
+                  </td>
+                  <td data-label="SKU" className="px-2 py-1">
                     <input
                       aria-label={`SKU for new ${name}`}
                       className={cell}
@@ -237,7 +242,7 @@ function NewVariantsForm({ product, missing }) {
                       onChange={(e) => update(row.key, 'sku', e.target.value)}
                     />
                   </td>
-                  <td className="px-2 py-1">
+                  <td data-label="Price (₱)" className="px-2 py-1">
                     <input
                       aria-label={`Price for new ${name} (₱)`}
                       inputMode="decimal"
@@ -247,7 +252,7 @@ function NewVariantsForm({ product, missing }) {
                       onChange={(e) => update(row.key, 'price', e.target.value)}
                     />
                   </td>
-                  <td className="px-2 py-1">
+                  <td data-label="Opening stock" className="px-2 py-1">
                     <input
                       aria-label={`Opening stock for new ${name}`}
                       inputMode="numeric"
@@ -286,8 +291,8 @@ export function VariantsPanel({ product }) {
       }
     >
       {product.variants.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="@container relative overflow-x-auto">
+          <table className="stack-table stack-table-flush w-full text-sm">
             <thead className="text-left text-xs text-slate-600">
               <tr>
                 <th scope="col" className="px-2 py-1">
@@ -316,7 +321,7 @@ export function VariantsPanel({ product }) {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100 md:divide-y-0">
               {product.variants.map((variant) => (
                 // Keyed on the saved values so the row resets after a save.
                 <VariantRow

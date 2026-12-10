@@ -21,7 +21,10 @@ export function AdminProductNewPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <Link to="/admin/products" className="text-sm text-slate-600 hover:text-slate-900">
+        <Link
+          to="/admin/products"
+          className="inline-flex min-h-11 items-center text-sm text-slate-600 md:min-h-0 hover:text-slate-900"
+        >
           ← Products
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">New product</h1>

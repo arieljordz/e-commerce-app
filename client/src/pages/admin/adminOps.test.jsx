@@ -113,6 +113,35 @@ describe('admin orders', () => {
     );
   });
 
+  it('folds the order filters behind a button that counts and clears them', async () => {
+    mockSession(adminUser, {
+      'GET /admin/orders?status=shipped&paymentMethod=cod&page=1&limit=20': [
+        200,
+        { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } },
+      ],
+      'GET /admin/orders?page=1&limit=20': [
+        200,
+        { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } },
+      ],
+    });
+    const router = renderApp('/admin/orders?status=shipped&paymentMethod=cod');
+    const toggle = await screen.findByRole('button', { name: 'Filters, 2 active' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById(toggle.getAttribute('aria-controls'))).toHaveClass('hidden');
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Hide filters, 2 active' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(document.getElementById(toggle.getAttribute('aria-controls'))).not.toHaveClass('hidden');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('button', { name: 'Hide filters' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
   it('moves an order forward and confirms the cash collected on delivery', async () => {
     let current = adminOrder();
     const calls = mockSession(adminUser, {

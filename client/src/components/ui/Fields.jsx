@@ -66,8 +66,13 @@ export function SelectField({ label, hint, error, className = '', id, children, 
 
 export function CheckboxField({ label, className = '', ...props }) {
   return (
-    <label className={`flex items-center gap-2 text-sm ${className}`}>
-      <input type="checkbox" className="h-4 w-4 rounded border-slate-300" {...props} />
+    // The whole label is the tap target: 44px tall on touch-sized screens.
+    <label className={`flex min-h-11 items-center gap-2 text-sm md:min-h-0 ${className}`}>
+      <input
+        type="checkbox"
+        className="h-5 w-5 shrink-0 rounded border-slate-300 md:h-4 md:w-4"
+        {...props}
+      />
       {label}
     </label>
   );

@@ -19,6 +19,7 @@ import { formatPHP } from '../../utils/money.js';
 
 const STATUSES = Object.keys(ORDER_STATUS_LABELS);
 const PAYMENT_STATUSES = Object.keys(PAYMENT_STATUS_LABELS);
+const FILTERS_ID = 'order-filters';
 
 export function AdminOrdersPage() {
   const [filters, update] = useListParams({
@@ -28,6 +29,10 @@ export function AdminOrdersPage() {
     q: true,
   });
   const [search, setSearch] = useState(filters.q);
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilters = [filters.status, filters.paymentStatus, filters.paymentMethod].filter(
+    Boolean,
+  ).length;
   const params = { ...filters, limit: 20 };
   const orders = useQuery({
     queryKey: ['admin', 'orders', params],
@@ -49,7 +54,7 @@ export function AdminOrdersPage() {
         >
           <TextField
             label="Order number or email"
-            className="flex-1"
+            className="min-w-0 flex-1"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -57,47 +62,80 @@ export function AdminOrdersPage() {
             Search
           </Button>
         </form>
-        <SelectField
-          label="Status"
-          value={filters.status}
-          onChange={(e) => update({ status: e.target.value })}
-        >
-          <option value="">All statuses</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {ORDER_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Payment"
-          value={filters.paymentStatus}
-          onChange={(e) => update({ paymentStatus: e.target.value })}
-        >
-          <option value="">All payment states</option>
-          {PAYMENT_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {PAYMENT_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Method"
-          value={filters.paymentMethod}
-          onChange={(e) => update({ paymentMethod: e.target.value })}
-        >
-          <option value="">COD and online</option>
-          <option value="cod">Cash on delivery</option>
-          <option value="online">GCash / Maya</option>
-        </SelectField>
+        {/* Phones: the three filters fold away behind a button that shows how many are set. */}
+        <div className="flex items-center justify-between gap-3 sm:hidden">
+          <Button
+            variant="secondary"
+            aria-expanded={showFilters}
+            aria-controls={FILTERS_ID}
+            onClick={() => setShowFilters((open) => !open)}
+          >
+            {showFilters ? 'Hide filters' : 'Filters'}
+            {activeFilters > 0 && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="ml-2 rounded-full bg-volt px-2 text-xs font-semibold text-pine"
+                >
+                  {activeFilters}
+                </span>
+                <span className="sr-only">, {activeFilters} active</span>
+              </>
+            )}
+          </Button>
+          {activeFilters > 0 && (
+            <Button
+              variant="link"
+              className="min-h-11"
+              onClick={() => update({ status: '', paymentStatus: '', paymentMethod: '' })}
+            >
+              Clear filters
+            </Button>
+          )}
+        </div>
+        <div id={FILTERS_ID} className={`${showFilters ? 'grid gap-3' : 'hidden'} sm:contents`}>
+          <SelectField
+            label="Status"
+            value={filters.status}
+            onChange={(e) => update({ status: e.target.value })}
+          >
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {ORDER_STATUS_LABELS[s]}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Payment"
+            value={filters.paymentStatus}
+            onChange={(e) => update({ paymentStatus: e.target.value })}
+          >
+            <option value="">All payment states</option>
+            {PAYMENT_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {PAYMENT_STATUS_LABELS[s]}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Method"
+            value={filters.paymentMethod}
+            onChange={(e) => update({ paymentMethod: e.target.value })}
+          >
+            <option value="">COD and online</option>
+            <option value="cod">Cash on delivery</option>
+            <option value="online">GCash / Maya</option>
+          </SelectField>
+        </div>
       </div>
 
       <QueryState query={orders} loadingLabel="Loading orders…">
         {({ data, meta }) =>
           data.length ? (
             <div className="space-y-3">
-              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                <table className="w-full text-left text-sm">
+              <div className="@container relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                <table className="stack-table w-full text-left text-sm">
                   <thead className="text-xs text-slate-600 uppercase">
                     <tr>
                       <th scope="col" className="px-3 py-2">
@@ -123,7 +161,7 @@ export function AdminOrdersPage() {
                         <td className="px-3 py-2">
                           <Link
                             to={`/admin/orders/${o.orderNumber}`}
-                            className="font-medium hover:underline"
+                            className="inline-flex min-h-11 items-center font-medium whitespace-nowrap hover:underline md:min-h-0"
                           >
                             {o.orderNumber}
                           </Link>
@@ -131,18 +169,20 @@ export function AdminOrdersPage() {
                             {formatDateTime(o.placedAt)}
                           </span>
                         </td>
-                        <td className="px-3 py-2">
-                          {o.customer.name}
-                          <span className="block text-xs text-slate-500">{o.customer.email}</span>
+                        <td data-label="Customer" className="max-w-64 px-3 py-2">
+                          <span className="block truncate">{o.customer.name}</span>
+                          <span className="block truncate text-xs text-slate-500">
+                            {o.customer.email}
+                          </span>
                         </td>
-                        <td className="px-3 py-2">
+                        <td data-label="Status" className="px-3 py-2">
                           <StatusPill status={o.status} />
                         </td>
-                        <td className="px-3 py-2 text-xs">
+                        <td data-label="Payment" className="px-3 py-2 text-xs">
                           {o.paymentMethod === 'cod' ? 'COD' : 'Online'} ·{' '}
                           {paymentStatusLabel(o.paymentStatus)}
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
+                        <td data-label="Total" className="px-3 py-2 text-right tabular-nums">
                           {formatPHP(o.totalCentavos)}
                         </td>
                       </tr>

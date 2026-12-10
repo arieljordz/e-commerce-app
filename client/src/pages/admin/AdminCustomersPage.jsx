@@ -60,8 +60,8 @@ export function AdminCustomersPage() {
         {({ data, meta }) =>
           data.length ? (
             <div className="space-y-3">
-              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                <table className="w-full text-left text-sm">
+              <div className="@container relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                <table className="stack-table w-full text-left text-sm">
                   <thead className="text-xs text-slate-600 uppercase">
                     <tr>
                       <th scope="col" className="px-3 py-2">
@@ -84,7 +84,7 @@ export function AdminCustomersPage() {
                         <td className="px-3 py-2">
                           <Link
                             to={`/admin/customers/${c.id}`}
-                            className="font-medium hover:underline"
+                            className="inline-flex min-h-11 items-center font-medium break-words hover:underline md:min-h-0"
                           >
                             {c.name}
                           </Link>
@@ -93,13 +93,17 @@ export function AdminCustomersPage() {
                               Deactivated
                             </span>
                           )}
-                          <span className="block text-xs text-slate-500">{c.email}</span>
+                          <span className="block text-xs break-all text-slate-500">{c.email}</span>
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums">{c.orderCount}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">
+                        <td data-label="Orders" className="px-3 py-2 text-right tabular-nums">
+                          {c.orderCount}
+                        </td>
+                        <td data-label="Spent" className="px-3 py-2 text-right tabular-nums">
                           {formatPHP(c.totalSpentCentavos)}
                         </td>
-                        <td className="px-3 py-2 text-slate-600">{formatDateTime(c.createdAt)}</td>
+                        <td data-label="Joined" className="px-3 py-2 text-slate-600">
+                          {formatDateTime(c.createdAt)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -144,7 +148,10 @@ export function AdminCustomerDetailPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <Link to="/admin/customers" className="text-sm text-slate-600 hover:underline">
+        <Link
+          to="/admin/customers"
+          className="inline-flex min-h-11 items-center text-sm text-slate-600 md:min-h-0 hover:underline"
+        >
           ← Customers
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">{c.name}</h1>
@@ -153,7 +160,7 @@ export function AdminCustomerDetailPage() {
           {c.phone && ` · ${c.phone}`} · joined {formatDateTime(c.createdAt)}
         </p>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Panel
           title="Recent orders"
           description={`${c.orderCount} orders · ${formatPHP(c.totalSpentCentavos)} spent`}
@@ -168,7 +175,7 @@ export function AdminCustomerDetailPage() {
                   <span>
                     <Link
                       to={`/admin/orders/${o.orderNumber}`}
-                      className="font-medium hover:underline"
+                      className="inline-flex min-h-11 items-center font-medium hover:underline md:min-h-0"
                     >
                       {o.orderNumber}
                     </Link>

@@ -104,3 +104,70 @@ body {
   background: var(--color-volt);
   color: var(--color-pine);
 }
+
+/*
+ * Admin data tables (`<table class="stack-table">`): when the box around the table is
+ * narrower than 44rem, each row becomes a card. It goes by the box, not the screen, so a
+ * table in a narrow column (the product editor) stacks on desktop too.
+ * Cells with `data-label` show that label on the left; cells without one span the full
+ * width, and the one marked `data-main` (name and link) is moved to the top.
+ * Wrap the table in a `@container relative overflow-x-auto` box: `@container` is what the
+ * width is measured on, and `relative` keeps screen-reader-only text inside from widening
+ * the page.
+ * Unlayered on purpose: it must beat the cells' Tailwind padding/alignment utilities,
+ * which live in @layer utilities.
+ */
+@container (max-width: 43.99rem) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td,
+  .stack-table th[scope='row'] {
+    display: block;
+    width: 100%;
+  }
+  /* Column headings are replaced by the per-cell labels; keep them for screen readers. */
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .stack-table tr {
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 1rem;
+  }
+  /* The row's main cell (marked data-main) leads the card whatever its column. */
+  .stack-table [data-main] {
+    order: -1;
+  }
+  /* For tables already inside a padded panel. */
+  .stack-table-flush tr {
+    padding: 0.75rem 0;
+  }
+  .stack-table td,
+  .stack-table th[scope='row'] {
+    padding: 0.125rem 0;
+    max-width: none;
+    text-align: left;
+  }
+  .stack-table td[data-label] {
+    position: relative;
+    padding-left: 6.25rem;
+    min-height: 1.75rem;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 0.125rem;
+    width: 5.75rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+    color: var(--color-slate-500);
+  }
+}

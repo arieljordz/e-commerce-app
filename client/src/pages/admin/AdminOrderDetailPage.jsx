@@ -322,7 +322,10 @@ export function AdminOrderDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <Link to="/admin/orders" className="text-sm text-slate-600 hover:underline">
+          <Link
+            to="/admin/orders"
+            className="inline-flex min-h-11 items-center text-sm text-slate-600 md:min-h-0 hover:underline"
+          >
             ← Orders
           </Link>
           <h1 className="text-2xl font-bold tracking-tight">Order {o.orderNumber}</h1>
@@ -333,7 +336,7 @@ export function AdminOrderDetailPage() {
         <StatusPill status={o.status} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           <FulfilmentActions order={o} />
           {o.paymentStatus === 'refund_pending' && <RefundPanel order={o} />}
@@ -440,7 +443,7 @@ export function AdminOrderDetailPage() {
             <p className="text-sm">
               <Link
                 to={`/admin/customers/${o.customer.id}`}
-                className="font-medium hover:underline"
+                className="inline-flex min-h-11 items-center font-medium hover:underline md:min-h-0"
               >
                 {o.customer.name}
               </Link>

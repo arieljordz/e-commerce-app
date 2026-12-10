@@ -90,8 +90,8 @@ export function AdminProductsPage() {
         {({ data, meta }) =>
           data.length ? (
             <div className="space-y-4">
-              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                <table className="w-full text-left text-sm">
+              <div className="@container relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                <table className="stack-table w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600 uppercase">
                     <tr>
                       <th scope="col" className="px-4 py-3">
@@ -124,20 +124,23 @@ export function AdminProductsPage() {
                             </div>
                             <Link
                               to={`/admin/products/${product.id}`}
-                              className="font-medium hover:underline"
+                              className="flex min-h-11 min-w-0 items-center font-medium break-words hover:underline md:min-h-0"
                             >
                               {product.name}
                             </Link>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td data-label="Status" className="px-4 py-3">
                           <StatusBadge status={product.status} />
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
+                        <td data-label="Price" className="px-4 py-3 whitespace-nowrap">
                           {formatPriceRange(product.priceMinCentavos, product.priceMaxCentavos) ||
                             '—'}
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                        <td
+                          data-label="Updated"
+                          className="px-4 py-3 whitespace-nowrap text-slate-600"
+                        >
                           {new Date(product.updatedAt).toLocaleDateString('en-PH')}
                         </td>
                       </tr>

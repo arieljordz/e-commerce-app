@@ -72,12 +72,15 @@ export function AdminProductEditPage() {
   return (
     <div className="max-w-5xl space-y-6">
       <div>
-        <Link to="/admin/products" className="text-sm text-slate-600 hover:text-slate-900">
+        <Link
+          to="/admin/products"
+          className="inline-flex min-h-11 items-center text-sm text-slate-600 md:min-h-0 hover:text-slate-900"
+        >
           ← Products
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <DetailsPanel product={product} refetch={query.refetch} />
           <OptionsPanel

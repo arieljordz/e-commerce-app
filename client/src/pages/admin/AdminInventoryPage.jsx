@@ -28,8 +28,8 @@ function LowStockTable({ page, onPage }) {
       {({ data, meta }) =>
         data.length ? (
           <div className="space-y-3">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+            <div className="@container relative overflow-x-auto">
+              <table className="stack-table stack-table-flush w-full text-left text-sm">
                 <thead className="text-xs text-slate-600 uppercase">
                   <tr>
                     <th scope="col" className="px-2 py-2">
@@ -50,7 +50,10 @@ function LowStockTable({ page, onPage }) {
                   {data.map((row) => (
                     <tr key={row.variantId}>
                       <td className="px-2 py-2">
-                        <Link to={`/admin/products/${row.productId}`} className="hover:underline">
+                        <Link
+                          to={`/admin/products/${row.productId}`}
+                          className="inline-flex min-h-11 items-center font-medium hover:underline md:min-h-0 md:font-normal"
+                        >
                           {row.productName}
                         </Link>
                         {row.optionValues.length > 0 && (
@@ -59,13 +62,22 @@ function LowStockTable({ page, onPage }) {
                           </span>
                         )}
                       </td>
-                      <td className="px-2 py-2 font-mono text-xs">{row.sku}</td>
                       <td
+                        data-label="SKU"
+                        className="px-2 py-2 font-mono text-xs break-all md:break-normal"
+                      >
+                        {row.sku}
+                      </td>
+                      <td
+                        data-label="In stock"
                         className={`px-2 py-2 text-right font-medium tabular-nums ${row.stockOnHand === 0 ? 'text-red-700' : 'text-amber-700'}`}
                       >
                         {row.stockOnHand === 0 ? 'Out (0)' : row.stockOnHand}
                       </td>
-                      <td className="px-2 py-2 text-right tabular-nums text-slate-600">
+                      <td
+                        data-label="Alert at"
+                        className="px-2 py-2 text-right tabular-nums text-slate-600"
+                      >
                         {row.lowStockThreshold}
                       </td>
                     </tr>
@@ -100,8 +112,8 @@ function MovementsTable({ type, variantId, page, onPage }) {
       {({ data, meta }) =>
         data.length ? (
           <div className="space-y-3">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+            <div className="@container relative overflow-x-auto">
+              <table className="stack-table stack-table-flush w-full text-left text-sm">
                 <thead className="text-xs text-slate-600 uppercase">
                   <tr>
                     <th scope="col" className="px-2 py-2">
@@ -130,30 +142,45 @@ function MovementsTable({ type, variantId, page, onPage }) {
                 <tbody className="divide-y divide-slate-100">
                   {data.map((m) => (
                     <tr key={m.id}>
-                      <td className="px-2 py-2 whitespace-nowrap text-slate-600">
+                      <td data-label="When" className="px-2 py-2 whitespace-nowrap text-slate-600">
                         {new Date(m.createdAt).toLocaleString('en-PH')}
                       </td>
-                      <td className="px-2 py-2">
+                      <td data-main className="px-2 py-2">
                         {m.productName ? (
-                          <Link to={`/admin/products/${m.productId}`} className="hover:underline">
+                          <Link
+                            to={`/admin/products/${m.productId}`}
+                            className="inline-flex min-h-11 items-center font-medium hover:underline md:min-h-0 md:font-normal"
+                          >
                             {m.productName}
                           </Link>
                         ) : (
                           'Deleted product'
                         )}
-                        <span className="block font-mono text-xs text-slate-500">{m.sku}</span>
+                        <span className="block font-mono text-xs break-all text-slate-500 md:break-normal">
+                          {m.sku}
+                        </span>
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap">
+                      <td data-label="Type" className="px-2 py-2 whitespace-nowrap">
                         {TYPE_LABELS[m.type] ?? m.type}
                       </td>
                       <td
+                        data-label="Change"
                         className={`px-2 py-2 text-right font-medium tabular-nums ${m.quantityDelta < 0 ? 'text-red-700' : 'text-emerald-700'}`}
                       >
                         {m.quantityDelta > 0 ? `+${m.quantityDelta}` : m.quantityDelta}
                       </td>
-                      <td className="px-2 py-2 text-right tabular-nums">{m.stockAfter ?? '—'}</td>
-                      <td className="px-2 py-2 text-slate-700">{m.reason ?? '—'}</td>
-                      <td className="px-2 py-2 text-slate-600">{m.actorEmail ?? 'System'}</td>
+                      <td data-label="Stock after" className="px-2 py-2 text-right tabular-nums">
+                        {m.stockAfter ?? '—'}
+                      </td>
+                      <td data-label="Reason" className="px-2 py-2 text-slate-700">
+                        {m.reason ?? '—'}
+                      </td>
+                      <td
+                        data-label="By"
+                        className="px-2 py-2 break-all text-slate-600 md:break-normal"
+                      >
+                        {m.actorEmail ?? 'System'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

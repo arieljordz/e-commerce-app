@@ -228,7 +228,10 @@ function LowestStock({ lowStock }) {
                   </span>
                 </div>
                 <div className="mt-1.5 flex items-center gap-3">
-                  <span aria-hidden="true" className="h-1.5 min-w-12 flex-1 rounded-full bg-slate-100">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 min-w-12 flex-1 rounded-full bg-slate-100"
+                  >
                     <span
                       className={`block h-1.5 rounded-full ${out ? 'bg-red-600' : 'bg-amber-500'}`}
                       style={{ width: `${out ? 100 : Math.max(ratio * 100, 6)}%` }}
