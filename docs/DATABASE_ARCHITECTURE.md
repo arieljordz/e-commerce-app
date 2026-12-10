@@ -334,7 +334,7 @@ Implemented fields: `storeName`, `contactEmail`, `contactPhone`, `currency`, `sh
 Singleton document with `_id: "store"`.
 | Field | Default | Notes |
 |---|---|---|
-| `storeName`, `contactEmail`, `contactPhone`, `supportHours` | — | `storeName`: storefront header, footer, tab title and policy pages; contact details: policy pages. Not used in emails (sender name comes from `EMAIL_FROM`) |
+| `storeName`, `contactEmail`, `contactPhone`, `supportHours` | — | `storeName`: storefront and admin headers, footer, tab title and policy pages; contact details: policy pages. Not used in emails (sender name comes from `EMAIL_FROM`) |
 | `logo` | — | `{ publicId, url }` |
 | `currency` | `PHP` | fixed |
 | `timezone` | `Asia/Manila` | display only; storage is UTC |

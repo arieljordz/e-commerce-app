@@ -7,6 +7,7 @@ import { MenuToggle } from '../components/ui/MenuToggle.jsx';
 import { useNavMenu } from '../components/ui/useNavMenu.js';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
+import { useStoreName } from '../features/catalog/queries.js';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 import { useUnreadCount } from '../features/notifications/queries.js';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
@@ -39,23 +40,31 @@ export function AdminLayout() {
   const { user } = useAuth();
   const menu = useNavMenu();
   const unread = useUnreadCount();
+  const storeName = useStoreName();
 
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 lg:flex-row">
       <SkipLink />
       <RouteTitle />
       <aside className="sticky top-0 z-30 border-t-4 border-b border-volt border-b-slate-200 bg-white lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0 lg:border-r-slate-200">
-        <div className="flex items-center gap-2 px-4 py-2 lg:py-4">
-          <Link to="/admin" className="flex min-h-11 items-center gap-2 font-bold tracking-tight">
+        {/* From lg the sidebar is narrow: the name takes the full width, "View store" goes below. */}
+        <div className="flex items-center gap-2 px-4 py-2 lg:flex-wrap lg:gap-y-0 lg:py-4">
+          <Link to="/admin" className="flex min-h-11 min-w-0 items-center gap-2 lg:basis-full">
             <span
               aria-hidden="true"
-              className="inline-block h-2.5 w-2.5 rotate-45 rounded-[2px] bg-volt ring-2 ring-pine"
+              className="inline-block h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px] bg-volt ring-2 ring-pine"
             />
-            Store admin
+            <span className="min-w-0">
+              {/* Admin-set names can be up to 100 characters: cap at two lines. */}
+              <span className="line-clamp-2 font-bold tracking-tight break-words">
+                {storeName}
+              </span>{' '}
+              <span className="block text-xs text-slate-500">Admin</span>
+            </span>
           </Link>
           <Link
             to="/"
-            className="ml-auto inline-flex min-h-11 items-center px-2 text-sm text-slate-600 hover:text-slate-900"
+            className="ml-auto inline-flex min-h-11 shrink-0 items-center px-2 text-sm whitespace-nowrap text-slate-600 hover:text-slate-900 lg:ml-0 lg:min-h-9 lg:pl-[1.125rem]"
           >
             View store
           </Link>

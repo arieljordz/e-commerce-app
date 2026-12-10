@@ -127,12 +127,17 @@ describe('admin store settings', () => {
     });
     renderApp('/admin/settings');
     await waitFor(() => expect(document.title).toMatch(/· My Online Store$/));
+    expect(screen.getByRole('link', { name: 'My Online Store Admin' })).toBeInTheDocument();
     fireEvent.change(await screen.findByLabelText('Store name'), {
       target: { value: 'Pine & Volt' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
     await waitFor(() => expect(document.title).toMatch(/· Pine & Volt$/));
+    expect(screen.getByRole('link', { name: 'Pine & Volt Admin' })).toHaveAttribute(
+      'href',
+      '/admin',
+    );
   });
 
   it('rejects an invalid amount before sending', async () => {

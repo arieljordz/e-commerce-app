@@ -165,7 +165,7 @@ function SettingsForm({ settings }) {
 
       <Panel
         title="Store details"
-        description="The store name appears in the storefront header, footer, browser tab and policy pages; contact details appear on the policy pages. Customers may see changes after a few minutes."
+        description="The store name appears in the storefront and admin headers, footer, browser tab and policy pages; contact details appear on the policy pages. Customers may see changes after a few minutes."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
