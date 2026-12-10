@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext.js';
 import { TextField } from '../../components/ui/TextField.jsx';
+import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
@@ -65,9 +66,8 @@ export function RegisterPage() {
           onChange={update('email')}
           error={errors.fieldErrors.email}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={8}

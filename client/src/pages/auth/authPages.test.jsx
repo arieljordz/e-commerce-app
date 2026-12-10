@@ -83,6 +83,16 @@ describe('LoginPage', () => {
 });
 
 describe('RegisterPage', () => {
+  it('lets the user show the password they are choosing', async () => {
+    mockSession(null);
+    renderApp('/register');
+    await screen.findByRole('heading', { name: 'Create an account' });
+    const password = screen.getByLabelText('Password');
+    expect(password).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+  });
+
   it('shows a server field error next to the field', async () => {
     mockSession(null, {
       'POST /auth/register': [
@@ -129,6 +139,21 @@ describe('ResetPasswordPage', () => {
       token: 'abcdefghijklmnopqrstuvwxyz',
       password: 'a new password',
     });
+  });
+
+  it('lets the user show each new password field separately', async () => {
+    mockSession(null);
+    window.history.replaceState(null, '', '/reset-password#token=abcdefghijklmnopqrstuvwxyz');
+    renderApp('/reset-password');
+    await screen.findByRole('heading', { name: 'Choose a new password' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show repeated password' }));
+    expect(screen.getByLabelText('Repeat new password')).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText('New password')).toHaveAttribute('type', 'password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show new password' }));
+    expect(screen.getByLabelText('New password')).toHaveAttribute('type', 'text');
   });
 
   it('explains what to do when the link has no token', async () => {

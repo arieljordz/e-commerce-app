@@ -22,10 +22,12 @@ function EyeIcon({ crossed }) {
 
 /**
  * Password input with a button that shows or hides what was typed, so people can check it.
- * Takes the same props as TextField (except `type`).
+ * Takes the same props as TextField (except `type`). The button is named after the field
+ * ("Show new password"); pass `toggleLabel` (the part after "Show") when that reads badly.
  */
-export function PasswordField(props) {
+export function PasswordField({ toggleLabel, ...props }) {
   const [visible, setVisible] = useState(false);
+  const what = toggleLabel ?? props.label.toLowerCase();
   return (
     <TextField
       {...props}
@@ -42,8 +44,8 @@ export function PasswordField(props) {
           onClick={() => setVisible((v) => !v)}
           aria-controls={inputId}
           aria-pressed={visible}
-          aria-label="Show password"
-          title={visible ? 'Hide password' : 'Show password'}
+          aria-label={`Show ${what}`}
+          title={`${visible ? 'Hide' : 'Show'} ${what}`}
           className="mr-1 inline-flex h-9 w-10 items-center justify-center rounded text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-fern"
         >
           <EyeIcon crossed={visible} />

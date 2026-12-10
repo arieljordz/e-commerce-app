@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { resetPassword } from '../../services/authApi.js';
-import { TextField } from '../../components/ui/TextField.jsx';
+import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
@@ -75,20 +75,18 @@ export function ResetPasswordPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">Choose a new password</h1>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormAlert>
-          {errors.formError}
-          {errors.formError && (
-            <>
-              {' '}
-              <Link to="/forgot-password" className="underline">
-                Request a new link
-              </Link>
-            </>
-          )}
-        </FormAlert>
-        <TextField
+        {/* Only render when there is an error: an array of empty children would still
+            draw (and announce) an empty alert box. */}
+        {errors.formError && (
+          <FormAlert>
+            {errors.formError}{' '}
+            <Link to="/forgot-password" className="underline">
+              Request a new link
+            </Link>
+          </FormAlert>
+        )}
+        <PasswordField
           label="New password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={8}
@@ -98,9 +96,9 @@ export function ResetPasswordPage() {
           onChange={(event) => setForm({ ...form, password: event.target.value })}
           error={errors.fieldErrors.password}
         />
-        <TextField
+        <PasswordField
           label="Repeat new password"
-          type="password"
+          toggleLabel="repeated password"
           autoComplete="new-password"
           required
           value={form.confirm}
