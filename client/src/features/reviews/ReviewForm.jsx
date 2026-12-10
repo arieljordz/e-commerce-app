@@ -6,7 +6,7 @@ import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
-import { PublishIcon } from '../../components/ui/icons.js';
+import { ICON_SM, PublishIcon, StarIcon } from '../../components/ui/icons.js';
 
 const LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 
@@ -45,7 +45,7 @@ export function ReviewForm({ orderNumber, item, onCancel }) {
           {[1, 2, 3, 4, 5].map((n) => (
             <label
               key={n}
-              className={`cursor-pointer rounded border px-2 py-1 text-sm ${rating === n ? 'border-pine bg-pine text-volt' : 'border-slate-300'}`}
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-0.5 rounded border px-2 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-fern sm:min-h-0 ${rating === n ? 'border-pine bg-pine text-volt' : 'border-slate-300'}`}
             >
               <input
                 type="radio"
@@ -54,9 +54,10 @@ export function ReviewForm({ orderNumber, item, onCancel }) {
                 checked={rating === n}
                 onChange={() => setRating(n)}
               />
-              {'★'.repeat(n)}
+              {Array.from({ length: n }, (_, i) => (
+                <StarIcon key={i} size={ICON_SM} className="fill-current" />
+              ))}
               <span className="sr-only">
-                {' '}
                 {n} stars, {LABELS[n]}
               </span>
             </label>

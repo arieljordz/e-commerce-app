@@ -5,6 +5,7 @@ import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
+import { BackIcon, ICON_SM, MailIcon } from '../../components/ui/icons.js';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -38,7 +39,11 @@ export function ForgotPasswordPage() {
         <div className="space-y-4">
           <FormAlert tone="success">{sentMessage}</FormAlert>
           <p className="text-sm text-slate-600">The link expires in 30 minutes.</p>
-          <Link to="/login" className="text-sm font-medium underline">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1 text-sm font-medium underline"
+          >
+            <BackIcon size={ICON_SM} className="shrink-0" />
             Back to sign in
           </Link>
         </div>
@@ -55,10 +60,11 @@ export function ForgotPasswordPage() {
             error={errors.fieldErrors.email}
           />
           <div className="flex items-center justify-between">
-            <Link to="/login" className="text-sm underline">
+            <Link to="/login" className="inline-flex items-center gap-1 text-sm underline">
+              <BackIcon size={ICON_SM} className="shrink-0" />
               Back to sign in
             </Link>
-            <Button type="submit" loading={submitting} loadingText="Sending…">
+            <Button type="submit" icon={MailIcon} loading={submitting} loadingText="Sending…">
               Send reset link
             </Button>
           </div>

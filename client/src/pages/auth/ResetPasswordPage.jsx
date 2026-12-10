@@ -5,6 +5,7 @@ import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
+import { PasswordIcon } from '../../components/ui/icons.js';
 
 /**
  * The reset token arrives in the URL fragment (#token=…), which is never sent to
@@ -105,7 +106,13 @@ export function ResetPasswordPage() {
           onChange={(event) => setForm({ ...form, confirm: event.target.value })}
           error={errors.fieldErrors.confirm}
         />
-        <Button type="submit" className="w-full" loading={submitting} loadingText="Saving…">
+        <Button
+          type="submit"
+          icon={PasswordIcon}
+          className="w-full"
+          loading={submitting}
+          loadingText="Saving…"
+        >
           Save new password
         </Button>
       </form>

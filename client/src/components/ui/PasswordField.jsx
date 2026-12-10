@@ -1,24 +1,6 @@
 import { useState } from 'react';
 import { TextField } from './TextField.jsx';
-
-function EyeIcon({ crossed }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-    >
-      <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
-      <circle cx="12" cy="12" r="2.75" />
-      {crossed && <path d="M4 20 20 4" />}
-    </svg>
-  );
-}
+import { HidePasswordIcon, ICON_MD, ShowPasswordIcon } from './icons.js';
 
 /**
  * Password input with a button that shows or hides what was typed, so people can check it.
@@ -48,7 +30,8 @@ export function PasswordField({ toggleLabel, ...props }) {
           title={`${visible ? 'Hide' : 'Show'} ${what}`}
           className="mr-1 inline-flex h-9 w-10 items-center justify-center rounded text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-fern"
         >
-          <EyeIcon crossed={visible} />
+          {/* Crossed-out eye while the password is shown, as before. */}
+          {visible ? <HidePasswordIcon size={ICON_MD} /> : <ShowPasswordIcon size={ICON_MD} />}
         </button>
       )}
     />

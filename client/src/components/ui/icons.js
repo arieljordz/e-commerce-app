@@ -31,6 +31,11 @@ export { default as DarkIcon } from 'lucide-react/icons/moon';
 export { default as SystemIcon } from 'lucide-react/icons/monitor';
 export { default as MarkReadIcon } from 'lucide-react/icons/check-check';
 export { default as NextStepIcon } from 'lucide-react/icons/arrow-right';
+export { default as StarIcon } from 'lucide-react/icons/star';
+export { default as ShowPasswordIcon } from 'lucide-react/icons/eye';
+export { default as HidePasswordIcon } from 'lucide-react/icons/eye-off';
+export { default as InstallIcon } from 'lucide-react/icons/download';
+export { default as MailIcon } from 'lucide-react/icons/mail';
 // Admin areas
 export { default as DashboardIcon } from 'lucide-react/icons/layout-dashboard';
 export { default as OrdersIcon } from 'lucide-react/icons/shopping-bag';

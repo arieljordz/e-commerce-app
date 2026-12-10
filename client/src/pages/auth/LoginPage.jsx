@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
 import { safeRedirect } from '../../utils/safeRedirect.js';
+import { SignInIcon } from '../../components/ui/icons.js';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -71,7 +72,7 @@ export function LoginPage() {
           <Link to="/forgot-password" className="text-sm underline">
             Forgot password?
           </Link>
-          <Button type="submit" loading={submitting} loadingText="Signing in…">
+          <Button type="submit" icon={SignInIcon} loading={submitting} loadingText="Signing in…">
             Sign in
           </Button>
         </div>

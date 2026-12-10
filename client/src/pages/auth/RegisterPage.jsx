@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
 import { safeRedirect } from '../../utils/safeRedirect.js';
+import { InviteIcon } from '../../components/ui/icons.js';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -103,6 +104,7 @@ export function RegisterPage() {
         </div>
         <Button
           type="submit"
+          icon={InviteIcon}
           className="w-full"
           loading={submitting}
           loadingText="Creating account…"
