@@ -124,104 +124,113 @@ function SettingsForm({ settings }) {
       )}
       {save.isSuccess && <FormAlert tone="success">Settings saved.</FormAlert>}
 
-      <Panel
-        title="Shipping"
-        description="One flat fee nationwide. Changes apply to new orders only."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Shipping fee (₱)"
-            inputMode="decimal"
-            value={form.shippingFee}
-            onChange={set('shippingFee')}
-            error={errors.shippingFeeCentavos}
-          />
-          <TextField
-            label="Free shipping from (₱)"
-            inputMode="decimal"
-            hint="Leave empty for no free shipping."
-            value={form.freeShippingThreshold}
-            onChange={set('freeShippingThreshold')}
-            error={errors.freeShippingThresholdCentavos}
-          />
-        </div>
-      </Panel>
+      {/* Desktop: panels two by two (Shipping | COD, Store details | Online payment), each
+          pair stretched to the same height. Phones/tablets: one column in the same order.
+          Fields inside a panel pair up by the panel's own width (container query). */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Panel
+          title="Shipping"
+          description="One flat fee nationwide. Changes apply to new orders only."
+        >
+          <div className="@container">
+            <div className="grid gap-4 @md:grid-cols-2">
+              <TextField
+                label="Shipping fee (₱)"
+                inputMode="decimal"
+                value={form.shippingFee}
+                onChange={set('shippingFee')}
+                error={errors.shippingFeeCentavos}
+              />
+              <TextField
+                label="Free shipping from (₱)"
+                inputMode="decimal"
+                hint="Leave empty for no free shipping."
+                value={form.freeShippingThreshold}
+                onChange={set('freeShippingThreshold')}
+                error={errors.freeShippingThresholdCentavos}
+              />
+            </div>
+          </div>
+        </Panel>
 
-      <Panel title="Cash on delivery">
-        <div className="space-y-4">
-          <CheckboxField
-            label="Offer cash on delivery"
-            checked={form.codEnabled}
-            onChange={set('codEnabled')}
-          />
-          <TextField
-            label="Maximum COD order total (₱)"
-            inputMode="decimal"
-            hint={`Orders above this must be paid online. Currently ${formatPHP(settings.codMaxOrderTotalCentavos)}.`}
-            value={form.codMax}
-            onChange={set('codMax')}
-            error={errors.codMaxOrderTotalCentavos}
-          />
-        </div>
-      </Panel>
+        <Panel title="Cash on delivery">
+          <div className="space-y-4">
+            <CheckboxField
+              label="Offer cash on delivery"
+              checked={form.codEnabled}
+              onChange={set('codEnabled')}
+            />
+            <TextField
+              label="Maximum COD order total (₱)"
+              inputMode="decimal"
+              hint={`Orders above this must be paid online. Currently ${formatPHP(settings.codMaxOrderTotalCentavos)}.`}
+              value={form.codMax}
+              onChange={set('codMax')}
+              error={errors.codMaxOrderTotalCentavos}
+            />
+          </div>
+        </Panel>
 
-      <Panel
-        title="Store details"
-        description="The store name appears in the storefront and admin headers, footer, browser tab and policy pages; contact details appear on the policy pages. Customers may see changes after a few minutes."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Store name"
-            maxLength={100}
-            value={form.storeName}
-            onChange={set('storeName')}
-            error={errors.storeName}
-          />
-          <TextField
-            label="Contact email"
-            type="email"
-            value={form.contactEmail}
-            onChange={set('contactEmail')}
-            error={errors.contactEmail}
-          />
-          <TextField
-            label="Contact phone"
-            type="tel"
-            maxLength={30}
-            value={form.contactPhone}
-            onChange={set('contactPhone')}
-            error={errors.contactPhone}
-          />
-        </div>
-      </Panel>
+        <Panel
+          title="Store details"
+          description="The store name appears in the storefront and admin headers, footer, browser tab and policy pages; contact details appear on the policy pages. Customers may see changes after a few minutes."
+        >
+          <div className="@container">
+            <div className="grid gap-4 @md:grid-cols-2">
+              <TextField
+                label="Store name"
+                maxLength={100}
+                value={form.storeName}
+                onChange={set('storeName')}
+                error={errors.storeName}
+              />
+              <TextField
+                label="Contact email"
+                type="email"
+                value={form.contactEmail}
+                onChange={set('contactEmail')}
+                error={errors.contactEmail}
+              />
+              <TextField
+                label="Contact phone"
+                type="tel"
+                maxLength={30}
+                value={form.contactPhone}
+                onChange={set('contactPhone')}
+                error={errors.contactPhone}
+              />
+            </div>
+          </div>
+        </Panel>
 
-      <Panel
-        title="Online payment (GCash / Maya)"
-        description="Customers pay on the gateway's page. Unpaid orders are cancelled and restocked when the hold ends."
-      >
-        <div className="space-y-4">
-          {!settings.onlinePaymentConfigured && (
-            <p className="text-sm text-amber-800">
-              No payment gateway is configured on the server. Set the gateway keys in the API
-              deployment's environment, then turn this on.
-            </p>
-          )}
-          <CheckboxField
-            label="Offer GCash and Maya"
-            checked={form.onlinePaymentEnabled}
-            disabled={!settings.onlinePaymentConfigured}
-            onChange={set('onlinePaymentEnabled')}
-          />
-          <TextField
-            label="Hold unpaid orders for (minutes)"
-            inputMode="numeric"
-            hint="Stock is reserved for this long while the customer pays (10–120)."
-            value={form.onlinePaymentHoldMinutes}
-            onChange={set('onlinePaymentHoldMinutes')}
-            error={errors.onlinePaymentHoldMinutes}
-          />
-        </div>
-      </Panel>
+        <Panel
+          title="Online payment (GCash / Maya)"
+          description="Customers pay on the gateway's page. Unpaid orders are cancelled and restocked when the hold ends."
+        >
+          <div className="space-y-4">
+            {!settings.onlinePaymentConfigured && (
+              <p className="text-sm text-amber-800">
+                No payment gateway is configured on the server. Set the gateway keys in the API
+                deployment's environment, then turn this on.
+              </p>
+            )}
+            <CheckboxField
+              label="Offer GCash and Maya"
+              checked={form.onlinePaymentEnabled}
+              disabled={!settings.onlinePaymentConfigured}
+              onChange={set('onlinePaymentEnabled')}
+            />
+            <TextField
+              label="Hold unpaid orders for (minutes)"
+              inputMode="numeric"
+              hint="Stock is reserved for this long while the customer pays (10–120)."
+              value={form.onlinePaymentHoldMinutes}
+              onChange={set('onlinePaymentHoldMinutes')}
+              error={errors.onlinePaymentHoldMinutes}
+            />
+          </div>
+        </Panel>
+      </div>
       <Button icon={SaveIcon} type="submit" loading={save.isPending} loadingText="Saving…">
         Save settings
       </Button>
@@ -232,7 +241,7 @@ function SettingsForm({ settings }) {
 export function AdminSettingsPage() {
   const settings = useQuery({ queryKey: settingsKey, queryFn: getStoreSettings });
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-6xl space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">Store settings</h1>
       <QueryState query={settings} loadingLabel="Loading settings…">
         {(data) => <SettingsForm settings={data} />}
