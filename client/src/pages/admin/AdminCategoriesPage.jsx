@@ -111,6 +111,10 @@ function CategoryForm({
   );
 }
 
+// Wide-list columns: category, status, sort order, subcategories, actions. Written out in
+// full so Tailwind can find the class when it scans the source.
+const COLUMNS = '@2xl:grid-cols-[minmax(0,1fr)_6rem_4rem_7rem_auto]';
+
 function CategoryRow({ category, parents, depth }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -130,7 +134,7 @@ function CategoryRow({ category, parents, depth }) {
 
   if (editing) {
     return (
-      <li className="rounded-md border border-slate-200 p-3">
+      <li className="my-2 rounded-md border border-slate-200 p-3">
         <CategoryForm
           initial={{
             name: category.name,
@@ -150,20 +154,57 @@ function CategoryRow({ category, parents, depth }) {
     );
   }
 
+  const subcategories = category.children?.length ?? 0;
   return (
-    <li className={`flex flex-wrap items-center justify-between gap-2 py-2 ${depth ? 'pl-6' : ''}`}>
-      <div>
-        <p className="text-sm font-medium">
+    <li
+      // Phones: stacked. Medium (@lg): actions beside the name. Wide (@2xl): table columns.
+      className={`grid gap-x-4 gap-y-2 py-3 @lg:grid-cols-[minmax(0,1fr)_auto] ${COLUMNS} @2xl:items-center ${depth ? 'pl-6' : ''}`}
+    >
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium">
           {depth > 0 && <span aria-hidden="true">↳ </span>}
           {category.name}
-          {!category.isActive && <span className="ml-2 text-xs text-slate-500">(hidden)</span>}
         </p>
-        <p className="text-xs text-slate-500">/{category.slug}</p>
+        <p className="truncate text-xs text-slate-500">/{category.slug}</p>
       </div>
-      <div className="flex items-center gap-3">
+      {/* Narrow: one line of facts. Wide (@2xl): each fact is its own column. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600 @lg:col-start-1 @2xl:contents">
+        <span>
+          {category.isActive ? (
+            <span className="rounded bg-mint px-2 py-0.5 text-xs font-semibold text-forest">
+              Visible
+            </span>
+          ) : (
+            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+              Hidden
+            </span>
+          )}
+        </span>
+        <span className="tabular-nums">
+          <span className="@2xl:sr-only">Sort </span>
+          {category.sortOrder}
+        </span>
+        <span>
+          {depth > 0 ? (
+            <span className="text-slate-500">
+              <span className="@2xl:hidden">Subcategory</span>
+              <span className="hidden @2xl:inline">—</span>
+            </span>
+          ) : (
+            <>
+              <span className="@2xl:hidden">
+                {subcategories} {subcategories === 1 ? 'subcategory' : 'subcategories'}
+              </span>
+              <span className="hidden tabular-nums @2xl:inline">{subcategories}</span>
+            </>
+          )}
+        </span>
+      </div>
+      <div className="flex items-center gap-2 @lg:col-start-2 @lg:row-span-2 @lg:row-start-1 @lg:self-center @2xl:col-auto @2xl:row-auto @2xl:justify-end">
         <Button
           icon={EditIcon}
-          variant="link"
+          variant="secondary"
+          className="px-3 py-1.5"
           onClick={() => setEditing(true)}
           aria-label={`Edit ${category.name}`}
         >
@@ -171,7 +212,8 @@ function CategoryRow({ category, parents, depth }) {
         </Button>
         <Button
           icon={DeleteIcon}
-          variant="link"
+          variant="secondary"
+          className="px-3 py-1.5 text-red-700 hover:border-red-200 hover:bg-red-50"
           aria-label={`Delete ${category.name}`}
           loading={remove.isPending}
           onClick={async () => {
@@ -190,13 +232,21 @@ function CategoryRow({ category, parents, depth }) {
         </Button>
       </div>
       {remove.error && (
-        <div className="w-full">
+        <div className="@2xl:col-span-full">
           <FormAlert>{remove.error.message}</FormAlert>
         </div>
       )}
       {confirmDialog}
     </li>
   );
+}
+
+/** "6 categories · 1 hidden" for the list's subtitle. */
+function summarize(tree) {
+  const all = tree.flatMap((c) => [c, ...(c.children ?? [])]);
+  const hidden = all.filter((c) => !c.isActive).length;
+  const count = `${all.length} ${all.length === 1 ? 'category' : 'categories'}`;
+  return hidden ? `${count} · ${hidden} hidden` : count;
 }
 
 export function AdminCategoriesPage() {
@@ -213,13 +263,13 @@ export function AdminCategoriesPage() {
   });
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">Categories</h1>
       <QueryState query={categories} loadingLabel="Loading categories…">
         {(tree) => (
           // Phones/tablets: the add form, then the list. Desktop: the list takes the wide
           // column and the add form stays in view in a side column.
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
             <div className="min-w-0 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1 lg:self-start">
               <Panel title="Add a category" description="Categories can be nested one level deep.">
                 <CategoryForm
@@ -234,20 +284,38 @@ export function AdminCategoriesPage() {
               </Panel>
             </div>
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-              <Panel title="All categories">
+              <Panel title="All categories" description={summarize(tree)}>
                 {tree.length ? (
-                  <ul className="divide-y divide-slate-100">
-                    {tree.map((category) => (
-                      <li key={category.id}>
-                        <ul>
-                          <CategoryRow category={category} parents={tree} depth={0} />
-                          {category.children.map((child) => (
-                            <CategoryRow key={child.id} category={child} parents={tree} depth={1} />
-                          ))}
-                        </ul>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="@container">
+                    {/* Column headings, only when the list is wide enough to show columns. */}
+                    <div
+                      aria-hidden="true"
+                      className={`hidden border-b border-slate-200 pb-2 text-xs font-medium tracking-wide text-slate-500 uppercase @2xl:grid ${COLUMNS} @2xl:gap-x-4`}
+                    >
+                      <span>Category</span>
+                      <span>Status</span>
+                      <span>Sort</span>
+                      <span>Subcategories</span>
+                      <span className="text-right">Actions</span>
+                    </div>
+                    <ul className="divide-y divide-slate-100">
+                      {tree.map((category) => (
+                        <li key={category.id}>
+                          <ul>
+                            <CategoryRow category={category} parents={tree} depth={0} />
+                            {category.children.map((child) => (
+                              <CategoryRow
+                                key={child.id}
+                                category={child}
+                                parents={tree}
+                                depth={1}
+                              />
+                            ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ) : (
                   <EmptyState title="No categories yet">Add your first category.</EmptyState>
                 )}
