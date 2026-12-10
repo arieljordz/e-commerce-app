@@ -48,6 +48,24 @@ describe('policy pages', () => {
   });
 });
 
+describe('store name', () => {
+  it('shows the name saved in Store settings in the header, footer, title and policies', async () => {
+    mockSession(null, { 'GET /store': [200, { data: { ...store, storeName: 'Pine & Volt' } }] });
+    renderApp('/privacy');
+    expect(await screen.findByText(/Pine & Volt respects your privacy/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pine & Volt' })).toHaveAttribute('href', '/');
+    expect(screen.getByText(/© \d{4} Pine & Volt/)).toBeInTheDocument();
+    expect(document.title).toBe('Privacy Policy · Pine & Volt');
+  });
+
+  it('falls back to the build-time name when store details cannot be loaded', async () => {
+    mockSession(null, { 'GET /store': [500, { error: { code: 'INTERNAL', message: 'x' } }] });
+    renderApp('/terms');
+    expect(await screen.findByText(/orders placed with My Online Store/)).toBeInTheDocument();
+    expect(document.title).toBe('Terms of Sale · My Online Store');
+  });
+});
+
 describe('vercel.json', () => {
   it('proxies the API before the SPA fallback and sends security headers', () => {
     expect(vercel.rewrites[0].source).toBe('/api/:path*');

@@ -28,7 +28,7 @@ Every file is laid out in the same section order, each variable with a comment: 
 | Variable | Default | Notes |
 |---|---|---|
 | `VITE_API_BASE_URL` | `/api/v1` | Keep it **relative**. Vite proxies `/api` to `localhost:5000` in dev; `client/vercel.json` rewrites `/api` to Render in production. This keeps auth cookies first-party (ADR-007). |
-| `VITE_APP_NAME` | `My Online Store` | Shown in the header/footer. |
+| `VITE_APP_NAME` | `My Online Store` | Fallback store name, shown until the name saved in **Store settings** loads (or if it cannot be loaded). Also the fixed name in `index.html`, the web manifest and the offline page, which only change on rebuild. |
 
 No secrets may use the `VITE_` prefix — everything with it is bundled into public browser code.
 

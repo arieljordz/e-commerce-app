@@ -1,8 +1,6 @@
 import { Link } from 'react-router';
-import { useStoreInfo } from '../features/catalog/queries.js';
+import { useStoreInfo, useStoreName } from '../features/catalog/queries.js';
 import { formatPHP } from '../utils/money.js';
-
-const STORE = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
 /** "Contact us" block with the email/phone the admin set in Store settings. */
 export function StoreContact() {
@@ -68,10 +66,11 @@ export function PolicyArticle({ title, updated = '1 December 2026', children }) 
 }
 
 export function TermsPage() {
+  const storeName = useStoreName();
   return (
     <PolicyArticle title="Terms of Sale">
       <p>
-        These terms apply to orders placed with {STORE}. By placing an order you agree to them,
+        These terms apply to orders placed with {storeName}. By placing an order you agree to them,
         together with our <Link to="/shipping">Shipping Policy</Link>,{' '}
         <Link to="/returns">Returns and Refunds Policy</Link> and{' '}
         <Link to="/privacy">Privacy Policy</Link>.

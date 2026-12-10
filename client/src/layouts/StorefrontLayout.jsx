@@ -6,6 +6,7 @@ import { useNavMenu } from '../components/ui/useNavMenu.js';
 import { useAuth } from '../features/auth/AuthContext.js';
 import { SignOutButton } from '../features/auth/SignOutButton.jsx';
 import { SearchForm } from '../features/catalog/SearchForm.jsx';
+import { useStoreName } from '../features/catalog/queries.js';
 import { CartLink } from '../features/cart/CartLink.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 import { useUnreadCount } from '../features/notifications/queries.js';
@@ -13,7 +14,6 @@ import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
 import { InstallAppButton } from '../features/pwa/InstallAppButton.jsx';
 import { OfflineNotice } from '../features/pwa/OfflineNotice.jsx';
 
-const APP_NAME = import.meta.env.VITE_APP_NAME || 'My Online Store';
 const MENU_ID = 'site-menu';
 
 // One set of links: a stacked menu below `lg`, an inline row from `lg` up.
@@ -98,6 +98,7 @@ function CartIcon() {
 export function StorefrontLayout() {
   const menu = useNavMenu();
   const unread = useUnreadCount();
+  const storeName = useStoreName();
   const { user } = useAuth();
   const hasUnread = user?.role === 'customer' && (unread.data ?? 0) > 0;
 
@@ -110,13 +111,14 @@ export function StorefrontLayout() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:py-3">
           <Link
             to="/"
-            className="group flex min-h-11 items-center gap-2 text-lg font-bold tracking-tight"
+            className="group flex min-h-11 min-w-0 flex-1 items-center md:max-w-64 md:flex-none gap-2 text-lg font-bold tracking-tight"
           >
             <span
               aria-hidden="true"
-              className="inline-block h-3 w-3 rotate-45 rounded-[3px] bg-volt ring-2 ring-pine transition-transform group-hover:rotate-[135deg] motion-reduce:transition-none"
+              className="inline-block h-3 w-3 shrink-0 rotate-45 rounded-[3px] bg-volt ring-2 ring-pine transition-transform group-hover:rotate-[135deg] motion-reduce:transition-none"
             />
-            {APP_NAME}
+            {/* Admin-set names can be up to 100 characters: cap at two lines. */}
+            <span className="line-clamp-2 break-words">{storeName}</span>
           </Link>
 
           {/* Full width on its own row on phones; inline from md. */}
@@ -179,7 +181,7 @@ export function StorefrontLayout() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <p>
-              © {new Date().getFullYear()} {APP_NAME}
+              © {new Date().getFullYear()} {storeName}
             </p>
             <InstallAppButton />
           </div>

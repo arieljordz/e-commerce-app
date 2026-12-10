@@ -48,7 +48,7 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 |---|---|---|
 | `GET /health` | 🌐 | `200 { data: { status: "ok", database, uptimeSeconds } }`. **Implemented.** Liveness for Render; never rate-limited |
 | `GET /health/ready` | 🌐 | **Implemented (Phase 7).** `200 { data: { status: "ready", database: "connected" } }`, otherwise `503` with `status: "unavailable"`. For uptime monitors |
-| `GET /store` | 🌐 | **Implemented (Phase 7).** Public store details for the footer and policy pages: `{ storeName, contactEmail, contactPhone, currency, shippingFeeCentavos, freeShippingThresholdCentavos, codEnabled, codMaxOrderTotalCentavos }`. Cached 60 s |
+| `GET /store` | 🌐 | **Implemented (Phase 7).** Public store details for the storefront header, footer, page titles and policy pages: `{ storeName, contactEmail, contactPhone, currency, shippingFeeCentavos, freeShippingThresholdCentavos, codEnabled, codMaxOrderTotalCentavos }`. Cached 60 s |
 
 ## Auth — Phase 1 (implemented)
 | Method & path | Role | Request | Response / notes |

@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { QueryState } from '../../components/ui/QueryState.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
+import { catalogKeys } from '../../features/catalog/queries.js';
 import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/money.js';
 
 const settingsKey = ['admin', 'store-settings'];
@@ -74,6 +75,14 @@ function SettingsForm({ settings }) {
     mutationFn: updateStoreSettings,
     onSuccess: (updated) => {
       queryClient.setQueryData(settingsKey, updated);
+      // Show the new public details (store name, contact, fees) right away. A refetch of
+      // GET /store could be answered from the browser's 60-second HTTP cache, so copy
+      // the saved values into the cached public fields instead.
+      queryClient.setQueryData(catalogKeys.storeInfo, (old) =>
+        old
+          ? Object.fromEntries(Object.keys(old).map((k) => [k, k in updated ? updated[k] : old[k]]))
+          : old,
+      );
       setForm(toForm(updated));
     },
   });
@@ -154,7 +163,10 @@ function SettingsForm({ settings }) {
         </div>
       </Panel>
 
-      <Panel title="Store details" description="Shown to customers in emails.">
+      <Panel
+        title="Store details"
+        description="The store name appears in the storefront header, footer, browser tab and policy pages; contact details appear on the policy pages. Customers may see changes after a few minutes."
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label="Store name"

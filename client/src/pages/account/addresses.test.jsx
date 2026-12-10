@@ -116,6 +116,25 @@ describe('admin store settings', () => {
     });
   });
 
+  it('shows a renamed store immediately, without waiting for the public cache', async () => {
+    mockSession(adminUser, {
+      'GET /store': [200, { data: { storeName: settings.storeName, contactEmail: null } }],
+      'GET /admin/store-settings': [200, { data: settings }],
+      'PATCH /admin/store-settings': (body) => [
+        200,
+        { data: { ...settings, ...body, version: 3 } },
+      ],
+    });
+    renderApp('/admin/settings');
+    await waitFor(() => expect(document.title).toMatch(/· My Online Store$/));
+    fireEvent.change(await screen.findByLabelText('Store name'), {
+      target: { value: 'Pine & Volt' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toMatch(/· Pine & Volt$/));
+  });
+
   it('rejects an invalid amount before sending', async () => {
     const calls = mockSession(adminUser, {
       'GET /admin/store-settings': [200, { data: settings }],

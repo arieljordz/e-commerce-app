@@ -1,13 +1,13 @@
+import { useStoreName } from '../features/catalog/queries.js';
 import { PolicyArticle, StoreContact } from './PolicyPages.jsx';
-
-const STORE = import.meta.env.VITE_APP_NAME || 'My Online Store';
 
 /** Data Privacy Act of 2012 (RA 10173) notice. Owner/legal review required before launch. */
 export function PrivacyPage() {
+  const storeName = useStoreName();
   return (
     <PolicyArticle title="Privacy Policy">
       <p>
-        {STORE} respects your privacy and processes personal data in line with the Data Privacy Act
+        {storeName} respects your privacy and processes personal data in line with the Data Privacy Act
         of 2012 (Republic Act No. 10173).
       </p>
       <h2>What we collect</h2>
