@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { changePassword } from '../../services/authApi.js';
-import { TextField } from '../../components/ui/TextField.jsx';
+import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
@@ -47,18 +47,16 @@ export function SecurityPage() {
             Password changed. You have been signed out on your other devices.
           </FormAlert>
         )}
-        <TextField
+        <PasswordField
           label="Current password"
-          type="password"
           autoComplete="current-password"
           required
           value={form.currentPassword}
           onChange={update('currentPassword')}
           error={errors.fieldErrors.currentPassword}
         />
-        <TextField
+        <PasswordField
           label="New password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={8}
@@ -68,9 +66,9 @@ export function SecurityPage() {
           onChange={update('newPassword')}
           error={errors.fieldErrors.newPassword}
         />
-        <TextField
+        <PasswordField
           label="Repeat new password"
-          type="password"
+          toggleLabel="repeated password"
           autoComplete="new-password"
           required
           value={form.confirm}

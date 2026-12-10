@@ -5,6 +5,7 @@ import { useListParams } from '../../features/admin-ops/useListParams.js';
 import { formatDateTime } from '../../features/orders/orderStatus.js';
 import { Panel, SelectField } from '../../components/ui/Fields.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
+import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
@@ -44,9 +45,8 @@ function NewAdminForm() {
           onChange={set('email')}
           error={fieldErrors.email}
         />
-        <TextField
+        <PasswordField
           label="Temporary password"
-          type="password"
           autoComplete="new-password"
           value={form.password}
           onChange={set('password')}
