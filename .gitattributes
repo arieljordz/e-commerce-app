@@ -1,0 +1,14 @@
+# Line endings: the repository, Prettier (.prettierrc default) and .editorconfig all use LF.
+# Without this, Git on Windows (core.autocrlf=true) checks files out with CRLF, and every
+# `prettier --write` then shows files as modified even though only line endings changed.
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
