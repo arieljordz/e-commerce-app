@@ -77,6 +77,7 @@ export { default as SignOutIcon } from 'lucide-react/icons/log-out';
 export { default as BackIcon } from 'lucide-react/icons/arrow-left';
 export { default as PreviousIcon } from 'lucide-react/icons/chevron-left';
 export { default as NextIcon } from 'lucide-react/icons/chevron-right';
+export { default as ExpandIcon } from 'lucide-react/icons/chevron-down';
 // Actions
 export { default as SearchIcon } from 'lucide-react/icons/search';
 export { default as FiltersIcon } from 'lucide-react/icons/sliders-horizontal';

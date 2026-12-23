@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext.js';
+import { DemoAccountsPanel } from '../../features/auth/DemoAccountsPanel.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
@@ -17,20 +18,33 @@ export function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
   const [submitting, setSubmitting] = useState(false);
+  const formRef = useRef(null);
 
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  /** Signs in and moves on; on failure shows the error and returns false. */
+  async function signIn(credentials) {
     setSubmitting(true);
     setErrors({ fieldErrors: {}, formError: null });
     try {
-      const user = await login(form);
+      const user = await login(credentials);
       navigate(safeRedirect(redirect, user), { replace: true });
+      return true;
     } catch (err) {
       setErrors(toFormErrors(err));
       setSubmitting(false);
+      return false;
     }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    signIn(form);
+  }
+
+  async function handleDemoSignIn(credentials) {
+    // The error shows at the top of the form, which can be off screen from the panel.
+    if (!(await signIn(credentials))) formRef.current?.scrollIntoView?.();
   }
 
   const withRedirect = (path) =>
@@ -51,7 +65,7 @@ export function LoginPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
         <FormAlert>{errors.formError}</FormAlert>
         <TextField
           label="Email"
@@ -90,6 +104,8 @@ export function LoginPage() {
           </Link>
         </p>
       </form>
+
+      <DemoAccountsPanel onSignIn={handleDemoSignIn} disabled={submitting} />
     </div>
   );
 }

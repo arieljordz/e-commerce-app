@@ -66,5 +66,6 @@ CI (`.github/workflows/ci.yml`) runs the same commands on every push.
 2. Staging: deploy, run through the [smoke test](VERCEL_RENDER_DEPLOYMENT.md#smoke-test) with PayMongo test keys.
 3. Production: `db:sync-indexes --dry-run` → review → run; `admin:create`; set Store settings (name, contact, shipping fee, COD limit).
 4. Switch PayMongo to live keys and webhook; place and refund one real order per wallet.
-5. Announce. Watch Render logs and the uptime monitor for the first days.
-6. If something goes wrong, follow [Rollback](VERCEL_RENDER_DEPLOYMENT.md#rollback).
+5. Remove the login page's test accounts: empty `DEMO_ACCOUNTS` in `client/src/config/demoAccounts.js`, and disable the accounts in the database or change their passwords. Hiding the panel is not enough.
+6. Announce. Watch Render logs and the uptime monitor for the first days.
+7. If something goes wrong, follow [Rollback](VERCEL_RENDER_DEPLOYMENT.md#rollback).
