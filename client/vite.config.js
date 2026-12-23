@@ -21,5 +21,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
     css: false,
+    // Room for more than one slow wait (asyncUtilTimeout in src/test/setup.js) per test.
+    testTimeout: 30000,
+    // Tests check the fallback store name, so a developer's own .env must not change it.
+    env: { VITE_APP_NAME: 'My Online Store' },
   },
 });
