@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCategories, useProducts } from '../../features/catalog/queries.js';
-import { ProductGrid } from '../../components/catalog/ProductCard.jsx';
+import { ProductGrid, ProductGridSkeleton } from '../../components/catalog/ProductCard.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { Button } from '../../components/ui/Button.jsx';
@@ -78,7 +78,7 @@ function PriceFilter({ filters, onApply }) {
             placeholder="Min"
             value={min}
             onChange={(e) => setMin(e.target.value.replace(/\D/g, '').slice(0, 7))}
-            className="min-h-11 w-full min-w-0 rounded-md border border-slate-300 px-2 text-sm md:min-h-9"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm md:min-h-10"
           />
           <span aria-hidden="true">–</span>
           <label htmlFor={`${id}-max`} className="sr-only">
@@ -91,7 +91,7 @@ function PriceFilter({ filters, onApply }) {
             placeholder="Max"
             value={max}
             onChange={(e) => setMax(e.target.value.replace(/\D/g, '').slice(0, 7))}
-            className="min-h-11 w-full min-w-0 rounded-md border border-slate-300 px-2 text-sm md:min-h-9"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm md:min-h-10"
           />
         </div>
       </fieldset>
@@ -135,6 +135,16 @@ export function ProductListPage() {
     ? `Results for “${filters.q}”`
     : (categoryName ?? (filters.category ? 'Category' : 'All products'));
   const hasFilters = filters.q || filters.category || filters.minPrice || filters.maxPrice;
+  const { minPrice, maxPrice } = filters;
+  let priceLabel = null;
+  if (minPrice && maxPrice) priceLabel = `₱${minPrice} to ₱${maxPrice}`;
+  else if (minPrice) priceLabel = `₱${minPrice} and up`;
+  else if (maxPrice) priceLabel = `Up to ₱${maxPrice}`;
+  const chips = [
+    filters.q && { label: `“${filters.q}”`, clear: { q: '' } },
+    filters.category && { label: categoryName ?? 'Category', clear: { category: '' } },
+    priceLabel && { label: priceLabel, clear: { minPrice: '', maxPrice: '' } },
+  ].filter(Boolean);
   const activeFilters = [filters.category, filters.minPrice || filters.maxPrice].filter(
     Boolean,
   ).length;
@@ -143,7 +153,7 @@ export function ProductListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
           {products.data && (
             <p className="text-sm text-slate-600" aria-live="polite">
               {products.data.meta.total} {products.data.meta.total === 1 ? 'product' : 'products'}
@@ -156,7 +166,7 @@ export function ProductListPage() {
             aria-expanded={filtersOpen}
             aria-controls="product-filters"
             onClick={() => setFiltersOpen((open) => !open)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-3 text-sm font-medium hover:border-fern hover:bg-mint md:hidden"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium hover:border-fern hover:bg-mint md:hidden"
           >
             <FiltersIcon size={ICON_SM} />
             Filters
@@ -167,14 +177,17 @@ export function ProductListPage() {
               </span>
             )}
           </button>
-          <label htmlFor="sort" className="ml-auto text-sm text-slate-600 sm:ml-0">
+          <label
+            htmlFor="sort"
+            className="ml-auto text-sm whitespace-nowrap text-slate-600 sm:ml-0"
+          >
             Sort by
           </label>
           <select
             id="sort"
             value={filters.sort}
             onChange={(e) => update({ sort: e.target.value })}
-            className="min-h-11 min-w-0 rounded-md border border-slate-300 px-2 text-sm md:min-h-10"
+            className="min-h-11 min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm md:min-h-10"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -185,11 +198,29 @@ export function ProductListPage() {
         </div>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-[200px_1fr]">
+      {chips.length > 0 && (
+        <ul aria-label="Active filters" className="flex flex-wrap gap-2">
+          {chips.map((chip) => (
+            <li key={chip.label}>
+              <button
+                type="button"
+                onClick={() => update(chip.clear)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-fern bg-mint px-3 text-sm font-medium text-forest hover:bg-white sm:min-h-8"
+              >
+                <span className="sr-only">Remove filter: </span>
+                {chip.label}
+                <ClearIcon size={ICON_SM} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
         <aside
           id="product-filters"
           aria-label="Filters"
-          className={`${filtersOpen ? 'block' : 'hidden'} space-y-6 rounded-lg border border-slate-200 p-4 md:block md:rounded-none md:border-0 md:p-0`}
+          className={`${filtersOpen ? 'block' : 'hidden'} space-y-6 self-start rounded-xl border border-slate-200 p-4 md:sticky md:top-24 md:block md:max-h-[calc(100dvh-7rem)] md:overflow-y-auto`}
         >
           <nav aria-label="Categories">
             <h2 className="text-sm font-semibold">Categories</h2>
@@ -199,9 +230,7 @@ export function ProductListPage() {
                   type="button"
                   onClick={() => update({ category: '' })}
                   aria-current={!filters.category ? 'true' : undefined}
-                  className={`block w-full py-1.5 text-left md:py-0.5 ${
-                    !filters.category ? 'font-semibold' : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={categoryClass(!filters.category)}
                 >
                   All
                 </button>
@@ -244,11 +273,15 @@ export function ProductListPage() {
         </aside>
 
         <section aria-label="Products" className="space-y-8">
-          <QueryState query={products} loadingLabel="Loading products…">
+          <QueryState
+            query={products}
+            loadingLabel="Loading products…"
+            skeleton={<ProductGridSkeleton count={8} columns="beside" />}
+          >
             {({ data, meta }) =>
               data.length ? (
                 <>
-                  <ProductGrid products={data} />
+                  <ProductGrid products={data} columns="beside" />
                   <Pagination
                     page={meta.page}
                     totalPages={meta.totalPages}
@@ -273,6 +306,12 @@ export function ProductListPage() {
   );
 }
 
+function categoryClass(active) {
+  return `block min-h-11 w-full rounded-lg px-3 py-1.5 text-left transition-colors md:min-h-0 ${
+    active ? 'bg-pine font-semibold text-volt' : 'text-slate-700 hover:bg-mint hover:text-forest'
+  }`;
+}
+
 function CategoryButton({ category, current, update }) {
   const active = current === category.slug;
   return (
@@ -280,9 +319,7 @@ function CategoryButton({ category, current, update }) {
       type="button"
       onClick={() => update({ category: category.slug })}
       aria-current={active ? 'true' : undefined}
-      className={`block w-full py-1.5 text-left md:py-0.5 ${
-        active ? 'font-semibold' : 'text-slate-600 hover:text-slate-900'
-      }`}
+      className={categoryClass(active)}
     >
       {category.name}
     </button>

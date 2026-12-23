@@ -13,6 +13,12 @@ export function formatPHP(centavos) {
   return formatter.format(centavos / 100);
 }
 
+/** Whole percent saved against the compare-at price, rounded down so it never overstates. */
+export function percentOff(centavos, compareAtCentavos) {
+  if (centavos == null || compareAtCentavos == null || compareAtCentavos <= centavos) return 0;
+  return Math.floor(((compareAtCentavos - centavos) * 100) / compareAtCentavos);
+}
+
 /** A product's price range: "₱499.00" or "₱499.00 – ₱999.00". */
 export function formatPriceRange(minCentavos, maxCentavos) {
   if (minCentavos == null) return '';

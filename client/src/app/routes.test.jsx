@@ -11,7 +11,7 @@ describe('routing and guards', () => {
     mockSession(null);
     renderApp('/');
 
-    expect(await heading('Welcome')).toBeInTheDocument();
+    expect(await heading('Everyday finds, delivered nationwide.')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toBeInTheDocument();
   });

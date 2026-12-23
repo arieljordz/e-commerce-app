@@ -25,7 +25,7 @@ export function WishlistPage() {
                 <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
                   {products.map((product) => (
                     <li key={product.id} className="space-y-2">
-                      <ProductCard product={product} />
+                      <ProductCard product={product} wishlist={false} />
                       {/* Above the card's full-size link overlay. */}
                       <Button
                         icon={DeleteIcon}

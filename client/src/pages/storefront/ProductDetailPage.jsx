@@ -1,7 +1,7 @@
 import { ProductReviews } from '../../features/reviews/ProductReviews.jsx';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { useProduct } from '../../features/catalog/queries.js';
+import { useProduct, useStoreInfo } from '../../features/catalog/queries.js';
 import {
   defaultSelection,
   findVariant,
@@ -13,24 +13,70 @@ import { AddToCart, WishlistButton } from '../../features/cart/AddToCart.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
+import { Stars } from '../../features/reviews/Stars.jsx';
+import {
+  CashIcon,
+  ICON_LG,
+  ICON_MD,
+  ProductsIcon,
+  ShippedIcon,
+  WalletIcon,
+} from '../../components/ui/icons.js';
+import { formatPHP } from '../../utils/money.js';
 import { imageUrl } from '../../utils/imageUrl.js';
 
+/**
+ * All photos sit in one strip that snaps to a photo at a time, so phones can swipe.
+ * The thumbnails move the strip; from lg they are a rail beside it.
+ */
 function Gallery({ images, name }) {
   const [index, setIndex] = useState(0);
+  const strip = useRef(null);
   if (!images.length) {
-    return <div className="aspect-square rounded-lg bg-slate-100" aria-hidden="true" />;
+    return (
+      <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl bg-slate-100 text-sm text-slate-500">
+        <ProductsIcon size={ICON_LG} />
+        No image
+      </div>
+    );
   }
-  const current = images[Math.min(index, images.length - 1)];
-  // Phones/tablets: thumbnails scroll in a row under the photo. Desktop: they become a
-  // rail beside it, so the photo keeps its width without growing taller.
+
+  function show(i) {
+    setIndex(i);
+    const list = strip.current;
+    if (list) list.scrollLeft = i * list.clientWidth;
+  }
+
   return (
     <div className="flex flex-col gap-3 lg:flex-row-reverse lg:items-start">
-      <div className="aspect-square min-w-0 flex-1 overflow-hidden rounded-lg bg-slate-100">
-        <img
-          src={imageUrl(current.url, { width: 900 })}
-          alt={current.alt || name}
-          className="h-full w-full object-cover"
-        />
+      <div className="relative min-w-0 flex-1">
+        <ul
+          ref={strip}
+          onScroll={(event) => {
+            const { scrollLeft, clientWidth } = event.currentTarget;
+            if (clientWidth) setIndex(Math.round(scrollLeft / clientWidth));
+          }}
+          className="flex aspect-square snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-xl bg-slate-100 [scrollbar-width:none]"
+        >
+          {images.map((image, i) => (
+            <li key={image.id} className="h-full w-full shrink-0 snap-center">
+              <img
+                src={imageUrl(image.url, { width: 900 })}
+                alt={image.alt || name}
+                loading={i === 0 ? 'eager' : 'lazy'}
+                className="h-full w-full object-cover"
+              />
+            </li>
+          ))}
+        </ul>
+        {images.length > 1 && (
+          <p
+            aria-hidden="true"
+            className="absolute right-3 bottom-3 rounded-full bg-pine/85 px-2.5 py-1 text-xs font-semibold text-on-dark tabular-nums"
+          >
+            {index + 1} / {images.length}
+          </p>
+        )}
       </div>
       {images.length > 1 && (
         <ul
@@ -41,10 +87,10 @@ function Gallery({ images, name }) {
             <li key={image.id} className="shrink-0">
               <button
                 type="button"
-                onClick={() => setIndex(i)}
+                onClick={() => show(i)}
                 aria-label={`Show image ${i + 1} of ${images.length}`}
                 aria-pressed={i === index}
-                className={`block h-16 w-16 overflow-hidden rounded-md border-2 ${i === index ? 'border-fern' : 'border-transparent'}`}
+                className={`block h-16 w-16 overflow-hidden rounded-lg border-2 transition-colors ${i === index ? 'border-fern' : 'border-transparent hover:border-slate-300'}`}
               >
                 <img
                   src={imageUrl(image.url, { width: 128 })}
@@ -57,6 +103,36 @@ function Gallery({ images, name }) {
         </ul>
       )}
     </div>
+  );
+}
+
+/** Shipping and payment facts from Store settings, where people decide to buy. */
+function DeliveryNote() {
+  const store = useStoreInfo().data;
+  if (!store) return null;
+  const free = store.freeShippingThresholdCentavos;
+  return (
+    <ul className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-700">
+      <li className="flex gap-3">
+        <ShippedIcon size={ICON_MD} className="shrink-0 text-fern" />
+        <span>
+          {formatPHP(store.shippingFeeCentavos)} nationwide shipping
+          {free != null && `, free on orders of ${formatPHP(free)} or more`}
+        </span>
+      </li>
+      {store.codEnabled && (
+        <li className="flex gap-3">
+          <CashIcon size={ICON_MD} className="shrink-0 text-fern" />
+          <span>Cash on delivery for orders up to {formatPHP(store.codMaxOrderTotalCentavos)}</span>
+        </li>
+      )}
+      {store.onlinePaymentEnabled && (
+        <li className="flex gap-3">
+          <WalletIcon size={ICON_MD} className="shrink-0 text-fern" />
+          <span>Pay online with GCash or Maya</span>
+        </li>
+      )}
+    </ul>
   );
 }
 
@@ -80,8 +156,10 @@ function OptionPicker({ product, option, selection, onSelect }) {
               aria-pressed={selected}
               disabled={state === 'unavailable'}
               onClick={() => onSelect(option.name, value)}
-              className={`min-h-11 min-w-11 rounded-md border px-3 text-sm disabled:cursor-not-allowed sm:min-h-9 sm:min-w-9 disabled:opacity-40 ${
-                selected ? 'border-pine bg-pine text-volt' : 'border-slate-300 hover:border-fern'
+              className={`min-h-11 min-w-11 rounded-lg border px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                selected
+                  ? 'border-pine bg-pine text-volt'
+                  : 'border-slate-300 enabled-hover:border-fern enabled-hover:bg-mint'
               } ${state === 'sold_out' ? 'line-through' : ''}`}
             >
               {value}
@@ -98,6 +176,10 @@ function OptionPicker({ product, option, selection, onSelect }) {
 function ProductView({ product }) {
   const [selection, setSelection] = useState(() => defaultSelection(product));
   const variant = findVariant(product, selection);
+
+  const price = variant
+    ? { minCentavos: variant.priceCentavos, compareAtCentavos: variant.compareAtPriceCentavos }
+    : { minCentavos: product.priceMinCentavos, maxCentavos: product.priceMaxCentavos };
 
   let stockMessage = 'Choose options to see availability.';
   if (variant) {
@@ -131,27 +213,26 @@ function ProductView({ product }) {
       {/* From tablet width up the photo stays in view (below the sticky header) while the
           details, description and reviews scroll beside it, so the column next to a tall
           photo is never left empty. On phones everything stacks in reading order. */}
-      <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:gap-12">
+      <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
         <div className="min-w-0 md:sticky md:top-24 md:self-start">
           <Gallery images={product.images} name={product.name} />
         </div>
         <div className="min-w-0 space-y-6">
           <div className="space-y-2">
             {product.brand && <p className="text-sm text-slate-500">{product.brand}</p>}
-            <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
-            {variant ? (
-              <Price
-                size="lg"
-                minCentavos={variant.priceCentavos}
-                compareAtCentavos={variant.compareAtPriceCentavos}
-              />
-            ) : (
-              <Price
-                size="lg"
-                minCentavos={product.priceMinCentavos}
-                maxCentavos={product.priceMaxCentavos}
-              />
+            <h1 className="text-2xl font-bold tracking-tight text-balance break-words sm:text-3xl">
+              {product.name}
+            </h1>
+            {product.ratingCount > 0 && (
+              <a
+                href="#reviews-heading"
+                className="inline-flex min-h-11 items-center gap-2 text-sm text-slate-600 hover:text-forest hover:underline sm:min-h-0"
+              >
+                <Stars rating={product.ratingAverage} />
+                {product.ratingCount} {product.ratingCount === 1 ? 'review' : 'reviews'}
+              </a>
             )}
+            <Price size="lg" {...price} />
           </div>
 
           {product.options.map((option) => (
@@ -173,9 +254,11 @@ function ProductView({ product }) {
 
           <div className="space-y-3">
             {/* Keyed by variant so the quantity and messages reset on a new choice. */}
-            <AddToCart key={variant?.id ?? 'none'} variant={variant} />
+            <AddToCart key={variant?.id ?? 'none'} variant={variant} price={<Price {...price} />} />
             <WishlistButton productId={product.id} />
           </div>
+
+          <DeliveryNote />
 
           {product.description && (
             <section aria-labelledby="description-heading" className="space-y-2">
