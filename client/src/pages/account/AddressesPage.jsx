@@ -19,17 +19,17 @@ function AddressCard({ address, onEdit }) {
   const name = address.label || address.recipientName;
   const [confirm, confirmDialog] = useConfirm();
   return (
-    <li className="space-y-3 rounded-lg border border-slate-200 p-4">
+    <li className="flex flex-col gap-3 rounded-xl border border-slate-200 p-5">
       <div className="flex flex-wrap items-center gap-2">
         {address.label && <span className="text-sm font-semibold">{address.label}</span>}
         {address.isDefault && (
-          <span className="rounded bg-volt px-2 py-0.5 text-xs font-semibold text-pine">
+          <span className="rounded-full bg-volt px-2 py-0.5 text-xs font-semibold text-pine">
             Default
           </span>
         )}
       </div>
       <AddressLines address={address} />
-      <div className="flex flex-wrap gap-4">
+      <div className="mt-auto flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-3">
         <Button icon={EditIcon} variant="link" className="text-sm" onClick={onEdit}>
           Edit<span className="sr-only"> {name}</span>
         </Button>
@@ -79,7 +79,7 @@ export function AddressesPage() {
     const isNew = editing === 'new';
     return (
       <div className="max-w-2xl space-y-6">
-        <h1 className="text-2xl font-bold tracking-tight">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           {isNew ? 'Add an address' : 'Edit address'}
         </h1>
         <AddressForm
@@ -96,7 +96,7 @@ export function AddressesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Addresses</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Addresses</h1>
         {addresses.data && addresses.data.length < MAX_ADDRESSES && (
           <Button
             icon={AddIcon}
@@ -112,7 +112,7 @@ export function AddressesPage() {
       <QueryState query={addresses} loadingLabel="Loading your addresses…">
         {(list) =>
           list.length ? (
-            <ul className="grid gap-4 sm:grid-cols-2">
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((address) => (
                 <AddressCard
                   key={address.id}

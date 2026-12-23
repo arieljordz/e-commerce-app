@@ -29,26 +29,26 @@ export function ForgotPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Reset your password</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Reset your password</h1>
         <p className="text-sm text-slate-600">
           Enter your email and we&apos;ll send you a link to choose a new password.
         </p>
       </div>
 
       {sentMessage ? (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <FormAlert tone="success">{sentMessage}</FormAlert>
           <p className="text-sm text-slate-600">The link expires in 30 minutes.</p>
           <Link
             to="/login"
-            className="inline-flex items-center gap-1 text-sm font-medium underline"
+            className="inline-flex items-center gap-1 text-sm font-medium text-fern underline underline-offset-4 hover:text-forest"
           >
             <BackIcon size={ICON_SM} className="shrink-0" />
             Back to sign in
           </Link>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <FormAlert>{errors.formError}</FormAlert>
           <TextField
             label="Email"
@@ -59,8 +59,11 @@ export function ForgotPasswordPage() {
             onChange={(event) => setEmail(event.target.value)}
             error={errors.fieldErrors.email}
           />
-          <div className="flex items-center justify-between">
-            <Link to="/login" className="inline-flex items-center gap-1 text-sm underline">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1 text-sm text-fern underline underline-offset-4 hover:text-forest"
+            >
               <BackIcon size={ICON_SM} className="shrink-0" />
               Back to sign in
             </Link>

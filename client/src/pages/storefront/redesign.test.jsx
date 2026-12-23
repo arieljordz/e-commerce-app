@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { adminUser, customerUser, mockSession, renderApp } from '../../test/renderApp.jsx';
 import { categoryIcon } from '../../features/catalog/categoryIcon.js';
+import { OrderProgress } from '../../features/orders/OrderProgress.jsx';
 import { dismissToast } from '../../components/ui/toastState.js';
 import {
   AllCategoriesIcon,
@@ -233,5 +234,83 @@ describe('phone bars', () => {
     expect(calls.filter((c) => c.key === 'POST /cart/items').map((c) => c.body)).toEqual([
       { variantId: 'v1', quantity: 2 },
     ]);
+  });
+});
+
+describe('checkout on a phone', () => {
+  const address = {
+    id: 'a1',
+    label: 'Home',
+    recipientName: 'Juan Dela Cruz',
+    phone: '09171234567',
+    line1: '123 Rizal St.',
+    line2: null,
+    barangay: 'Poblacion',
+    city: 'Makati',
+    province: 'Metro Manila',
+    region: 'NCR',
+    postalCode: '1210',
+    countryCode: 'PH',
+    isDefault: true,
+  };
+  const quote = (problems) => ({
+    lines: [],
+    subtotalCentavos: 50000,
+    discountCentavos: 0,
+    shippingFeeCentavos: 15000,
+    totalCentavos: 65000,
+    currency: 'PHP',
+    freeShippingThresholdCentavos: null,
+    availablePaymentMethods: [{ method: 'cod', available: true, reason: null }],
+    problems,
+  });
+
+  it('keeps one place-order button and shows a refusal beside it', async () => {
+    onPhone();
+    const calls = mockSession(customerUser, {
+      'GET /me/addresses': [200, { data: [address] }],
+      'POST /checkout/preview': [200, { data: quote([]) }],
+      'POST /orders': [409, { error: { code: 'OUT_OF_STOCK', message: 'Mug just sold out' } }],
+    });
+    renderApp('/checkout');
+    const place = await screen.findByRole('button', { name: 'Place order' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+    expect(await screen.findByText('Mug just sold out')).toBeInTheDocument();
+    expect(calls.find((c) => c.key === 'POST /orders').body.expectedTotalCentavos).toBe(65000);
+    expect(screen.queryByRole('navigation', { name: 'Quick links' })).not.toBeInTheDocument();
+  });
+
+  it('points to what is blocking the order', async () => {
+    onPhone();
+    mockSession(customerUser, {
+      'GET /me/addresses': [200, { data: [address] }],
+      'POST /checkout/preview': [
+        200,
+        { data: quote([{ code: 'OUT_OF_STOCK', variantId: 'v1', message: 'Only 1 left' }]) },
+      ],
+    });
+    renderApp('/checkout');
+    const link = await screen.findByRole('link', { name: /See what’s needed/ });
+    expect(document.querySelector(link.getAttribute('href'))).toHaveTextContent('Only 1 left');
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
+  });
+});
+
+describe('order progress', () => {
+  it('marks the current step, and is left out when the order is off its normal path', () => {
+    const { rerender } = render(<OrderProgress status="packed" />);
+    const steps = within(screen.getByRole('list', { name: 'Order progress' })).getAllByRole(
+      'listitem',
+    );
+    expect(steps.map((step) => step.getAttribute('aria-current'))).toEqual([
+      null,
+      null,
+      'step',
+      null,
+      null,
+    ]);
+    rerender(<OrderProgress status="cancelled" />);
+    expect(screen.queryByRole('list', { name: 'Order progress' })).not.toBeInTheDocument();
   });
 });

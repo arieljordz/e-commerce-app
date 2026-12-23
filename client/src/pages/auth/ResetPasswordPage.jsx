@@ -46,8 +46,8 @@ export function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">Reset link missing</h1>
+      <div className="space-y-5">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Reset link missing</h1>
         <p className="text-sm text-slate-600">
           Open the link from your email again, or request a new one.
         </p>
@@ -60,8 +60,8 @@ export function ResetPasswordPage() {
 
   if (done) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">Password updated</h1>
+      <div className="space-y-5">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Password updated</h1>
         <FormAlert tone="success">
           Your password has been changed and you have been signed out on all devices.
         </FormAlert>
@@ -74,14 +74,17 @@ export function ResetPasswordPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Choose a new password</h1>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Choose a new password</h1>
+      <form onSubmit={handleSubmit} className="space-y-5">
         {/* Only render when there is an error: an array of empty children would still
             draw (and announce) an empty alert box. */}
         {errors.formError && (
           <FormAlert>
             {errors.formError}{' '}
-            <Link to="/forgot-password" className="underline">
+            <Link
+              to="/forgot-password"
+              className="text-fern underline underline-offset-4 hover:text-forest"
+            >
               Request a new link
             </Link>
           </FormAlert>
@@ -108,6 +111,7 @@ export function ResetPasswordPage() {
         />
         <Button
           type="submit"
+          size="lg"
           icon={PasswordIcon}
           className="w-full"
           loading={submitting}

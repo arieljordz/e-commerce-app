@@ -39,9 +39,12 @@ export function SecurityPage() {
   }
 
   return (
-    <div className="max-w-md space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Password</h1>
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="max-w-xl space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Password</h1>
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-5 sm:rounded-xl sm:border sm:border-slate-200 sm:p-6"
+      >
         <FormAlert>{errors.formError}</FormAlert>
         {saved && (
           <FormAlert tone="success">

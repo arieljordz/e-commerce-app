@@ -9,6 +9,7 @@ import {
   paymentStatusLabel,
 } from '../../features/orders/orderStatus.js';
 import { AddressLines } from '../../features/orders/AddressForm.jsx';
+import { OrderProgress } from '../../features/orders/OrderProgress.jsx';
 import { StatusPill } from './OrdersPage.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
@@ -34,7 +35,10 @@ function OrderReviews({ order }) {
   const products = [...new Map(order.items.map((i) => [i.productId, i])).values()];
   const byProduct = new Map((order.reviews ?? []).map((r) => [r.productId, r]));
   return (
-    <section aria-labelledby="reviews-heading" className="space-y-3">
+    <section
+      aria-labelledby="reviews-heading"
+      className="space-y-3 rounded-xl border border-slate-200 p-4 sm:p-6"
+    >
       <h2 id="reviews-heading" className="text-lg font-semibold">
         Review your items
       </h2>
@@ -76,7 +80,7 @@ function PayNow({ order }) {
     onSuccess: (payment) => goToCheckout(payment.checkoutUrl),
   });
   return (
-    <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
+    <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
       <p className="text-sm text-amber-900">
         Pay {formatPHP(order.totalCentavos)} by {formatDateTime(order.paymentDueAt)} to confirm this
         order. After that it is cancelled automatically.
@@ -105,7 +109,7 @@ function PaymentReturnNotice({ order, outcome }) {
   if (order.status !== 'pending_payment') return null;
   if (outcome === 'return') {
     return (
-      <p role="status" className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-800">
+      <p role="status" className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-800">
         We&apos;re confirming your payment. This page updates automatically.
       </p>
     );
@@ -187,21 +191,26 @@ export function OrderDetailPage() {
       <PaymentReturnNotice order={o} outcome={searchParams.get('payment')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Order {o.orderNumber}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Order {o.orderNumber}</h1>
           <p className="text-sm text-slate-600">Placed {formatDateTime(o.placedAt)}</p>
         </div>
         <StatusPill status={o.status} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <section aria-labelledby="items-heading" className="space-y-3">
+      <OrderProgress status={o.status} />
+
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <section
+          aria-labelledby="items-heading"
+          className="space-y-3 rounded-xl border border-slate-200 p-4 sm:p-6"
+        >
           <h2 id="items-heading" className="text-lg font-semibold">
             Items
           </h2>
-          <ul className="divide-y divide-slate-200 border-y border-slate-200">
+          <ul className="divide-y divide-slate-200 border-b border-slate-200">
             {o.items.map((item) => (
               <li key={item.variantId} className="flex gap-3 py-3 text-sm">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded bg-slate-100">
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                   {item.imageUrl && (
                     <img
                       src={imageUrl(item.imageUrl, { width: 112 })}
@@ -223,7 +232,7 @@ export function OrderDetailPage() {
               </li>
             ))}
           </ul>
-          <dl className="ml-auto max-w-xs space-y-1 text-sm">
+          <dl className="ml-auto max-w-xs space-y-2 text-sm">
             <div className="flex justify-between">
               <dt>Subtotal</dt>
               <dd>{formatPHP(o.subtotalCentavos)}</dd>
@@ -238,7 +247,7 @@ export function OrderDetailPage() {
               <dt>Shipping</dt>
               <dd>{o.shippingFeeCentavos ? formatPHP(o.shippingFeeCentavos) : 'Free'}</dd>
             </div>
-            <div className="flex justify-between border-t border-slate-200 pt-1 font-semibold">
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold">
               <dt>Total</dt>
               <dd>{formatPHP(o.totalCentavos)}</dd>
             </div>
@@ -246,7 +255,10 @@ export function OrderDetailPage() {
         </section>
 
         <div className="space-y-6">
-          <section aria-labelledby="delivery-heading" className="space-y-2">
+          <section
+            aria-labelledby="delivery-heading"
+            className="space-y-2 rounded-xl border border-slate-200 p-4 sm:p-6"
+          >
             <h2 id="delivery-heading" className="text-lg font-semibold">
               Delivery
             </h2>
@@ -260,7 +272,10 @@ export function OrderDetailPage() {
             {o.customerNote && <p className="text-sm text-slate-600">Note: {o.customerNote}</p>}
           </section>
 
-          <section aria-labelledby="payment-heading" className="space-y-1">
+          <section
+            aria-labelledby="payment-heading"
+            className="space-y-1 rounded-xl border border-slate-200 p-4 sm:p-6"
+          >
             <h2 id="payment-heading" className="text-lg font-semibold">
               Payment
             </h2>
@@ -279,13 +294,22 @@ export function OrderDetailPage() {
 
           {o.status === 'pending_payment' && <PayNow order={o} />}
 
-          <section aria-labelledby="timeline-heading" className="space-y-2">
+          <section
+            aria-labelledby="timeline-heading"
+            className="space-y-4 rounded-xl border border-slate-200 p-4 sm:p-6"
+          >
             <h2 id="timeline-heading" className="text-lg font-semibold">
               Status history
             </h2>
-            <ol className="space-y-3 border-l border-slate-200 pl-4">
+            <ol className="ml-1.5 space-y-5 border-l-2 border-slate-200 pl-5">
               {o.timeline.map((entry, i) => (
-                <li key={`${entry.status}-${i}`} className="text-sm">
+                <li key={`${entry.status}-${i}`} className="relative text-sm">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-1 -left-[1.6875rem] h-3 w-3 rounded-full ring-4 ring-white ${
+                      i === o.timeline.length - 1 ? 'bg-volt' : 'bg-slate-300'
+                    }`}
+                  />
                   <p className="font-medium">{orderStatusLabel(entry.status)}</p>
                   <p className="text-xs text-slate-600">
                     {formatDateTime(entry.at)} · {entry.by === 'customer' ? 'You' : 'Store'}
@@ -298,7 +322,10 @@ export function OrderDetailPage() {
 
           {o.canReview && <OrderReviews order={o} />}
           {o.canCancel && <CancelOrder orderNumber={o.orderNumber} />}
-          <Link to="/account/orders" className="block text-sm underline">
+          <Link
+            to="/account/orders"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-fern underline underline-offset-4 hover:text-forest"
+          >
             All orders
           </Link>
         </div>

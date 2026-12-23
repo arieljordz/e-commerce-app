@@ -7,6 +7,7 @@ import {
   formatDateTime,
   orderStatusLabel,
 } from '../../features/orders/orderStatus.js';
+import { buttonClass } from '../../components/ui/buttonClass.js';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { formatPHP } from '../../utils/money.js';
@@ -16,7 +17,7 @@ export function StatusPill({ status }) {
   const Icon = ORDER_STATUS_ICONS[status];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ${STATUS_TONES[status] ?? 'bg-blue-50 text-blue-800'}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_TONES[status] ?? 'bg-blue-50 text-blue-800'}`}
     >
       {Icon && <Icon size={ICON_SM} className="shrink-0" />}
       {orderStatusLabel(status)}
@@ -31,15 +32,18 @@ export function OrdersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Orders</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Orders</h1>
       <QueryState query={orders} loadingLabel="Loading your orders…">
         {({ data, meta }) =>
           data.length ? (
             <div className="space-y-4">
-              <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+              <ul className="space-y-3">
                 {data.map((order) => (
-                  <li key={order.orderNumber} className="relative flex gap-4 p-4">
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded bg-slate-100">
+                  <li
+                    key={order.orderNumber}
+                    className="relative flex gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-fern hover:shadow-lift sm:items-center sm:p-5"
+                  >
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:h-20 sm:w-20">
                       {order.firstItem?.imageUrl && (
                         <img
                           src={imageUrl(order.firstItem.imageUrl, { width: 112 })}
@@ -52,7 +56,7 @@ export function OrdersPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           to={`/account/orders/${order.orderNumber}`}
-                          className="font-medium after:absolute after:inset-0 hover:underline"
+                          className="font-semibold after:absolute after:inset-0"
                         >
                           {order.orderNumber}
                         </Link>
@@ -64,7 +68,7 @@ export function OrdersPage() {
                       </p>
                       <p className="text-xs text-slate-500">{formatDateTime(order.placedAt)}</p>
                     </div>
-                    <p className="text-sm font-semibold">{formatPHP(order.totalCentavos)}</p>
+                    <p className="font-semibold tabular-nums">{formatPHP(order.totalCentavos)}</p>
                   </li>
                 ))}
               </ul>
@@ -76,7 +80,7 @@ export function OrdersPage() {
             </div>
           ) : (
             <EmptyState icon={OrdersIcon} title="No orders yet">
-              <Link to="/products" className="underline">
+              <Link to="/products" className={buttonClass({ className: 'mt-3' })}>
                 Start shopping
               </Link>
             </EmptyState>

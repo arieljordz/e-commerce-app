@@ -13,7 +13,7 @@ export function WishlistPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Wishlist</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Wishlist</h1>
       {!isCustomer ? (
         <p className="text-slate-600">Wishlists are available to customer accounts.</p>
       ) : (
@@ -22,15 +22,16 @@ export function WishlistPage() {
             products.length ? (
               <>
                 <FormAlert>{toggle.error?.message}</FormAlert>
-                <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 lg:grid-cols-3 xl:grid-cols-4">
                   {products.map((product) => (
-                    <li key={product.id} className="space-y-2">
-                      <ProductCard product={product} wishlist={false} />
-                      {/* Above the card's full-size link overlay. */}
+                    <li key={product.id} className="flex min-w-0 flex-col gap-2">
+                      <div className="flex-1">
+                        <ProductCard product={product} wishlist={false} />
+                      </div>
                       <Button
                         icon={DeleteIcon}
                         variant="link"
-                        className="relative z-10 text-xs"
+                        className="min-h-11 sm:min-h-8"
                         disabled={toggle.isPending}
                         onClick={() => toggle.mutate({ productId: product.id, saved: true })}
                       >

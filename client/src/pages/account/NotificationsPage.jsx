@@ -17,7 +17,7 @@ export function NotificationsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Notifications</h1>
         {notifications.data?.meta.unreadCount > 0 && (
           <Button
             icon={MarkReadIcon}
@@ -34,14 +34,14 @@ export function NotificationsPage() {
         {({ data, meta }) =>
           data.length ? (
             <div className="space-y-3">
-              <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+              <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
                 {data.map((n) => (
                   <li
                     key={n.id}
-                    className={`flex flex-wrap items-start justify-between gap-3 p-3 ${n.readAt ? '' : 'bg-blue-50'}`}
+                    className={`flex flex-wrap items-start justify-between gap-3 p-4 ${n.readAt ? '' : 'bg-mint'}`}
                   >
                     <div className="min-w-0 text-sm">
-                      <p className="font-medium">
+                      <p className="font-semibold">
                         {!n.readAt && <span className="sr-only">Unread: </span>}
                         {n.link ? (
                           <Link

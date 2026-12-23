@@ -38,16 +38,19 @@ export function RegisterPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Create an account</h1>
         <p className="text-sm text-slate-600">
           Already have one?{' '}
-          <Link to={loginLink} className="font-medium underline">
+          <Link
+            to={loginLink}
+            className="font-medium text-fern underline underline-offset-4 hover:text-forest"
+          >
             Sign in
           </Link>
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <FormAlert>{errors.formError}</FormAlert>
         <TextField
           label="Full name"
@@ -83,14 +86,18 @@ export function RegisterPage() {
             <input
               type="checkbox"
               required
-              className="mt-0.5 h-4 w-4"
+              className="mt-0.5 h-5 w-5 shrink-0"
               checked={form.privacyConsent}
               aria-invalid={errors.fieldErrors.privacyConsent ? true : undefined}
               onChange={(event) => setForm({ ...form, privacyConsent: event.target.checked })}
             />
             <span>
               I have read and agree to the{' '}
-              <Link to="/privacy" className="underline" target="_blank">
+              <Link
+                to="/privacy"
+                className="text-fern underline underline-offset-4 hover:text-forest"
+                target="_blank"
+              >
                 Privacy Policy
               </Link>
               .
@@ -104,6 +111,7 @@ export function RegisterPage() {
         </div>
         <Button
           type="submit"
+          size="lg"
           icon={InviteIcon}
           className="w-full"
           loading={submitting}

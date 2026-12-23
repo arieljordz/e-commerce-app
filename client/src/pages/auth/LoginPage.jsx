@@ -39,16 +39,19 @@ export function LoginPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Sign in</h1>
         <p className="text-sm text-slate-600">
           New here?{' '}
-          <Link to={withRedirect('/register')} className="font-medium underline">
+          <Link
+            to={withRedirect('/register')}
+            className="font-medium text-fern underline underline-offset-4 hover:text-forest"
+          >
             Create an account
           </Link>
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <FormAlert>{errors.formError}</FormAlert>
         <TextField
           label="Email"
@@ -68,14 +71,24 @@ export function LoginPage() {
           onChange={update('password')}
           error={errors.fieldErrors.password}
         />
-        <div className="flex items-center justify-between">
-          <Link to="/forgot-password" className="text-sm underline">
+        <Button
+          type="submit"
+          size="lg"
+          icon={SignInIcon}
+          className="w-full"
+          loading={submitting}
+          loadingText="Signing in…"
+        >
+          Sign in
+        </Button>
+        <p className="text-center">
+          <Link
+            to="/forgot-password"
+            className="inline-flex min-h-11 items-center text-sm text-fern underline underline-offset-4 hover:text-forest"
+          >
             Forgot password?
           </Link>
-          <Button type="submit" icon={SignInIcon} loading={submitting} loadingText="Signing in…">
-            Sign in
-          </Button>
-        </div>
+        </p>
       </form>
     </div>
   );
