@@ -36,6 +36,8 @@ async function setup({ stock = 5 } = {}) {
     .patch('/api/v1/admin/store-settings')
     .send({ version: current, shippingFeeCentavos: 15000, onlinePaymentEnabled: true });
   if (settings.status !== 200) throw new Error(JSON.stringify(settings.body));
+  const store = await admin.get('/api/v1/store');
+  expect(store.body.data.onlinePaymentEnabled).toBe(true);
   const tag = randomUUID().slice(0, 6).toUpperCase();
   const category = await createCategory(admin, { name: `Kitchen ${tag}` });
   const mug = await createProduct(admin, {

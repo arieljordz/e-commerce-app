@@ -1,8 +1,8 @@
 import { useId } from 'react';
 
 const inputClass = (error) =>
-  `mt-1 block w-full rounded-md border px-3 py-2 text-sm shadow-sm disabled:bg-slate-50 ${
-    error ? 'border-red-600' : 'border-slate-300'
+  `mt-1 block min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm transition-colors disabled:bg-slate-50 sm:min-h-10 ${
+    error ? 'border-red-600' : 'border-slate-300 hover:border-slate-400'
   }`;
 
 function FieldShell({ id, label, hint, error, className, children }) {
@@ -84,7 +84,7 @@ export function Panel({ title, description, actions, children }) {
   return (
     <section
       aria-labelledby={id}
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6"
+      className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>

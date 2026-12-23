@@ -70,6 +70,7 @@ describe('journey: guest browsing', () => {
       'contactPhone',
       'currency',
       'freeShippingThresholdCentavos',
+      'onlinePaymentEnabled',
       'shippingFeeCentavos',
       'storeName',
     ]);

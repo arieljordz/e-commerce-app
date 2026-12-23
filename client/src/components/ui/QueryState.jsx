@@ -5,9 +5,18 @@ import { EmptyIcon, ICON_LG, RetryIcon } from './icons.js';
 
 /**
  * Loading and error states for a TanStack Query result. Renders children(data)
- * once data is available.
+ * once data is available. `skeleton` replaces the spinner with a placeholder in the shape
+ * of the content; the loading label is still announced.
  */
-export function QueryState({ query, loadingLabel, children }) {
+export function QueryState({ query, loadingLabel, skeleton, children }) {
+  if (query.isPending && skeleton) {
+    return (
+      <div role="status">
+        <span className="sr-only">{loadingLabel}</span>
+        {skeleton}
+      </div>
+    );
+  }
   if (query.isPending) return <PageLoading label={loadingLabel} />;
   if (query.isError) {
     return (
@@ -24,9 +33,11 @@ export function QueryState({ query, loadingLabel, children }) {
 
 export function EmptyState({ title, icon: Icon = EmptyIcon, children }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-300 px-6 py-10 text-center">
-      <Icon size={ICON_LG} className="mx-auto mb-2 text-slate-400" />
-      <p className="font-medium text-slate-900">{title}</p>
+    <div className="rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center">
+      <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-mint text-fern">
+        <Icon size={ICON_LG} />
+      </span>
+      <p className="font-semibold text-slate-900">{title}</p>
       {children && <div className="mt-1 text-sm text-slate-600">{children}</div>}
     </div>
   );

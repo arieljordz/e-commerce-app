@@ -13,6 +13,10 @@ export default defineConfig({
       '/uploads': { target: 'http://localhost:5000', changeOrigin: false },
     },
   },
+  build: {
+    // The CSP allows fonts from our own origin only, so never inline them as data: URLs.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],

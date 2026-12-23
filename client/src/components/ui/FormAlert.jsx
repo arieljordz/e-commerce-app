@@ -12,7 +12,7 @@ export function FormAlert({ tone = 'error', children }) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`flex gap-2 rounded-md border px-3 py-2 text-sm ${TONES[tone]}`}
+      className={`flex gap-2 rounded-lg border px-3 py-2.5 text-sm ${TONES[tone]}`}
     >
       {tone === 'error' && <ErrorIcon size={ICON_SM} className="mt-0.5 shrink-0" />}
       {tone === 'warning' && <WarningIcon size={ICON_SM} className="mt-0.5 shrink-0" />}

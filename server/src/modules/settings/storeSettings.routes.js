@@ -47,6 +47,8 @@ export function createPublicStoreRouter({ storeSettingsService }) {
         freeShippingThresholdCentavos: s.freeShippingThresholdCentavos,
         codEnabled: s.codEnabled,
         codMaxOrderTotalCentavos: s.codMaxOrderTotalCentavos,
+        // Whether customers can pay online now; why it is off stays admin-only.
+        onlinePaymentEnabled: s.onlinePaymentEnabled && s.onlinePaymentConfigured,
       },
     });
   });

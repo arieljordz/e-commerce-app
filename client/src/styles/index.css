@@ -4,7 +4,10 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Self-hosted (imported in app/main.jsx): the CSP allows fonts from our own origin only. */
+  --font-sans:
+    'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
 
   /* Brand greens. Volt is a fill colour only: never use it for text on white
      (about 1.3:1). Pair Volt with Pine text (about 11:1), or Pine with Volt text. */
@@ -19,6 +22,27 @@
   --color-forest: #0b2b1a;
   /* Text that sits on a Pine panel or a solid red badge; white in both themes. */
   --color-on-dark: #ffffff;
+
+  /* Neon glow: main buttons on hover, and the hero. Never on text or plain cards. */
+  --shadow-glow: 0 0 0 1px rgb(57 255 136 / 0.5), 0 6px 24px -4px rgb(57 255 136 / 0.55);
+  --shadow-lift: 0 12px 28px -12px rgb(11 43 26 / 0.28);
+
+  --animate-rise: rise 220ms ease-out;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+}
+
+/* Hover styles for controls that may be disabled: a disabled button must not light up. */
+@custom-variant enabled-hover {
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      @slot;
+    }
+  }
 }
 
 /*
@@ -52,6 +76,7 @@
 
   /* Brand: volt stays neon; pine is lifted a little so panels stand off the page. */
   --color-pine: #11402a;
+  --shadow-lift: 0 12px 28px -12px rgb(0 0 0 / 0.7);
   --color-fern: #4ade80;
   --color-mint: #143021;
   --color-forest: #b8f5cf;
@@ -77,6 +102,27 @@
 
 html {
   background: var(--color-white);
+  /* Keep a focused control clear of the sticky header and the phone bottom bars. */
+  scroll-padding-top: 6rem;
+}
+
+@media (max-width: 767.98px) {
+  html {
+    scroll-padding-top: 8rem;
+    scroll-padding-bottom: 6rem;
+  }
+}
+
+/* People who ask for less motion get the end state straight away. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Keep content clear of the notch / rounded corners in landscape (needs viewport-fit=cover). */
