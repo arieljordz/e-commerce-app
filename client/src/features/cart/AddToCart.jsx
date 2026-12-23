@@ -6,20 +6,11 @@ import { Button } from '../../components/ui/Button.jsx';
 import { buttonClass } from '../../components/ui/buttonClass.js';
 import { showToast } from '../../components/ui/toastState.js';
 import { PHONE, useMediaQuery } from '../../components/ui/useMediaQuery.js';
+import { PhoneBar } from '../../components/ui/PhoneBar.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { AddIcon, CartIcon, ICON_SM, MinusIcon, WishlistIcon } from '../../components/ui/icons.js';
 
 const MAX_QUANTITY = 99;
-
-/** The phone bar at the bottom of a product page: price on the left, the one action on the right. */
-function BuyBar({ price, children }) {
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-      <div className="min-w-0 flex-1">{price}</div>
-      <div className="w-1/2 shrink-0">{children}</div>
-    </div>
-  );
-}
 
 function SignInPrompt({ children }) {
   const location = useLocation();
@@ -99,9 +90,9 @@ export function AddToCart({ variant, price }) {
   if (status === 'loading') return null;
   if (status === 'anonymous') {
     return phone ? (
-      <BuyBar price={price}>
+      <PhoneBar summary={price}>
         <SignInPrompt>Sign in to buy</SignInPrompt>
-      </BuyBar>
+      </PhoneBar>
     ) : (
       <SignInPrompt>Sign in to add to cart</SignInPrompt>
     );
@@ -154,7 +145,7 @@ export function AddToCart({ variant, price }) {
       }}
     >
       <QuantityInput value={quantity} onChange={setQuantity} disabled={!canBuy} />
-      {phone ? <BuyBar price={price}>{submit}</BuyBar> : submit}
+      {phone ? <PhoneBar summary={price}>{submit}</PhoneBar> : submit}
       <FormAlert>{add.error?.message}</FormAlert>
     </form>
   );

@@ -165,6 +165,12 @@ body {
     cursor: pointer;
   }
 
+  /* Ticks and dots in the brand green instead of the browser's blue. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-fern);
+  }
+
   :disabled,
   [aria-disabled='true'],
   label:has(input:disabled) {

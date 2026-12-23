@@ -135,7 +135,8 @@ export function StorefrontLayout() {
   const { pathname } = useLocation();
   const phone = useMediaQuery(PHONE);
   const onProductPage = Boolean(useMatch('/products/:slug'));
-  const hideBar = onProductPage || NO_BAR.some((path) => isUnder(pathname, path));
+  const hasPageBar = onProductPage || pathname === '/checkout';
+  const hideBar = hasPageBar || NO_BAR.some((path) => isUnder(pathname, path));
   const hasUnread = user?.role === 'customer' && (unread.data ?? 0) > 0;
 
   return (
@@ -216,8 +217,8 @@ export function StorefrontLayout() {
       </main>
 
       <StorefrontFooter />
-      {phone && onProductPage && (
-        // Room for the product page's own buy bar (AddToCart), which is fixed to the bottom.
+      {phone && hasPageBar && (
+        // Room for the page's own PhoneBar, which is fixed to the bottom.
         <div aria-hidden="true" className="h-[calc(5rem+env(safe-area-inset-bottom))] bg-pine" />
       )}
       {phone && !hideBar && <BottomBar />}

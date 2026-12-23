@@ -12,6 +12,8 @@ import { AddressForm, AddressLines } from '../../features/orders/AddressForm.jsx
 import { goToCheckout, placeOrder, previewCheckout } from '../../services/ordersApi.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { PhoneBar } from '../../components/ui/PhoneBar.jsx';
+import { PHONE, useMediaQuery } from '../../components/ui/useMediaQuery.js';
 import { TextAreaField } from '../../components/ui/Fields.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { QueryState } from '../../components/ui/QueryState.jsx';
@@ -25,6 +27,32 @@ const PAYMENT_LABELS = {
   online: { title: 'GCash / Maya', detail: 'Pay online before we ship.' },
 };
 
+/** One numbered part of the page. The number is visual; the heading is the section's name. */
+function Step({ number, id, title, children }) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="space-y-4 rounded-xl border border-slate-200 p-4 sm:p-6"
+    >
+      <h2 id={id} className="flex items-center gap-3 text-lg font-semibold">
+        <span
+          aria-hidden="true"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pine text-sm font-bold text-volt"
+        >
+          {number}
+        </span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const choiceClass = (selected) =>
+  `rounded-lg border p-4 transition-colors ${
+    selected ? 'border-fern bg-mint ring-1 ring-fern' : 'border-slate-300'
+  }`;
+
 function ChannelChoice({ channels, channel, onSelect }) {
   return (
     <fieldset className="ml-7 flex flex-wrap gap-2">
@@ -32,7 +60,7 @@ function ChannelChoice({ channels, channel, onSelect }) {
       {channels.map((value) => (
         <label
           key={value}
-          className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${channel === value ? 'border-fern bg-mint' : 'border-slate-200'}`}
+          className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium ${channel === value ? 'border-fern bg-mint ring-1 ring-fern' : 'border-slate-300 hover:border-fern'}`}
         >
           <input
             type="radio"
@@ -52,10 +80,7 @@ function AddressStep({ addresses, addressId, onSelect }) {
   const [adding, setAdding] = useState(addresses.length === 0);
 
   return (
-    <section aria-labelledby="ship-heading" className="space-y-3">
-      <h2 id="ship-heading" className="text-lg font-semibold">
-        Shipping address
-      </h2>
+    <Step number={1} id="ship-heading" title="Shipping address">
       {adding ? (
         <AddressForm
           mutation={create}
@@ -68,12 +93,12 @@ function AddressStep({ addresses, addressId, onSelect }) {
         />
       ) : (
         <>
-          <fieldset className="space-y-2">
+          <fieldset className="grid gap-3 md:grid-cols-2">
             <legend className="sr-only">Choose a shipping address</legend>
             {addresses.map((address) => (
               <label
                 key={address.id}
-                className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${addressId === address.id ? 'border-fern bg-mint' : 'border-slate-200'}`}
+                className={`flex cursor-pointer gap-3 hover:border-fern ${choiceClass(addressId === address.id)}`}
               >
                 <input
                   type="radio"
@@ -103,7 +128,7 @@ function AddressStep({ addresses, addressId, onSelect }) {
           )}
         </>
       )}
-    </section>
+    </Step>
   );
 }
 
@@ -129,7 +154,7 @@ function Summary({ quote }) {
           Free shipping on orders of {formatPHP(quote.freeShippingThresholdCentavos)} or more.
         </p>
       )}
-      <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-semibold">
+      <div className="flex justify-between border-t border-slate-200 pt-3 text-lg font-bold">
         <dt>Total</dt>
         <dd>{formatPHP(quote.totalCentavos)}</dd>
       </div>
@@ -138,10 +163,42 @@ function Summary({ quote }) {
   );
 }
 
+/** `short`: beside the total in the phone bar, so the amount is not repeated on the button. */
+function PlaceOrderButton({ online, totalCentavos, short = false, ...props }) {
+  return (
+    <Button
+      icon={CheckoutIcon}
+      size="lg"
+      className="w-full"
+      loadingText={online ? 'Opening payment…' : 'Placing your order…'}
+      {...props}
+    >
+      {online ? 'Place order and pay' : 'Place order'}
+      {!short && ` · ${formatPHP(totalCentavos)}`}
+    </Button>
+  );
+}
+
+/** Why the order can't go through, next to the phone bar's button: the details may be off screen. */
+function PlaceOrderNotice({ error, problems }) {
+  if (problems.length > 0) {
+    return (
+      <a
+        href="#checkout-problems"
+        className="block py-1 text-sm font-medium text-red-700 underline underline-offset-4"
+      >
+        See what’s needed before you can order
+      </a>
+    );
+  }
+  return <FormAlert>{error?.message}</FormAlert>;
+}
+
 function CheckoutForm({ addresses }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const phone = useMediaQuery(PHONE);
   const [addressId, setAddressId] = useState(
     () => (addresses.find((a) => a.isDefault) ?? addresses[0])?.id ?? null,
   );
@@ -192,21 +249,26 @@ function CheckoutForm({ addresses }) {
     onError: () => preview.refetch(),
   });
 
+  const placeProps = (quote) => ({
+    online: paymentMethod === 'online',
+    totalCentavos: quote.totalCentavos,
+    disabled: !addressId || quote.problems.length > 0 || preview.isFetching,
+    loading: place.isPending,
+    onClick: () => place.mutate(),
+  });
+
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-8">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-8">
+      <div className="space-y-6">
         <AddressStep addresses={addresses} addressId={addressId} onSelect={setAddressId} />
 
-        <section aria-labelledby="pay-heading" className="space-y-3">
-          <h2 id="pay-heading" className="text-lg font-semibold">
-            Payment
-          </h2>
+        <Step number={2} id="pay-heading" title="Payment">
           <fieldset className="space-y-2">
             <legend className="sr-only">Choose a payment method</legend>
             {(preview.data?.availablePaymentMethods ?? []).map((option) => (
               <div key={option.method} className="space-y-2">
                 <label
-                  className={`flex gap-3 rounded-lg border p-3 ${option.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${paymentMethod === option.method ? 'border-fern bg-mint' : 'border-slate-200'}`}
+                  className={`flex gap-3 ${option.available ? 'cursor-pointer hover:border-fern' : 'cursor-not-allowed opacity-60'} ${choiceClass(paymentMethod === option.method)}`}
                 >
                   <input
                     type="radio"
@@ -241,12 +303,9 @@ function CheckoutForm({ addresses }) {
               </div>
             ))}
           </fieldset>
-        </section>
+        </Step>
 
-        <section aria-labelledby="voucher-heading" className="space-y-2">
-          <h2 id="voucher-heading" className="text-lg font-semibold">
-            Voucher
-          </h2>
+        <Step number={3} id="extras-heading" title="Voucher and note">
           {voucherCode ? (
             <p className="flex flex-wrap items-center gap-3 text-sm">
               <span>
@@ -275,6 +334,7 @@ function CheckoutForm({ addresses }) {
             >
               <TextField
                 label="Voucher code"
+                className="min-w-0 flex-1 sm:max-w-xs"
                 maxLength={20}
                 autoCapitalize="characters"
                 value={voucherInput}
@@ -290,21 +350,20 @@ function CheckoutForm({ addresses }) {
               </Button>
             </form>
           )}
-        </section>
-
-        <TextAreaField
-          label="Note for the store (optional)"
-          rows={3}
-          maxLength={500}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          hint="Delivery instructions, landmarks, preferred time."
-        />
+          <TextAreaField
+            label="Note for the store (optional)"
+            rows={3}
+            maxLength={500}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            hint="Delivery instructions, landmarks, preferred time."
+          />
+        </Step>
       </div>
 
       <aside
         aria-label="Order summary"
-        className="h-fit space-y-4 rounded-lg border border-slate-200 p-4"
+        className="h-fit space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
       >
         <h2 className="text-lg font-semibold">Order summary</h2>
         <QueryState query={preview} loadingLabel="Calculating your total…">
@@ -313,7 +372,7 @@ function CheckoutForm({ addresses }) {
               <ul className="space-y-3">
                 {quote.lines.map((line) => (
                   <li key={line.variantId} className="flex gap-3 text-sm">
-                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded bg-slate-100">
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                       {line.imageUrl && (
                         <img
                           src={imageUrl(line.imageUrl, { width: 96 })}
@@ -336,7 +395,8 @@ function CheckoutForm({ addresses }) {
               {quote.problems.length > 0 && (
                 <div
                   role="alert"
-                  className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+                  id="checkout-problems"
+                  className="scroll-mt-36 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
                 >
                   <p className="font-medium">Before you can place this order:</p>
                   <ul className="mt-1 list-disc pl-5">
@@ -351,20 +411,26 @@ function CheckoutForm({ addresses }) {
                   )}
                 </div>
               )}
-              <FormAlert>{place.error?.message}</FormAlert>
-              <Button
-                icon={CheckoutIcon}
-                className="w-full py-3"
-                disabled={!addressId || quote.problems.length > 0 || preview.isFetching}
-                loading={place.isPending}
-                loadingText={
-                  paymentMethod === 'online' ? 'Opening payment…' : 'Placing your order…'
-                }
-                onClick={() => place.mutate()}
-              >
-                {paymentMethod === 'online' ? 'Place order and pay' : 'Place order'} ·{' '}
-                {formatPHP(quote.totalCentavos)}
-              </Button>
+              {phone ? (
+                <PhoneBar
+                  summary={
+                    <p>
+                      <span className="block text-xs text-slate-600">Total</span>
+                      <span className="font-bold tabular-nums">
+                        {formatPHP(quote.totalCentavos)}
+                      </span>
+                    </p>
+                  }
+                  notice={<PlaceOrderNotice error={place.error} problems={quote.problems} />}
+                >
+                  <PlaceOrderButton {...placeProps(quote)} short />
+                </PhoneBar>
+              ) : (
+                <>
+                  <FormAlert>{place.error?.message}</FormAlert>
+                  <PlaceOrderButton {...placeProps(quote)} />
+                </>
+              )}
               <p className="text-xs text-slate-500">
                 {paymentMethod === 'online'
                   ? `You'll pay ${formatPHP(quote.totalCentavos)} with ${CHANNEL_LABELS[channel] ?? 'GCash or Maya'} on the payment page. Your items are held while you pay.`
@@ -385,7 +451,7 @@ export function CheckoutPage() {
   if (!isCustomer) {
     return (
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Checkout</h1>
         <p className="text-slate-600">Use a customer account to place orders.</p>
       </div>
     );
@@ -393,7 +459,7 @@ export function CheckoutPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Checkout</h1>
       <QueryState query={addresses} loadingLabel="Loading checkout…">
         {(list) => <CheckoutForm addresses={list} />}
       </QueryState>
