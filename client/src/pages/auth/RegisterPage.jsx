@@ -116,6 +116,7 @@ export function RegisterPage() {
           className="w-full"
           loading={submitting}
           loadingText="Creating account…"
+          spinner
         >
           Create account
         </Button>

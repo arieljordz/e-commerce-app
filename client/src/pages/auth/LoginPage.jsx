@@ -92,6 +92,7 @@ export function LoginPage() {
           className="w-full"
           loading={submitting}
           loadingText="Signing in…"
+          spinner
         >
           Sign in
         </Button>

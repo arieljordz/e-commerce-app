@@ -67,7 +67,13 @@ export function ForgotPasswordPage() {
               <BackIcon size={ICON_SM} className="shrink-0" />
               Back to sign in
             </Link>
-            <Button type="submit" icon={MailIcon} loading={submitting} loadingText="Sending…">
+            <Button
+              type="submit"
+              icon={MailIcon}
+              loading={submitting}
+              loadingText="Sending…"
+              spinner
+            >
               Send reset link
             </Button>
           </div>

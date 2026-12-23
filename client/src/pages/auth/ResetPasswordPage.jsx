@@ -116,6 +116,7 @@ export function ResetPasswordPage() {
           className="w-full"
           loading={submitting}
           loadingText="Saving…"
+          spinner
         >
           Save new password
         </Button>

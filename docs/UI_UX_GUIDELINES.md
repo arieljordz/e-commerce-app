@@ -9,6 +9,7 @@ Modern minimalist general-store storefront. Prioritize product photography, read
 - **Neon glow** (`shadow-glow`): main buttons on hover, the hero button and category icons on hover. Never on text, inputs or plain cards. Dark pine panels (hero, footer, sign-in panel, dashboard sales) carry the bold look; everything else stays neutral.
 - **Toasts** (`showToast`): confirm something that worked, such as "Added to your cart." Errors a person must fix stay next to the control (`FormAlert`); the exception is the wishlist heart on product cards, which has no room for one. The storefront layout renders the toaster; the admin layout does not.
 - **Skeletons:** pass `skeleton` to `QueryState` where a spinner would make the page jump.
+- **Button spinner:** pass `spinner` to `Button` to swap its icon for a loading ring while `loading`. The main button on each sign-in, register and password form uses it.
 - **Motion** is CSS only and is switched off for people who ask for reduced motion (`index.css`).
 - **Honest content:** the home page, footer and product page show shipping, COD and online payment from `GET /store`. Don't add claims, countdowns or testimonials the store can't back up.
 

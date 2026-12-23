@@ -1,9 +1,11 @@
 import { ICON_SM } from './icons.js';
 import { buttonClass } from './buttonClass.js';
+import { Spinner } from './Spinner.jsx';
 
 export function Button({
   loading = false,
   loadingText,
+  spinner = false,
   variant = 'primary',
   size = 'md',
   icon: Icon,
@@ -21,8 +23,9 @@ export function Button({
       className={buttonClass({ variant, size, className })}
       {...props}
     >
-      {/* `icon` sits before the text; it is decorative, the text is the button's name. */}
-      {Icon && <Icon size={ICON_SM} className="shrink-0" />}
+      {/* `icon` sits before the text; it is decorative, the text is the button's name.
+          With `spinner`, a ring of the same size takes its place while loading. */}
+      {spinner && loading ? <Spinner /> : Icon && <Icon size={ICON_SM} className="shrink-0" />}
       {loading ? (loadingText ?? children) : children}
     </button>
   );
