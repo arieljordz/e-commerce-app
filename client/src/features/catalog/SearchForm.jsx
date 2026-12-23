@@ -23,7 +23,7 @@ function SearchBox({ initialText, className }) {
         const q = text.trim().slice(0, 100);
         navigate(q ? `/products?q=${encodeURIComponent(q)}` : '/products');
       }}
-      className={`flex gap-2 ${className}`}
+      className={`relative ${className}`}
     >
       <label htmlFor="site-search" className="sr-only">
         Search products
@@ -35,12 +35,12 @@ function SearchBox({ initialText, className }) {
         maxLength={100}
         onChange={(e) => setText(e.target.value)}
         placeholder="Search products"
-        className="min-h-11 w-full min-w-0 rounded-md border border-slate-300 px-3 text-sm md:min-h-10"
+        className="min-h-11 w-full min-w-0 rounded-full border border-slate-300 bg-slate-50 pr-12 pl-4 text-sm transition-colors placeholder:text-slate-500 hover:border-slate-400 focus:bg-white"
       />
       <button
         type="submit"
         title="Search"
-        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-slate-300 px-3 text-sm hover:border-fern hover:bg-mint md:min-h-10"
+        className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-full text-slate-600 hover:text-forest"
       >
         <SearchIcon size={ICON_MD} />
         <span className="sr-only">Search</span>

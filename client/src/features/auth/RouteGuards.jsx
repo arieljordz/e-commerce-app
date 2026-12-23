@@ -28,7 +28,7 @@ export function RequireAdmin() {
   if (status === 'anonymous') return <LoginRedirect />;
   if (user.role !== 'admin') {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto max-w-[85rem] px-4 py-8">
         <NotFoundPage />
       </main>
     );
