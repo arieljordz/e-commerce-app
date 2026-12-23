@@ -52,7 +52,7 @@ function SalesPanel({ d }) {
           </p>
           <p className="mt-2 text-sm text-emerald-100">from {plural(d.today.orders, 'order')}</p>
         </div>
-        <dl className="grid content-end gap-4 sm:grid-cols-2">
+        <dl className="flex flex-col justify-end gap-4 sm:flex-row sm:flex-wrap sm:content-end sm:justify-start sm:gap-x-6">
           <div className="border-l-2 border-volt pl-3">
             <dt className="text-sm text-emerald-100">Last 7 days</dt>
             <dd className="text-xl font-semibold tabular-nums">

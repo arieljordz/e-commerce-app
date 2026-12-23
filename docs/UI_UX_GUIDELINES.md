@@ -3,6 +3,15 @@
 ## Visual direction
 Modern minimalist general-store storefront. Prioritize product photography, readable typography, calm spacing, clear hierarchy and fast browsing. Avoid dashboard-like density on customer pages.
 
+### Shared pieces
+- **Font:** Plus Jakarta Sans, self-hosted through `@fontsource-variable/plus-jakarta-sans` and imported in `client/src/app/main.jsx`. The CSP allows fonts from our own origin only, so `vite.config.js` never inlines `.woff2` files.
+- **Buttons:** `buttonClass()` (`components/ui/buttonClass.js`) styles both `<Button>` and links that act as buttons. Don't restyle a link by hand.
+- **Neon glow** (`shadow-glow`): main buttons on hover, the hero button and category icons on hover. Never on text, inputs or plain cards. Dark pine panels (hero, footer, sign-in panel, dashboard sales) carry the bold look; everything else stays neutral.
+- **Toasts** (`showToast`): confirm something that worked, such as "Added to your cart." Errors a person must fix stay next to the control (`FormAlert`); the exception is the wishlist heart on product cards, which has no room for one. The storefront layout renders the toaster; the admin layout does not.
+- **Skeletons:** pass `skeleton` to `QueryState` where a spinner would make the page jump.
+- **Motion** is CSS only and is switched off for people who ask for reduced motion (`index.css`).
+- **Honest content:** the home page, footer and product page show shipping, COD and online payment from `GET /store`. Don't add claims, countdowns or testimonials the store can't back up.
+
 ### Colour and themes
 - Brand tokens live in `client/src/styles/index.css`: **volt** (neon fill, always with pine text), **pine** (dark panels, active nav), **fern** (readable green for links and focus), **mint** (hover/selected tint), **forest** (green text on page surfaces) and **on-dark** (text on pine or solid red).
 - Never put volt text on a light surface (about 1.3:1).
@@ -13,13 +22,13 @@ Modern minimalist general-store storefront. Prioritize product photography, read
 
 ## Customer experience
 - Responsive navigation with logo, search, categories, account and cart.
-- Homepage: hero/featured collection, category shortcuts, popular/new products.
-- Product cards: image, name, price, optional compare-at price and availability.
+- Homepage: hero with photos of the newest products, store facts, category tiles, new arrivals, then a row for each of the first three categories that has products. Category icons are matched by name in `features/catalog/categoryIcon.js`, with a general icon as the fallback.
+- Product cards: image, name, price, optional compare-at price with % off (rounded down), rating when there are reviews, availability and a wishlist heart.
 - Product detail: image gallery, title, price, variant selectors, stock/availability, quantity, add-to-cart and delivery/shipping note.
 - Variant selectors must be explicit and show unavailable combinations as disabled.
 - Cart and checkout show itemized subtotal, discount, shipping and total.
 - Payment selection clearly distinguishes COD from supported online methods.
-- Order detail shows a timestamped status timeline.
+- Checkout is one page with numbered sections. Order detail shows the progress of a normal order and a timestamped status timeline.
 
 ## Admin experience
 - Dedicated sidebar/navigation and clear page titles.
@@ -38,9 +47,11 @@ Mobile-first layouts, keyboard operability, visible focus, sufficient contrast, 
 - Test at 320, 375, 768 (iPad portrait), 1024 (iPad landscape) and 1440 px. No page may scroll sideways at any of these widths.
 - Storefront header: the logo, cart icon and menu button sit on the first row, with search full width on the row below. Search moves inline from `md`, and the nav links move inline from `lg`. The menu button carries a red dot for unread notifications.
 - Admin: a top bar with a menu button below `lg`, and a 240px sidebar from `lg`, so tables keep their width on iPad portrait.
+- Phone bars (below `md`): `BottomBar` holds Home, Shop, Cart, Wishlist and Account. It is hidden on sign-in pages, and on the product and checkout pages, which show a `PhoneBar` with the price and the main action instead. A page that adds a `PhoneBar` must be listed in `StorefrontLayout`, which leaves room for it.
+- Storefront content is up to 1360px wide. Product grids show 2 columns on phones and 5 from `xl` (4 beside the filters).
 - Account pages: a sideways-scrolling tab strip on phones, which keeps the active tab in view, and a sidebar from `md`.
 - Product list filters: a "Filters" button (showing how many filters are active) opens a panel on phones, and the panel stays visible from `md`.
 - Touch targets are at least 44px (`min-h-11`) below `sm`/`md`; they may shrink on larger screens.
 - Inputs use 16px text below 640px so iOS Safari does not zoom in (set in `index.css`).
 - Use `min-h-dvh` instead of `min-h-screen`. The safe-area insets are handled by `viewport-fit=cover` plus body and footer padding.
-- Render each link once and toggle it with CSS. Don't duplicate markup for mobile and desktop, because tests run without CSS and would find two copies.
+- Render each link once and toggle it with CSS. Don't duplicate markup for mobile and desktop, because tests run without CSS and would find two copies. Where a phone needs a different place for a control (the phone bars), use `useMediaQuery(PHONE)`; tests see the desktop version unless they stub `matchMedia`.
