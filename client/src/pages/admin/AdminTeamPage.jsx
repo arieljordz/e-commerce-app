@@ -42,6 +42,7 @@ function NewAdminForm() {
         <TextField
           label="Email"
           type="email"
+          placeholder="you@example.com"
           value={form.email}
           onChange={set('email')}
           error={fieldErrors.email}

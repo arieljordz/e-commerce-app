@@ -194,6 +194,7 @@ function SettingsForm({ settings }) {
               <TextField
                 label="Contact email"
                 type="email"
+                placeholder="you@example.com"
                 value={form.contactEmail}
                 onChange={set('contactEmail')}
                 error={errors.contactEmail}

@@ -82,6 +82,14 @@ describe('LoginPage', () => {
   });
 });
 
+describe('Email format hint', () => {
+  it.each(['/register', '/forgot-password'])('shows on %s', async (path) => {
+    mockSession(null);
+    renderApp(path);
+    expect(await screen.findByLabelText('Email')).toHaveAttribute('placeholder', 'you@example.com');
+  });
+});
+
 describe('RegisterPage', () => {
   it('lets the user show the password they are choosing', async () => {
     mockSession(null);

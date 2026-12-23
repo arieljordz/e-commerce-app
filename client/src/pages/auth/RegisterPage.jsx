@@ -65,6 +65,7 @@ export function RegisterPage() {
           label="Email"
           type="email"
           autoComplete="email"
+          placeholder="you@example.com"
           required
           value={form.email}
           onChange={update('email')}
