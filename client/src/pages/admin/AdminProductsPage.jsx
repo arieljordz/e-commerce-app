@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAdminProducts } from '../../features/admin-catalog/queries.js';
 import { Button } from '../../components/ui/Button.jsx';
+import { buttonClass } from '../../components/ui/buttonClass.js';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { StatusBadge } from '../../components/ui/Fields.jsx';
@@ -37,10 +38,7 @@ export function AdminProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Products</h1>
-        <Link
-          to="/admin/products/new"
-          className="inline-flex items-center gap-2 rounded-md bg-volt px-4 py-2 text-sm font-semibold text-pine hover:bg-volt-strong"
-        >
+        <Link to="/admin/products/new" className={buttonClass()}>
           <AddIcon size={ICON_SM} className="shrink-0" />
           New product
         </Link>

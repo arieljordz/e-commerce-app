@@ -164,7 +164,7 @@ function StatusRow({ status, count, max, tone }) {
     <li>
       <Link
         to={`/admin/orders?status=${status}`}
-        className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-2 rounded px-1 py-2 text-sm hover:bg-mint sm:grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_auto] sm:gap-3 sm:py-1.5"
+        className="grid min-h-11 grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-2 rounded px-1 py-2 text-sm hover:bg-mint sm:grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_auto] sm:gap-3 sm:py-1.5 sm:min-h-0"
       >
         <span className="flex min-w-0 items-center gap-1.5 text-slate-700" title={label}>
           {Icon && <Icon size={ICON_SM} className="shrink-0 text-slate-500" />}
@@ -223,7 +223,7 @@ function LowestStock({ lowStock }) {
         {lowStock.total > lowStock.items.length && (
           <Link
             to="/admin/inventory"
-            className="text-sm text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-forest"
+            className="inline-flex min-h-11 items-center text-sm text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-forest sm:min-h-0"
           >
             See all {lowStock.total}
           </Link>
@@ -238,13 +238,15 @@ function LowestStock({ lowStock }) {
             const options = (v.optionValues ?? []).map((o) => o.value).join(', ');
             return (
               <li key={v.variantId}>
-                <div className="flex items-start justify-between gap-3 text-sm">
+                <div className="flex items-center justify-between gap-3 text-sm sm:items-start">
                   <Link
                     to={`/admin/products/${v.productId}`}
-                    className="line-clamp-2 min-w-0 font-medium break-words hover:text-forest hover:underline"
+                    className="flex min-h-11 min-w-0 items-center font-medium hover:text-forest hover:underline sm:min-h-0"
                   >
-                    {v.productName ?? v.sku}
-                    {options && <span className="font-normal text-slate-500"> ({options})</span>}
+                    <span className="line-clamp-2 break-words">
+                      {v.productName ?? v.sku}
+                      {options && <span className="font-normal text-slate-500"> ({options})</span>}
+                    </span>
                   </Link>
                   <span
                     className={`shrink-0 tabular-nums ${out ? 'font-semibold text-red-700' : 'text-slate-700'}`}

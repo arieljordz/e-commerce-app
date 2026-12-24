@@ -63,7 +63,7 @@ export function StatusPanel({ product }) {
         {product.status === 'active' && (
           <Link
             to={`/products/${product.slug}`}
-            className="text-sm underline"
+            className="inline-flex min-h-11 items-center text-sm underline sm:min-h-0"
             target="_blank"
             rel="noreferrer"
           >

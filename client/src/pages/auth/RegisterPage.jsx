@@ -86,11 +86,11 @@ export function RegisterPage() {
           error={errors.fieldErrors.password}
         />
         <div>
-          <label className="flex items-start gap-2 text-sm text-slate-700">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700 sm:min-h-0 sm:items-start">
             <input
               type="checkbox"
               required
-              className="mt-0.5 h-5 w-5 shrink-0"
+              className="h-5 w-5 shrink-0 sm:mt-0.5"
               checked={form.privacyConsent}
               aria-invalid={errors.fieldErrors.privacyConsent ? true : undefined}
               aria-describedby={errors.fieldErrors.privacyConsent ? consentErrorId : undefined}

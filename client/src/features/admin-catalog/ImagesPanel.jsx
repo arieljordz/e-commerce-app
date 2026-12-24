@@ -75,7 +75,7 @@ function UploadForm({ product }) {
           ref={fileRef}
           type="file"
           accept={ACCEPT}
-          className="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-900 hover:file:border-fern hover:file:bg-mint"
+          className="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:min-h-11 sm:file:min-h-0 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-900 hover:file:border-fern hover:file:bg-mint"
         />
         <p className="mt-1 text-xs text-slate-500">JPEG, PNG or WebP, up to 5 MB.</p>
       </div>

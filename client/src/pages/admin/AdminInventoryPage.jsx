@@ -165,7 +165,7 @@ function MovementsTable({ type, variantId, page, onPage }) {
                       </td>
                       <td
                         data-label="Change"
-                        className={`px-2 py-2 text-right font-medium tabular-nums ${m.quantityDelta < 0 ? 'text-red-700' : 'text-emerald-700'}`}
+                        className={`px-2 py-2 text-right font-medium tabular-nums ${m.quantityDelta < 0 ? 'text-red-700' : 'text-green-800'}`}
                       >
                         {m.quantityDelta > 0 ? `+${m.quantityDelta}` : m.quantityDelta}
                       </td>

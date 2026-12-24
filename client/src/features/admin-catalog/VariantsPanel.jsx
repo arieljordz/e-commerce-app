@@ -13,6 +13,9 @@ import { AddIcon, SaveIcon } from '../../components/ui/icons.js';
 const cell =
   'w-full min-w-0 rounded-md border border-field min-h-11 px-2 py-2 text-sm disabled:bg-slate-50 md:min-h-0 md:py-1';
 
+// A 44px tap area around a bare table checkbox on phones; the input has its own name.
+const CHECK_TAP = 'inline-flex min-h-11 min-w-11 items-center justify-center md:min-h-0 md:min-w-0';
+
 function fromVariant(variant) {
   return {
     sku: variant.sku,
@@ -102,13 +105,15 @@ function VariantRow({ product, variant, notify }) {
           />
         </td>
         <td data-label="Active" className="px-2 py-2 text-center">
-          <input
-            type="checkbox"
-            aria-label={`${label} is active`}
-            checked={form.isActive}
-            onChange={set('isActive')}
-            className="h-5 w-5 md:h-4 md:w-4"
-          />
+          <label className={CHECK_TAP}>
+            <input
+              type="checkbox"
+              aria-label={`${label} is active`}
+              checked={form.isActive}
+              onChange={set('isActive')}
+              className="h-5 w-5 md:h-4 md:w-4"
+            />
+          </label>
         </td>
         <td className="px-2 py-2">
           <Button
@@ -227,13 +232,15 @@ function NewVariantsForm({ product, missing, notify }) {
               return (
                 <tr key={row.key}>
                   <td data-label="Create" className="px-2 py-1">
-                    <input
-                      type="checkbox"
-                      aria-label={`Create ${name}`}
-                      checked={row.include}
-                      onChange={(e) => update(row.key, 'include', e.target.checked)}
-                      className="h-5 w-5 md:h-4 md:w-4"
-                    />
+                    <label className={CHECK_TAP}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Create ${name}`}
+                        checked={row.include}
+                        onChange={(e) => update(row.key, 'include', e.target.checked)}
+                        className="h-5 w-5 md:h-4 md:w-4"
+                      />
+                    </label>
                   </td>
                   <td
                     data-main
