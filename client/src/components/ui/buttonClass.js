@@ -11,7 +11,7 @@ const VARIANTS = {
   secondary: `${SOLID} border border-slate-300 bg-white font-medium text-slate-900 enabled-hover:border-fern enabled-hover:bg-mint`,
   // Solid red-600 is not remapped by the dark theme, so white text stays ~4.8:1 in both.
   danger: `${SOLID} bg-red-600 font-semibold text-on-dark enabled-hover:bg-red-600/90`,
-  link: 'px-0 py-0 font-medium text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-forest',
+  link: 'min-h-11 sm:min-h-0 px-0 py-0 font-medium text-fern underline decoration-volt decoration-2 underline-offset-4 hover:text-forest',
 };
 
 const SIZES = { md: '', lg: 'sm:min-h-12 sm:px-6' };

@@ -310,7 +310,7 @@ export function ProductDetailPage() {
   const product = useProduct(slug);
 
   if (product.isPending) return <ProductSkeleton />;
-  if (product.isError) {
+  if (product.isError && !product.data) {
     if (product.error.status === 404 || product.error.status === 400) return <NotFoundPage />;
     return <QueryError query={product} />;
   }

@@ -346,6 +346,23 @@ describe('orders', () => {
     expect(calls.find((c) => c.key.endsWith('/cancel')).body).toEqual({ reason: 'Wrong size' });
   });
 
+  it('offers a retry when an order cannot be loaded', async () => {
+    let fail = true;
+    mockSession(customerUser, {
+      'GET /orders/ORD-261201-ABC123': () =>
+        fail
+          ? [500, { error: { code: 'INTERNAL', message: 'Something went wrong.' } }]
+          : [200, { data: order() }],
+    });
+    renderApp('/account/orders/ORD-261201-ABC123');
+    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Order ORD-261201-ABC123' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows the not-found page for an unknown order', async () => {
     mockSession(customerUser);
     renderApp('/account/orders/ORD-261201-ZZZZZZ');

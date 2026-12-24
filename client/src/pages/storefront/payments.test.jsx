@@ -108,7 +108,11 @@ describe('paying online at checkout', () => {
     });
     renderApp('/checkout');
 
-    fireEvent.click(await screen.findByRole('radio', { name: /GCash \/ Maya/ }));
+    const online = await screen.findByRole('radio', { name: /GCash \/ Maya/ });
+    expect(online.closest('label')).toHaveTextContent(
+      'You’ll go to a secure payment page to pay with GCash or Maya. We ship after payment is confirmed.',
+    );
+    fireEvent.click(online);
     expect(await screen.findByText('Choose GCash or Maya.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Place order and pay/ })).toBeDisabled();
 
@@ -200,6 +204,31 @@ describe('order awaiting payment', () => {
     expect(await screen.findByText(/Payment received/, {}, { timeout: 7000 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Pay now/ })).not.toBeInTheDocument();
   }, 10_000);
+
+  it('keeps the order on screen when a payment check fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let fail = false;
+      const calls = mockSession(customerUser, {
+        [`GET /orders/${ORDER_NO}`]: () =>
+          fail
+            ? [500, { error: { code: 'INTERNAL', message: 'Something went wrong.' } }]
+            : [200, { data: order() }],
+      });
+      const checks = () => calls.filter((c) => c.key === `GET /orders/${ORDER_NO}`).length;
+      renderApp(`/account/orders/${ORDER_NO}?payment=return`);
+      expect(await screen.findByText(/confirming your payment/)).toBeInTheDocument();
+
+      fail = true;
+      const before = checks();
+      await vi.advanceTimersByTimeAsync(5500);
+      expect(checks()).toBeGreaterThan(before);
+      expect(screen.getByText(/confirming your payment/)).toBeInTheDocument();
+      expect(screen.queryByText('Something went wrong.')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('explains a refund for a payment that arrived too late', async () => {
     mockSession(customerUser, {

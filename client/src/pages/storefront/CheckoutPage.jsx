@@ -24,7 +24,11 @@ import { AddIcon, CheckoutIcon, ClearIcon, VoucherIcon } from '../../components/
 
 const PAYMENT_LABELS = {
   cod: { title: 'Cash on delivery', detail: 'Pay the rider when your order arrives.' },
-  online: { title: 'GCash / Maya', detail: 'Pay online before we ship.' },
+  online: {
+    title: 'GCash / Maya',
+    detail:
+      'You’ll go to a secure payment page to pay with GCash or Maya. We ship after payment is confirmed.',
+  },
 };
 
 /** One numbered part of the page. The number is visual; the heading is the section's name. */
@@ -140,7 +144,7 @@ function Summary({ quote }) {
         <dd>{formatPHP(quote.subtotalCentavos)}</dd>
       </div>
       {quote.discountCentavos > 0 && (
-        <div className="flex justify-between text-emerald-700">
+        <div className="flex justify-between text-green-800">
           <dt>{quote.voucher ? `Voucher ${quote.voucher.code}` : 'Discount'}</dt>
           <dd>−{formatPHP(quote.discountCentavos)}</dd>
         </div>

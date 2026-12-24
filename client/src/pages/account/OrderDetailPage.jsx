@@ -15,6 +15,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { QueryError } from '../../components/ui/QueryState.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { formatPHP } from '../../utils/money.js';
@@ -169,9 +170,11 @@ export function OrderDetailPage() {
   const order = useOrder(orderNumber);
 
   if (order.isPending) return <PageLoading label="Loading order…" />;
-  if (order.isError) {
+  // Once loaded, a failed background check (every few seconds while a payment is being
+  // confirmed) must not take the order off the screen; the next check may succeed.
+  if (order.isError && !order.data) {
     if ([400, 404].includes(order.error.status)) return <NotFoundPage />;
-    return <FormAlert>{order.error.message}</FormAlert>;
+    return <QueryError query={order} />;
   }
   const o = order.data;
 
