@@ -3,6 +3,7 @@ import { useAuth } from '../../features/auth/AuthContext.js';
 import { updateProfile } from '../../services/authApi.js';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
 import { SaveIcon } from '../../components/ui/icons.js';
@@ -11,6 +12,7 @@ export function ProfilePage() {
   const { user, setUser } = useAuth();
   const [form, setForm] = useState({ name: user.name, phone: user.phone ?? '' });
   const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
+  const formRef = useFocusInvalid(errors);
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -39,6 +41,7 @@ export function ProfilePage() {
     <div className="max-w-xl space-y-6">
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Profile</h1>
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
         className="space-y-5 sm:rounded-xl sm:border sm:border-slate-200 sm:p-6"
       >

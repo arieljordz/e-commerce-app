@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { requestPasswordReset } from '../../services/authApi.js';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
 import { BackIcon, ICON_SM, MailIcon } from '../../components/ui/icons.js';
@@ -10,6 +11,7 @@ import { BackIcon, ICON_SM, MailIcon } from '../../components/ui/icons.js';
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
+  const formRef = useFocusInvalid(errors);
   const [submitting, setSubmitting] = useState(false);
   const [sentMessage, setSentMessage] = useState(null);
 
@@ -41,14 +43,14 @@ export function ForgotPasswordPage() {
           <p className="text-sm text-slate-600">The link expires in 30 minutes.</p>
           <Link
             to="/login"
-            className="inline-flex items-center gap-1 text-sm font-medium text-fern underline underline-offset-4 hover:text-forest"
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-fern sm:min-h-0 underline underline-offset-4 hover:text-forest"
           >
             <BackIcon size={ICON_SM} className="shrink-0" />
             Back to sign in
           </Link>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
           <FormAlert>{errors.formError}</FormAlert>
           <TextField
             label="Email"
@@ -63,7 +65,7 @@ export function ForgotPasswordPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1 text-sm text-fern underline underline-offset-4 hover:text-forest"
+              className="inline-flex min-h-11 items-center gap-1 text-sm text-fern sm:min-h-0 underline underline-offset-4 hover:text-forest"
             >
               <BackIcon size={ICON_SM} className="shrink-0" />
               Back to sign in

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext.js';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
 import { safeRedirect } from '../../utils/safeRedirect.js';
@@ -16,6 +17,8 @@ export function RegisterPage() {
   const redirect = searchParams.get('redirect');
   const [form, setForm] = useState({ name: '', email: '', password: '', privacyConsent: false });
   const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
+  const formRef = useFocusInvalid(errors);
+  const consentErrorId = useId();
   const [submitting, setSubmitting] = useState(false);
 
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
@@ -50,7 +53,7 @@ export function RegisterPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
         <FormAlert>{errors.formError}</FormAlert>
         <TextField
           label="Full name"
@@ -90,6 +93,7 @@ export function RegisterPage() {
               className="mt-0.5 h-5 w-5 shrink-0"
               checked={form.privacyConsent}
               aria-invalid={errors.fieldErrors.privacyConsent ? true : undefined}
+              aria-describedby={errors.fieldErrors.privacyConsent ? consentErrorId : undefined}
               onChange={(event) => setForm({ ...form, privacyConsent: event.target.checked })}
             />
             <span>
@@ -105,7 +109,7 @@ export function RegisterPage() {
             </span>
           </label>
           {errors.fieldErrors.privacyConsent && (
-            <p className="mt-1 text-xs font-medium text-red-700">
+            <p id={consentErrorId} className="mt-1 text-xs font-medium text-red-700">
               {errors.fieldErrors.privacyConsent}
             </p>
           )}

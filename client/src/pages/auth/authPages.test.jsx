@@ -126,6 +126,28 @@ describe('RegisterPage', () => {
     const email = await screen.findByLabelText('Email');
     await vi.waitFor(() => expect(email).toHaveAttribute('aria-invalid', 'true'));
     expect(email).toHaveAccessibleDescription('An account with this email already exists');
+    await vi.waitFor(() => expect(email).toHaveFocus());
+  });
+
+  it('ties a missing privacy consent to its checkbox', async () => {
+    mockSession(null, {
+      'POST /auth/register': [
+        400,
+        {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Check the form',
+            details: [{ path: 'privacyConsent', message: 'Please agree to continue' }],
+          },
+        },
+      ],
+    });
+    renderApp('/register');
+    await screen.findByRole('heading', { name: 'Create an account' });
+    fireEvent.submit(screen.getByLabelText('Email').closest('form'));
+    const consent = screen.getByRole('checkbox');
+    await vi.waitFor(() => expect(consent).toHaveFocus());
+    expect(consent).toHaveAccessibleDescription('Please agree to continue');
   });
 });
 

@@ -28,7 +28,7 @@ export function PasswordField({ toggleLabel, ...props }) {
           aria-pressed={visible}
           aria-label={`Show ${what}`}
           title={`${visible ? 'Hide' : 'Show'} ${what}`}
-          className="mr-1 inline-flex h-9 w-10 items-center justify-center rounded text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-fern"
+          className="inline-flex h-11 w-11 sm:mr-1 sm:h-9 sm:w-10 items-center justify-center rounded text-slate-500 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-fern"
         >
           {/* Crossed-out eye while the password is shown, as before. */}
           {visible ? <HidePasswordIcon size={ICON_MD} /> : <ShowPasswordIcon size={ICON_MD} />}

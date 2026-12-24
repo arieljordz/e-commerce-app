@@ -4,6 +4,7 @@ import { submitReview } from '../../services/engagementApi.js';
 import { TextAreaField } from '../../components/ui/Fields.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
 import { ICON_SM, PublishIcon, StarIcon } from '../../components/ui/icons.js';
@@ -28,9 +29,11 @@ export function ReviewForm({ orderNumber, item, onCancel }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['order'] }),
   });
   const { fieldErrors, formError } = formErrorsOf(submit.error);
+  const formRef = useFocusInvalid(submit.error);
 
   return (
     <form
+      ref={formRef}
       className="space-y-3 rounded-lg border border-slate-200 p-3"
       onSubmit={(e) => {
         e.preventDefault();
@@ -63,7 +66,11 @@ export function ReviewForm({ orderNumber, item, onCancel }) {
             </label>
           ))}
         </div>
-        {missingRating && <p className="mt-1 text-xs font-medium text-red-700">Choose a rating</p>}
+        {missingRating && (
+          <p role="alert" className="mt-1 text-xs font-medium text-red-700">
+            Choose a rating
+          </p>
+        )}
       </fieldset>
       <TextField
         label="Title (optional)"

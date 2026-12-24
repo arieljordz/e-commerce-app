@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../features/auth/AuthContext.js';
 import { DemoAccountsPanel } from '../../features/auth/DemoAccountsPanel.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
 import { safeRedirect } from '../../utils/safeRedirect.js';
@@ -17,8 +18,8 @@ export function LoginPage() {
   const redirect = searchParams.get('redirect');
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
+  const formRef = useFocusInvalid(errors);
   const [submitting, setSubmitting] = useState(false);
-  const formRef = useRef(null);
 
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value });
 

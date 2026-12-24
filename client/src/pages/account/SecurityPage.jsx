@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { changePassword } from '../../services/authApi.js';
 import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { toFormErrors } from '../../utils/formErrors.js';
 import { PasswordIcon } from '../../components/ui/icons.js';
@@ -11,6 +12,7 @@ const EMPTY = { currentPassword: '', newPassword: '', confirm: '' };
 export function SecurityPage() {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({ fieldErrors: {}, formError: null });
+  const formRef = useFocusInvalid(errors);
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -42,6 +44,7 @@ export function SecurityPage() {
     <div className="max-w-xl space-y-6">
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Password</h1>
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
         className="space-y-5 sm:rounded-xl sm:border sm:border-slate-200 sm:p-6"
       >

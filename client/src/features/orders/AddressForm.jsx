@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { CheckboxField } from '../../components/ui/Fields.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
 import { SaveIcon } from '../../components/ui/icons.js';
@@ -72,6 +73,7 @@ export function AddressForm({
   }));
   const [makeDefault, setMakeDefault] = useState(false);
   const { fieldErrors, formError } = formErrorsOf(mutation.error);
+  const formRef = useFocusInvalid(mutation.error);
 
   function submit(event) {
     event.preventDefault();
@@ -82,7 +84,7 @@ export function AddressForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form ref={formRef} onSubmit={submit} className="space-y-4" noValidate>
       <FormAlert>{formError}</FormAlert>
       <div className="grid gap-4 sm:grid-cols-2">
         {FIELDS.map((field) => (
