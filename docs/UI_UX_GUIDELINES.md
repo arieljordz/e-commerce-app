@@ -31,6 +31,13 @@ Modern minimalist general-store storefront. Prioritize product photography, read
 - Payment selection clearly distinguishes COD from supported online methods.
 - Checkout is one page with numbered sections. Order detail shows the progress of a normal order and a timestamped status timeline.
 
+### Payment states
+- Offer only the payment methods the API returns as available, and say when the customer will leave for a hosted payment page.
+- Returning from the payment page is never proof of payment. Show "paid" only when the API reports it; until then, say the payment is being confirmed.
+- Give awaiting payment, paid, failed, expired, cancelled and refund states their own plain wording (`features/orders/orderStatus.js`). Never show raw status values.
+- After a failed or abandoned payment, let the customer try again on the same order while its payment window is open. A retry or double click must never create a second order.
+- Never collect card or wallet credentials in the app.
+
 ## Admin experience
 - Dedicated sidebar/navigation and clear page titles.
 - Product editor handles images, categories, variant matrix/SKUs and stock.
@@ -41,7 +48,21 @@ Modern minimalist general-store storefront. Prioritize product photography, read
 ## Interaction states
 Every data-driven page must handle loading, empty, error, success and retry states. Forms need labels, inline validation, focus management and accessible feedback. Confirm destructive actions. Use optimistic updates only where rollback is safe.
 
+| Situation | Expected feedback |
+|---|---|
+| Button pressed | Immediate pressed or loading state; disable only the action in progress |
+| Data loading | Skeleton or labelled loading indicator |
+| Save succeeds | Brief confirmation |
+| Validation fails | Message beside the field |
+| Network or API fails | Plain-language error and a way to retry |
+| Empty list | Short explanation and a next step |
+| Item added to cart | Cart count updates and a toast confirms it |
+| Payment pending | Say that confirmation is still in progress |
+| Item unavailable or price changed | Explain what changed and how to continue; never remove cart items silently |
+
 ## Responsive/accessibility
+Target: WCAG 2.2 AA, in both themes.
+
 Mobile-first layouts, keyboard operability, visible focus, sufficient contrast, semantic headings, alt text and accessible dialogs. Do not communicate status by color alone.
 
 ### Breakpoints and patterns
@@ -56,3 +77,12 @@ Mobile-first layouts, keyboard operability, visible focus, sufficient contrast, 
 - Inputs use 16px text below 640px so iOS Safari does not zoom in (set in `index.css`).
 - Use `min-h-dvh` instead of `min-h-screen`. The safe-area insets are handled by `viewport-fit=cover` plus body and footer padding.
 - Render each link once and toggle it with CSS. Don't duplicate markup for mobile and desktop, because tests run without CSS and would find two copies. Where a phone needs a different place for a control (the phone bars), use `useMediaQuery(PHONE)`; tests see the desktop version unless they stub `matchMedia`.
+
+## Definition of done for a screen
+- Works at every width listed under Breakpoints, with no sideways scrolling, clipped controls or layout jumps.
+- Works in light and dark themes, using the shared tokens and components.
+- Has loading, empty, error, success and disabled states where they apply.
+- Forms have visible labels, inline validation and understandable errors.
+- Works by keyboard and touch, with visible focus.
+- Shows real API data only: no invented products, stock, shipping or payment information.
+- Existing features still work, and the affected customer or admin flow has been tested, including its failure cases.
