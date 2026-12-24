@@ -197,6 +197,25 @@ describe('product detail', () => {
     );
   });
 
+  it('offers a retry when the product cannot be loaded', async () => {
+    let fail = true;
+    mockSession(null, {
+      'GET /products/linen-shirt': () =>
+        fail
+          ? [500, { error: { code: 'INTERNAL', message: 'Something went wrong.' } }]
+          : [200, { data: product }],
+    });
+    renderApp('/products/linen-shirt');
+    expect(screen.getByText('Loading product…')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong.');
+
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Linen Shirt' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows the not-found page for unknown products', async () => {
     mockSession(null);
     renderApp('/products/nope');

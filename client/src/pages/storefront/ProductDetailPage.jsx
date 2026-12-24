@@ -10,8 +10,7 @@ import {
 } from '../../features/catalog/variantSelection.js';
 import { Price } from '../../components/catalog/Price.jsx';
 import { AddToCart, WishlistButton } from '../../features/cart/AddToCart.jsx';
-import { PageLoading } from '../../components/ui/PageLoading.jsx';
-import { FormAlert } from '../../components/ui/FormAlert.jsx';
+import { QueryError } from '../../components/ui/QueryState.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { Stars } from '../../features/reviews/Stars.jsx';
 import {
@@ -281,14 +280,39 @@ function ProductView({ product }) {
   );
 }
 
+/** Grey blocks in the page's shape while the product loads, so nothing jumps. */
+function ProductSkeleton() {
+  const block = 'animate-pulse rounded-lg bg-slate-100';
+  return (
+    <div role="status">
+      <span className="sr-only">Loading product…</span>
+      <div aria-hidden="true" className="space-y-6">
+        <div className={`h-5 w-40 ${block}`} />
+        <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+          <div className={`aspect-square ${block}`} />
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <div className={`h-8 w-3/4 ${block}`} />
+              <div className={`h-8 w-1/3 ${block}`} />
+            </div>
+            <div className={`h-11 w-full ${block}`} />
+            <div className={`h-12 w-full ${block}`} />
+            <div className={`h-32 w-full ${block}`} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function ProductDetailPage() {
   const { slug } = useParams();
   const product = useProduct(slug);
 
-  if (product.isPending) return <PageLoading label="Loading product…" />;
+  if (product.isPending) return <ProductSkeleton />;
   if (product.isError) {
     if (product.error.status === 404 || product.error.status === 400) return <NotFoundPage />;
-    return <FormAlert>{product.error.message}</FormAlert>;
+    return <QueryError query={product} />;
   }
   // key: reset the selection when navigating between products.
   return <ProductView key={product.data.id} product={product.data} />;
