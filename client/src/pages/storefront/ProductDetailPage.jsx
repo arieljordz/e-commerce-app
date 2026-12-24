@@ -34,7 +34,7 @@ function Gallery({ images, name }) {
   const strip = useRef(null);
   if (!images.length) {
     return (
-      <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl bg-slate-100 text-sm text-slate-500">
+      <div className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl bg-slate-100 text-sm text-slate-600">
         <ProductsIcon size={ICON_LG} />
         No image
       </div>
@@ -159,7 +159,7 @@ function OptionPicker({ product, option, selection, onSelect }) {
               className={`min-h-11 min-w-11 rounded-lg border px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                 selected
                   ? 'border-pine bg-pine text-volt'
-                  : 'border-slate-300 enabled-hover:border-fern enabled-hover:bg-mint'
+                  : 'border-field enabled-hover:border-fern enabled-hover:bg-mint'
               } ${state === 'sold_out' ? 'line-through' : ''}`}
             >
               {value}

@@ -208,7 +208,7 @@ function ImageItem({ product, image, index }) {
             onChange={(e) => setAlt(e.target.value)}
             maxLength={150}
             placeholder="Describe the image"
-            className="block min-h-11 w-full min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:min-h-0"
+            className="block min-h-11 w-full min-w-0 flex-1 rounded-md border border-field bg-white px-3 py-2 text-sm sm:min-h-0"
           />
           <Button
             icon={SaveIcon}

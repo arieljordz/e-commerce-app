@@ -78,7 +78,7 @@ function PriceFilter({ filters, onApply }) {
             placeholder="Min"
             value={min}
             onChange={(e) => setMin(e.target.value.replace(/\D/g, '').slice(0, 7))}
-            className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm md:min-h-10"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-field bg-white px-3 text-sm md:min-h-10"
           />
           <span aria-hidden="true">–</span>
           <label htmlFor={`${id}-max`} className="sr-only">
@@ -91,7 +91,7 @@ function PriceFilter({ filters, onApply }) {
             placeholder="Max"
             value={max}
             onChange={(e) => setMax(e.target.value.replace(/\D/g, '').slice(0, 7))}
-            className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm md:min-h-10"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-field bg-white px-3 text-sm md:min-h-10"
           />
         </div>
       </fieldset>
@@ -187,7 +187,7 @@ export function ProductListPage() {
             id="sort"
             value={filters.sort}
             onChange={(e) => update({ sort: e.target.value })}
-            className="min-h-11 min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm md:min-h-10"
+            className="min-h-11 min-w-0 rounded-lg border border-field bg-white px-3 text-sm md:min-h-10"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>

@@ -18,7 +18,7 @@ export function ProductCard({ product, wishlist = true }) {
             className={`h-full w-full object-cover transition duration-300 group-hover:scale-105 ${product.available ? '' : 'opacity-50 grayscale'}`}
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-slate-500">
+          <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-slate-600">
             <ProductsIcon size={ICON_LG} />
             No image
           </div>

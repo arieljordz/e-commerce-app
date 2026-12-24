@@ -99,7 +99,7 @@ function QueueItem({ label, count, to, hint, icon: Icon }) {
         </span>
         <span
           className={`min-w-10 rounded-full px-2.5 py-1 text-center text-sm font-semibold tabular-nums ${
-            waiting ? 'bg-volt text-pine' : 'bg-slate-100 text-slate-500'
+            waiting ? 'bg-volt text-pine' : 'bg-slate-100 text-slate-600'
           }`}
         >
           {count}

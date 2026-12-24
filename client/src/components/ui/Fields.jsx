@@ -2,7 +2,7 @@ import { useId } from 'react';
 
 const inputClass = (error) =>
   `mt-1 block min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm transition-colors disabled:bg-slate-50 sm:min-h-10 ${
-    error ? 'border-red-600' : 'border-slate-300 hover:border-slate-400'
+    error ? 'border-red-600' : 'border-field hover:border-slate-500'
   }`;
 
 function FieldShell({ id, label, hint, error, className, children }) {

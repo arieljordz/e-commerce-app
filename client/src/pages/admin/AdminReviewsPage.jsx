@@ -66,7 +66,7 @@ function ReviewCard({ review }) {
             <label className="text-sm">
               <span className="sr-only">Reason for rejecting</span>
               <input
-                className="rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                className="rounded-md border border-field px-2 py-1.5 text-sm"
                 placeholder="Reason (optional)"
                 maxLength={300}
                 value={reason}

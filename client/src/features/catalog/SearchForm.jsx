@@ -35,7 +35,7 @@ function SearchBox({ initialText, className }) {
         maxLength={100}
         onChange={(e) => setText(e.target.value)}
         placeholder="Search products"
-        className="min-h-11 w-full min-w-0 rounded-full border border-slate-300 bg-slate-50 pr-12 pl-4 text-sm transition-colors placeholder:text-slate-500 hover:border-slate-400 focus:bg-white"
+        className="min-h-11 w-full min-w-0 rounded-full border border-field bg-slate-50 pr-12 pl-4 text-sm transition-colors hover:border-slate-500 focus:bg-white"
       />
       <button
         type="submit"

@@ -11,7 +11,7 @@ import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/mo
 import { AddIcon, SaveIcon } from '../../components/ui/icons.js';
 
 const cell =
-  'w-full min-w-0 rounded-md border border-slate-300 px-2 py-2 text-sm disabled:bg-slate-50 md:py-1';
+  'w-full min-w-0 rounded-md border border-field px-2 py-2 text-sm disabled:bg-slate-50 md:py-1';
 
 function fromVariant(variant) {
   return {

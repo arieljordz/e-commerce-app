@@ -35,7 +35,7 @@ export function QuantityInput({
   const id = useId();
   const clamp = (n) => Math.min(Math.max(1, n), max);
   const button =
-    'inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 enabled-hover:border-fern enabled-hover:bg-mint disabled:opacity-40 sm:h-10 sm:w-10';
+    'inline-flex h-11 w-11 items-center justify-center rounded-lg border border-field enabled-hover:border-fern enabled-hover:bg-mint disabled:opacity-40 sm:h-10 sm:w-10';
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={id} className="text-sm font-medium">
@@ -59,7 +59,7 @@ export function QuantityInput({
           const n = Number.parseInt(e.target.value.replace(/\D/g, ''), 10);
           onChange(Number.isNaN(n) ? 1 : clamp(n));
         }}
-        className="h-11 w-16 rounded-lg border border-slate-300 bg-white text-center text-sm sm:h-10 sm:w-14"
+        className="h-11 w-16 rounded-lg border border-field bg-white text-center text-sm sm:h-10 sm:w-14"
       />
       <button
         type="button"

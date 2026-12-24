@@ -46,7 +46,7 @@ export function StockAdjustForm({ productId, variant, label, onDone }) {
     mutation.mutate({ variantId: variant.id, type, quantityDelta, reason: reason.trim() });
   }
 
-  const input = 'mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm';
+  const input = 'mt-1 block w-full rounded-md border border-field px-2 py-1.5 text-sm';
   return (
     <form
       onSubmit={submit}

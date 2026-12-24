@@ -63,11 +63,11 @@ export function AdminProductsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Name or exact SKU"
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+            className="rounded-md border border-field px-3 py-1.5 text-sm"
           />
           <button
             type="submit"
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+            className="rounded-md border border-field bg-white px-3 py-1.5 text-sm"
           >
             Search
           </button>
@@ -77,7 +77,7 @@ export function AdminProductsPage() {
           <select
             value={status}
             onChange={(e) => update({ status: e.target.value })}
-            className="rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+            className="rounded-md border border-field px-2 py-1.5 text-sm"
           >
             {STATUSES.map((s) => (
               <option key={s} value={s}>

@@ -18,17 +18,26 @@ export function QueryState({ query, loadingLabel, skeleton, children }) {
     );
   }
   if (query.isPending) return <PageLoading label={loadingLabel} />;
-  if (query.isError) {
-    return (
-      <div className="space-y-3">
-        <FormAlert>{query.error.message}</FormAlert>
-        <Button variant="secondary" icon={RetryIcon} onClick={() => query.refetch()}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
+  if (query.isError) return <QueryError query={query} />;
   return children(query.data);
+}
+
+/** A failed load, with a way to retry it. Pages that don't use QueryState render it directly. */
+export function QueryError({ query }) {
+  return (
+    <div className="space-y-3">
+      <FormAlert>{query.error.message}</FormAlert>
+      <Button
+        variant="secondary"
+        icon={RetryIcon}
+        loading={query.isFetching}
+        loadingText="Trying again…"
+        onClick={() => query.refetch()}
+      >
+        Try again
+      </Button>
+    </div>
+  );
 }
 
 export function EmptyState({ title, icon: Icon = EmptyIcon, children }) {

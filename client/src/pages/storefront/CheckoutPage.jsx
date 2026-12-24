@@ -50,7 +50,7 @@ function Step({ number, id, title, children }) {
 
 const choiceClass = (selected) =>
   `rounded-lg border p-4 transition-colors ${
-    selected ? 'border-fern bg-mint ring-1 ring-fern' : 'border-slate-300'
+    selected ? 'border-fern bg-mint ring-1 ring-fern' : 'border-field'
   }`;
 
 function ChannelChoice({ channels, channel, onSelect }) {
@@ -60,7 +60,7 @@ function ChannelChoice({ channels, channel, onSelect }) {
       {channels.map((value) => (
         <label
           key={value}
-          className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium ${channel === value ? 'border-fern bg-mint ring-1 ring-fern' : 'border-slate-300 hover:border-fern'}`}
+          className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium ${channel === value ? 'border-fern bg-mint ring-1 ring-fern' : 'border-field hover:border-fern'}`}
         >
           <input
             type="radio"

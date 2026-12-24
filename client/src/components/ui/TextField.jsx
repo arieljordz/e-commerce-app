@@ -15,9 +15,9 @@ export function TextField({ label, error, hint, id, className = '', trailing, ..
       id={inputId}
       aria-invalid={error ? true : undefined}
       aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
-      className={`block min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm transition-colors placeholder:text-slate-400 disabled:bg-slate-50 sm:min-h-10 ${
+      className={`block min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm transition-colors disabled:bg-slate-50 sm:min-h-10 ${
         trailing ? 'pr-12' : 'mt-1'
-      } ${error ? 'border-red-600' : 'border-slate-300 hover:border-slate-400'}`}
+      } ${error ? 'border-red-600' : 'border-field hover:border-slate-500'}`}
       {...inputProps}
     />
   );

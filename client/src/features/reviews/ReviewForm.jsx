@@ -45,7 +45,7 @@ export function ReviewForm({ orderNumber, item, onCancel }) {
           {[1, 2, 3, 4, 5].map((n) => (
             <label
               key={n}
-              className={`inline-flex min-h-11 cursor-pointer items-center gap-0.5 rounded border px-2 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-fern sm:min-h-0 ${rating === n ? 'border-pine bg-pine text-volt' : 'border-slate-300'}`}
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-0.5 rounded border px-2 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-fern sm:min-h-0 ${rating === n ? 'border-pine bg-pine text-volt' : 'border-field'}`}
             >
               <input
                 type="radio"

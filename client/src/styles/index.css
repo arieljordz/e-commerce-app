@@ -20,6 +20,9 @@
   --color-mint: #eafff2;
   /* Green text on page surfaces (hover, active nav). Pine in light mode, pale in dark. */
   --color-forest: #0b2b1a;
+  /* Edge of inputs, dropdowns and selectable options: at least 3:1 on every page surface
+     (WCAG 1.4.11). Card borders and dividers stay on the lighter slate-200/300. */
+  --color-field: #76879b;
   /* Text that sits on a Pine panel or a solid red badge; white in both themes. */
   --color-on-dark: #ffffff;
 
@@ -80,6 +83,7 @@
   --color-fern: #4ade80;
   --color-mint: #143021;
   --color-forest: #b8f5cf;
+  --color-field: #6f8579;
 
   --color-red-50: #2b1414;
   --color-red-200: #5c2424;
@@ -165,6 +169,13 @@ body {
     cursor: pointer;
   }
 
+  /* Readable placeholders (4.5:1) in every field. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-slate-500);
+    opacity: 1;
+  }
+
   /* Ticks and dots in the brand green instead of the browser's blue. */
   input[type='checkbox'],
   input[type='radio'] {
@@ -182,6 +193,11 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-fern);
   outline-offset: 2px;
+}
+
+/* Fern is too dark to see on Pine panels (hero, footer, toasts). */
+.bg-pine :focus-visible {
+  outline-color: var(--color-volt);
 }
 
 ::selection {
