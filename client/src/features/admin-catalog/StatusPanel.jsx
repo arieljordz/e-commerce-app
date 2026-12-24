@@ -43,6 +43,11 @@ export function StatusPanel({ product }) {
       ) : (
         <FormAlert>{change.error?.message}</FormAlert>
       )}
+      {change.isSuccess && (
+        <FormAlert tone="success">
+          {product.status === 'active' ? 'Product is now in the store.' : 'Product archived.'}
+        </FormAlert>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         {ACTIONS[product.status].map((action) => (
           <Button

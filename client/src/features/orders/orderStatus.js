@@ -39,6 +39,16 @@ export const PAYMENT_STATUS_LABELS = {
   refunded: 'Refunded',
 };
 
+// One try at paying online. Admins see every attempt on an order.
+export const PAYMENT_ATTEMPT_LABELS = {
+  created: 'Opening payment page',
+  pending: 'Waiting for payment',
+  paid: 'Paid',
+  failed: 'Failed',
+  expired: 'Expired',
+  cancelled: 'Cancelled',
+};
+
 // One icon per state, so a status never depends on colour alone.
 export const ORDER_STATUS_ICONS = {
   pending_payment: AwaitingPaymentIcon,

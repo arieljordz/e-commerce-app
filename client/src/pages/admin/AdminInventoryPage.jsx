@@ -239,7 +239,7 @@ export function AdminInventoryPage() {
             <select
               value={type}
               onChange={(e) => update({ type: e.target.value, page: 1 })}
-              className="rounded-md border border-field px-2 py-1.5 text-sm"
+              className="min-h-11 rounded-md border border-field px-2 py-1.5 text-sm sm:min-h-0"
             >
               <option value="">All</option>
               {Object.entries(TYPE_LABELS).map(([value, label]) => (

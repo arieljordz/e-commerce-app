@@ -155,6 +155,31 @@ describe('admin orders', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Start processing' }));
     expect(await screen.findByRole('button', { name: 'Mark packed' })).toBeInTheDocument();
     expect(calls.find((c) => c.key.endsWith('/transitions')).body).toEqual({ to: 'processing' });
+    expect(screen.getByText('Order updated: Processing.')).toBeInTheDocument();
+  });
+
+  it('names payment attempts in plain words and offers a retry when loading fails', async () => {
+    let fail = true;
+    const payments = [
+      {
+        id: 'pay1',
+        status: 'pending',
+        channel: 'gcash',
+        amountCentavos: 65000,
+        createdAt: '2026-12-01T02:00:00.000Z',
+      },
+    ];
+    mockSession(adminUser, {
+      [`GET /admin/orders/${N}`]: () =>
+        fail
+          ? [500, { error: { code: 'INTERNAL', message: 'Something went wrong.' } }]
+          : [200, { data: adminOrder({ payments }) }],
+    });
+    renderApp(`/admin/orders/${N}`);
+    expect(await screen.findByText('Something went wrong.')).toBeInTheDocument();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Waiting for payment')).toBeInTheDocument();
   });
 
   it('sends the collected cash in centavos', async () => {
@@ -281,6 +306,22 @@ describe('admin vouchers', () => {
         isActive: true,
       }),
     );
+    // The form closes, so the page confirms the save.
+    expect(await screen.findByText('Voucher HOLIDAY created.')).toBeInTheDocument();
+  });
+
+  it('moves focus to the first field that needs fixing', async () => {
+    mockSession(adminUser, {
+      'GET /admin/vouchers': [
+        200,
+        { data: [], meta: { page: 1, limit: 50, total: 0, totalPages: 1 } },
+      ],
+    });
+    renderApp('/admin/vouchers');
+    fireEvent.click(await screen.findByRole('button', { name: 'New voucher' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create voucher' }));
+    await waitFor(() => expect(screen.getByLabelText('Discount (₱)')).toHaveFocus());
+    expect(screen.getByLabelText('Discount (₱)')).toHaveAccessibleDescription('Required');
   });
 });
 
@@ -318,6 +359,7 @@ describe('admin reviews and dashboard', () => {
         status: 'published',
       }),
     );
+    expect(await screen.findByText('Review of Mug published.')).toBeInTheDocument();
   });
 
   it('shows the store summary', async () => {
@@ -374,5 +416,6 @@ describe('admin customers', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Deactivate account' }));
     expect(await screen.findByRole('button', { name: 'Reactivate account' })).toBeInTheDocument();
     expect(calls.find((c) => c.key.endsWith('/status')).body).toEqual({ isActive: false });
+    expect(screen.getByText('Account deactivated.')).toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { getStoreSettings, updateStoreSettings } from '../../services/ordersApi.
 import { TextField } from '../../components/ui/TextField.jsx';
 import { CheckboxField, Panel } from '../../components/ui/Fields.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { QueryState } from '../../components/ui/QueryState.jsx';
 import { formErrorsOf } from '../../utils/formErrors.js';
@@ -89,6 +90,7 @@ function SettingsForm({ settings }) {
   });
   const { fieldErrors, formError } = formErrorsOf(save.error);
   const errors = { ...fieldErrors, ...localErrors };
+  const formRef = useFocusInvalid(save.error, localErrors);
   const set = (key) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
     setForm((f) => ({ ...f, [key]: value }));
@@ -105,7 +107,7 @@ function SettingsForm({ settings }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-6" noValidate>
+    <form ref={formRef} onSubmit={submit} className="space-y-6" noValidate>
       <FormAlert>{formError}</FormAlert>
       {save.error?.code === 'VERSION_CONFLICT' && (
         <Button

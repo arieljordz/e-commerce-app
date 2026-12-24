@@ -11,6 +11,7 @@ import {
 } from '../../services/adminOpsApi.js';
 import {
   CHANNEL_LABELS,
+  PAYMENT_ATTEMPT_LABELS,
   formatDateTime,
   orderStatusLabel,
   paymentStatusLabel,
@@ -23,6 +24,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
+import { QueryError } from '../../components/ui/QueryState.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/money.js';
 import {
@@ -42,12 +44,18 @@ const ADMIN_CANCELLABLE = ['pending_payment', 'placed', 'processing', 'packed'];
 const FEE_EDITABLE = ['placed', 'processing', 'packed'];
 const orderKey = (orderNumber) => ['admin', 'order', orderNumber];
 
-/** Runs an order action and swaps in the updated order the API returns. */
-function useOrderAction(orderNumber, action) {
+/**
+ * Runs an order action and swaps in the updated order the API returns. Many panels go away
+ * once their action succeeds, so the page shows the confirmation: `notify` receives the
+ * text from `message(order)`, or null when a new action starts.
+ */
+function useOrderAction(orderNumber, action, { notify, message } = {}) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: action,
+    onMutate: () => notify?.(null),
     onSuccess: (order) => {
+      notify?.(message(order));
       queryClient.setQueryData(orderKey(orderNumber), order);
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
@@ -61,28 +69,39 @@ const money = (value) => {
 };
 
 /** The next fulfilment steps an admin can take from the current status. */
-function FulfilmentActions({ order }) {
-  const step = useOrderAction(order.orderNumber, (body) =>
-    transitionOrder(order.orderNumber, body),
+function FulfilmentActions({ order, notify }) {
+  const step = useOrderAction(
+    order.orderNumber,
+    (body) => transitionOrder(order.orderNumber, body),
+    { notify, message: (updated) => `Order updated: ${orderStatusLabel(updated.status)}.` },
   );
   const [courierName, setCourier] = useState(order.shipment?.courierName ?? '');
   const [trackingReference, setTracking] = useState(order.shipment?.trackingReference ?? '');
   const [collected, setCollected] = useState('');
   const cod = order.paymentMethod === 'cod';
   const go = (body) => step.mutate(body);
+  // The pressed button shows progress; the others wait, so a step can't be sent twice.
+  const progress = (to) => ({
+    loading: step.isPending && step.variables.to === to,
+    disabled: step.isPending,
+  });
 
   let content;
   switch (order.status) {
     case 'placed':
       content = (
-        <Button icon={ProcessingIcon} onClick={() => go({ to: 'processing' })}>
+        <Button
+          icon={ProcessingIcon}
+          {...progress('processing')}
+          onClick={() => go({ to: 'processing' })}
+        >
           Start processing
         </Button>
       );
       break;
     case 'processing':
       content = (
-        <Button icon={PackedIcon} onClick={() => go({ to: 'packed' })}>
+        <Button icon={PackedIcon} {...progress('packed')} onClick={() => go({ to: 'packed' })}>
           Mark packed
         </Button>
       );
@@ -112,13 +131,14 @@ function FulfilmentActions({ order }) {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button icon={ShippedIcon} type="submit">
+            <Button icon={ShippedIcon} type="submit" {...progress('shipped')}>
               {order.status === 'packed' ? 'Mark shipped' : 'Ship again'}
             </Button>
             {order.status === 'delivery_failed' && (
               <Button
                 icon={ReturnedIcon}
                 variant="secondary"
+                {...progress('returned')}
                 onClick={() => go({ to: 'returned' })}
               >
                 Parcel returned (restock)
@@ -151,12 +171,13 @@ function FulfilmentActions({ order }) {
             />
           )}
           <div className="flex flex-wrap gap-2">
-            <Button icon={DeliveredIcon} type="submit">
+            <Button icon={DeliveredIcon} type="submit" {...progress('delivered')}>
               Mark delivered
             </Button>
             <Button
               icon={DeliveryFailedIcon}
               variant="secondary"
+              {...progress('delivery_failed')}
               onClick={() => go({ to: 'delivery_failed' })}
             >
               Delivery failed
@@ -205,9 +226,11 @@ function ReasonForm({ label, submitLabel, onSubmit, mutation, children }) {
   );
 }
 
-function CancelPanel({ order }) {
-  const cancel = useOrderAction(order.orderNumber, (reason) =>
-    adminCancelOrder(order.orderNumber, reason),
+function CancelPanel({ order, notify }) {
+  const cancel = useOrderAction(
+    order.orderNumber,
+    (reason) => adminCancelOrder(order.orderNumber, reason),
+    { notify, message: () => 'Order cancelled.' },
   );
   // The reason typed in the panel, held while the confirmation modal is open.
   const [pendingReason, setPendingReason] = useState(null);
@@ -252,10 +275,12 @@ function CancelPanel({ order }) {
   );
 }
 
-function ShippingFeePanel({ order }) {
+function ShippingFeePanel({ order, notify }) {
   const [fee, setFee] = useState(centavosToPesosInput(order.shippingFeeCentavos));
-  const change = useOrderAction(order.orderNumber, (body) =>
-    changeShippingFee(order.orderNumber, body),
+  const change = useOrderAction(
+    order.orderNumber,
+    (body) => changeShippingFee(order.orderNumber, body),
+    { notify, message: () => 'Shipping fee updated.' },
   );
   return (
     <Panel title="Shipping fee" description="Unpaid cash-on-delivery orders only, before shipping.">
@@ -276,10 +301,14 @@ function ShippingFeePanel({ order }) {
   );
 }
 
-function RefundPanel({ order }) {
+function RefundPanel({ order, notify }) {
   const [amount, setAmount] = useState(centavosToPesosInput(order.totalCentavos));
   const [reference, setReference] = useState('');
-  const refund = useOrderAction(order.orderNumber, (body) => recordRefund(order.orderNumber, body));
+  const refund = useOrderAction(
+    order.orderNumber,
+    (body) => recordRefund(order.orderNumber, body),
+    { notify, message: () => 'Refund recorded.' },
+  );
   return (
     <Panel
       title="Record refund"
@@ -357,15 +386,18 @@ function Row({ label, children, strong }) {
 
 export function AdminOrderDetailPage() {
   const { orderNumber } = useParams();
+  // Confirmations, one per column so each shows close to the panel it came from.
+  const [mainNotice, setMainNotice] = useState(null);
+  const [sideNotice, setSideNotice] = useState(null);
   const query = useQuery({
     queryKey: orderKey(orderNumber),
     queryFn: () => getAdminOrder(orderNumber),
   });
 
   if (query.isPending) return <PageLoading label="Loading order…" />;
-  if (query.isError) {
+  if (query.isError && !query.data) {
     if ([400, 404].includes(query.error.status)) return <NotFoundPage />;
-    return <FormAlert>{query.error.message}</FormAlert>;
+    return <QueryError query={query} />;
   }
   const o = query.data;
   const method =
@@ -394,8 +426,9 @@ export function AdminOrderDetailPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
-          <FulfilmentActions order={o} />
-          {o.paymentStatus === 'refund_pending' && <RefundPanel order={o} />}
+          <FormAlert tone="success">{mainNotice}</FormAlert>
+          <FulfilmentActions order={o} notify={setMainNotice} />
+          {o.paymentStatus === 'refund_pending' && <RefundPanel order={o} notify={setMainNotice} />}
 
           <Panel title="Items">
             <ul className="divide-y divide-slate-100 text-sm">
@@ -451,8 +484,10 @@ export function AdminOrderDetailPage() {
               <ul className="divide-y divide-slate-100 text-sm">
                 {o.payments.map((p) => (
                   <li key={p.id} className="py-2">
-                    <span className="font-medium capitalize">{p.status}</span> ·{' '}
-                    {CHANNEL_LABELS[p.channel] ?? p.channel} · {formatPHP(p.amountCentavos)}
+                    <span className="font-medium">
+                      {PAYMENT_ATTEMPT_LABELS[p.status] ?? 'Unknown'}
+                    </span>{' '}
+                    · {CHANNEL_LABELS[p.channel] ?? p.channel} · {formatPHP(p.amountCentavos)}
                     <span className="block text-xs text-slate-500">
                       Started {formatDateTime(p.createdAt)}
                       {p.paidAt && ` · paid ${formatDateTime(p.paidAt)}`}
@@ -518,12 +553,13 @@ export function AdminOrderDetailPage() {
             )}
           </Panel>
           <NotePanel order={o} />
+          <FormAlert tone="success">{sideNotice}</FormAlert>
           {o.paymentMethod === 'cod' &&
             o.paymentStatus === 'unpaid' &&
             FEE_EDITABLE.includes(o.status) && (
-              <ShippingFeePanel key={o.shippingFeeCentavos} order={o} />
+              <ShippingFeePanel key={o.shippingFeeCentavos} order={o} notify={setSideNotice} />
             )}
-          {ADMIN_CANCELLABLE.includes(o.status) && <CancelPanel order={o} />}
+          {ADMIN_CANCELLABLE.includes(o.status) && <CancelPanel order={o} notify={setSideNotice} />}
         </div>
       </div>
     </div>

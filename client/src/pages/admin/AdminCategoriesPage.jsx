@@ -4,6 +4,7 @@ import { adminKeys, useAdminCategories } from '../../features/admin-catalog/quer
 import { createCategory, deleteCategory, updateCategory } from '../../services/adminCatalogApi.js';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { useConfirm } from '../../components/ui/useConfirm.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { CheckboxField, Panel, SelectField } from '../../components/ui/Fields.jsx';
@@ -35,6 +36,7 @@ function CategoryForm({
 }) {
   const [form, setForm] = useState(initial);
   const { fieldErrors, formError } = formErrorsOf(error);
+  const formRef = useFocusInvalid(error);
   const set = (key) => (event) =>
     setForm((f) => ({
       ...f,
@@ -43,6 +45,7 @@ function CategoryForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -115,7 +118,7 @@ function CategoryForm({
 // full so Tailwind can find the class when it scans the source.
 const COLUMNS = '@2xl:grid-cols-[minmax(0,1fr)_6rem_4rem_7rem_auto]';
 
-function CategoryRow({ category, parents, depth }) {
+function CategoryRow({ category, parents, depth, notify }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const refresh = () => {
@@ -124,12 +127,20 @@ function CategoryRow({ category, parents, depth }) {
   };
   const save = useMutation({
     mutationFn: (form) => updateCategory(category.id, toBody(form, { includeSlug: true })),
-    onSuccess: () => {
+    onSuccess: (_result, form) => {
       setEditing(false);
+      notify(`${form.name} saved.`);
       refresh();
     },
   });
-  const remove = useMutation({ mutationFn: () => deleteCategory(category.id), onSuccess: refresh });
+  const remove = useMutation({
+    mutationFn: () => deleteCategory(category.id),
+    onMutate: () => notify(null),
+    onSuccess: () => {
+      notify(`${category.name} deleted.`);
+      refresh();
+    },
+  });
   const [confirm, confirmDialog] = useConfirm();
 
   if (editing) {
@@ -205,7 +216,10 @@ function CategoryRow({ category, parents, depth }) {
           icon={EditIcon}
           variant="secondary"
           className="px-3 py-1.5"
-          onClick={() => setEditing(true)}
+          onClick={() => {
+            notify(null);
+            setEditing(true);
+          }}
           aria-label={`Edit ${category.name}`}
         >
           Edit
@@ -253,6 +267,7 @@ export function AdminCategoriesPage() {
   const categories = useAdminCategories();
   const queryClient = useQueryClient();
   const [formKey, setFormKey] = useState(0);
+  const [notice, setNotice] = useState(null);
   const create = useMutation({
     mutationFn: (form) => createCategory(toBody(form, { includeSlug: true })),
     onSuccess: () => {
@@ -285,6 +300,7 @@ export function AdminCategoriesPage() {
             </div>
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
               <Panel title="All categories" description={summarize(tree)}>
+                <FormAlert tone="success">{notice}</FormAlert>
                 {tree.length ? (
                   <div className="@container">
                     {/* Column headings, only when the list is wide enough to show columns. */}
@@ -302,13 +318,19 @@ export function AdminCategoriesPage() {
                       {tree.map((category) => (
                         <li key={category.id}>
                           <ul>
-                            <CategoryRow category={category} parents={tree} depth={0} />
+                            <CategoryRow
+                              category={category}
+                              parents={tree}
+                              depth={0}
+                              notify={setNotice}
+                            />
                             {category.children.map((child) => (
                               <CategoryRow
                                 key={child.id}
                                 category={child}
                                 parents={tree}
                                 depth={1}
+                                notify={setNotice}
                               />
                             ))}
                           </ul>

@@ -12,7 +12,7 @@ import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
-import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
+import { EmptyState, QueryError, QueryState } from '../../components/ui/QueryState.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { formatPHP } from '../../utils/money.js';
 import { BackIcon, ICON_SM, SearchIcon } from '../../components/ui/icons.js';
@@ -140,9 +140,9 @@ export function AdminCustomerDetailPage() {
   });
 
   if (customer.isPending) return <PageLoading label="Loading customer…" />;
-  if (customer.isError) {
+  if (customer.isError && !customer.data) {
     if ([400, 404].includes(customer.error.status)) return <NotFoundPage />;
-    return <FormAlert>{customer.error.message}</FormAlert>;
+    return <QueryError query={customer} />;
   }
   const c = customer.data;
 
@@ -200,6 +200,11 @@ export function AdminCustomerDetailPage() {
           <Panel title="Account">
             <p className="text-sm">{c.isActive ? 'Active' : 'Deactivated — cannot sign in.'}</p>
             <FormAlert>{toggle.error?.message}</FormAlert>
+            {toggle.isSuccess && (
+              <FormAlert tone="success">
+                {c.isActive ? 'Account reactivated.' : 'Account deactivated.'}
+              </FormAlert>
+            )}
             <Button
               variant="secondary"
               loading={toggle.isPending}

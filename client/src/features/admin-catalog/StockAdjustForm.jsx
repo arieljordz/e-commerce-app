@@ -9,7 +9,7 @@ import { formErrorsOf } from '../../utils/formErrors.js';
 import { SaveIcon } from '../../components/ui/icons.js';
 
 /** Restock or correct one variant's stock. The API applies it atomically and records why. */
-export function StockAdjustForm({ productId, variant, label, onDone }) {
+export function StockAdjustForm({ productId, variant, label, onDone, onSaved }) {
   const queryClient = useQueryClient();
   const id = useId();
   const [type, setType] = useState('restock');
@@ -26,6 +26,7 @@ export function StockAdjustForm({ productId, variant, label, onDone }) {
       setIdempotencyKey(crypto.randomUUID());
       queryClient.invalidateQueries({ queryKey: adminKeys.product(productId) });
       queryClient.invalidateQueries({ queryKey: ['admin', 'inventory'] });
+      onSaved?.();
       onDone?.();
     },
   });
@@ -46,7 +47,8 @@ export function StockAdjustForm({ productId, variant, label, onDone }) {
     mutation.mutate({ variantId: variant.id, type, quantityDelta, reason: reason.trim() });
   }
 
-  const input = 'mt-1 block w-full rounded-md border border-field px-2 py-1.5 text-sm';
+  const input =
+    'mt-1 block min-h-11 w-full rounded-md border border-field px-2 py-1.5 text-sm sm:min-h-0';
   return (
     <form
       onSubmit={submit}

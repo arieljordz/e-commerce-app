@@ -13,6 +13,7 @@ import { Panel } from '../../components/ui/Fields.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { PageLoading } from '../../components/ui/PageLoading.jsx';
+import { QueryError } from '../../components/ui/QueryState.jsx';
 import { NotFoundPage } from '../NotFoundPage.jsx';
 import { BackIcon, ICON_SM, RetryIcon } from '../../components/ui/icons.js';
 
@@ -65,9 +66,9 @@ export function AdminProductEditPage() {
   const query = useAdminProduct(id);
 
   if (query.isPending) return <PageLoading label="Loading product…" />;
-  if (query.isError) {
+  if (query.isError && !query.data) {
     if ([400, 404].includes(query.error.status)) return <NotFoundPage />;
-    return <FormAlert>{query.error.message}</FormAlert>;
+    return <QueryError query={query} />;
   }
   const product = query.data;
 

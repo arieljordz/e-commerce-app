@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAdminProducts } from '../../features/admin-catalog/queries.js';
+import { Button } from '../../components/ui/Button.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
 import { StatusBadge } from '../../components/ui/Fields.jsx';
@@ -63,21 +64,18 @@ export function AdminProductsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Name or exact SKU"
-            className="rounded-md border border-field px-3 py-1.5 text-sm"
+            className="min-h-11 min-w-0 rounded-md border border-field px-3 py-1.5 text-sm sm:min-h-0"
           />
-          <button
-            type="submit"
-            className="rounded-md border border-field bg-white px-3 py-1.5 text-sm"
-          >
+          <Button type="submit" variant="secondary">
             Search
-          </button>
+          </Button>
         </form>
         <label className="flex items-center gap-2 text-sm">
           Status
           <select
             value={status}
             onChange={(e) => update({ status: e.target.value })}
-            className="rounded-md border border-field px-2 py-1.5 text-sm"
+            className="min-h-11 rounded-md border border-field px-2 py-1.5 text-sm sm:min-h-0"
           >
             {STATUSES.map((s) => (
               <option key={s} value={s}>

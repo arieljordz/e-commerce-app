@@ -7,6 +7,7 @@ import { Panel, SelectField } from '../../components/ui/Fields.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { PasswordField } from '../../components/ui/PasswordField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
@@ -25,9 +26,11 @@ function NewAdminForm() {
     },
   });
   const { fieldErrors, formError } = formErrorsOf(create.error);
+  const formRef = useFocusInvalid(create.error);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   return (
     <form
+      ref={formRef}
       noValidate
       className="space-y-3"
       onSubmit={(e) => {

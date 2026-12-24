@@ -14,13 +14,17 @@ import { PublishIcon } from '../../components/ui/icons.js';
 
 const STATUS_LABELS = { pending: 'Waiting', published: 'Published', rejected: 'Rejected' };
 
-function ReviewCard({ review }) {
+function ReviewCard({ review, notify }) {
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const moderate = useMutation({
     mutationFn: (status) =>
       moderateReview(review.id, { status, reason: reason.trim() || undefined }),
-    onSuccess: () => {
+    onMutate: () => notify(null),
+    onSuccess: (_result, status) => {
+      notify(
+        `Review of ${review.product.name} ${status === 'published' ? 'published' : 'rejected'}.`,
+      );
       queryClient.invalidateQueries({ queryKey: ['admin', 'reviews'] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
     },
@@ -66,7 +70,7 @@ function ReviewCard({ review }) {
             <label className="text-sm">
               <span className="sr-only">Reason for rejecting</span>
               <input
-                className="rounded-md border border-field px-2 py-1.5 text-sm"
+                className="min-h-11 rounded-md border border-field px-2 py-1.5 text-sm sm:min-h-0"
                 placeholder="Reason (optional)"
                 maxLength={300}
                 value={reason}
@@ -89,6 +93,7 @@ function ReviewCard({ review }) {
 
 export function AdminReviewsPage() {
   const [filters, update] = useListParams({ status: ['pending', 'published', 'rejected', 'all'] });
+  const [notice, setNotice] = useState(null);
   const status = filters.status || 'pending';
   const params = { status: status === 'all' ? undefined : status, page: filters.page, limit: 20 };
   const reviews = useQuery({
@@ -111,13 +116,14 @@ export function AdminReviewsPage() {
         <option value="rejected">Rejected</option>
         <option value="all">All reviews</option>
       </SelectField>
+      <FormAlert tone="success">{notice}</FormAlert>
       <QueryState query={reviews} loadingLabel="Loading reviews…">
         {({ data, meta }) =>
           data.length ? (
             <div className="space-y-3">
               <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
                 {data.map((review) => (
-                  <ReviewCard key={review.id} review={review} />
+                  <ReviewCard key={review.id} review={review} notify={setNotice} />
                 ))}
               </ul>
               <Pagination

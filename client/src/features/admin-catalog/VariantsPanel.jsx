@@ -11,7 +11,7 @@ import { centavosToPesosInput, formatPHP, pesosToCentavos } from '../../utils/mo
 import { AddIcon, SaveIcon } from '../../components/ui/icons.js';
 
 const cell =
-  'w-full min-w-0 rounded-md border border-field px-2 py-2 text-sm disabled:bg-slate-50 md:py-1';
+  'w-full min-w-0 rounded-md border border-field min-h-11 px-2 py-2 text-sm disabled:bg-slate-50 md:min-h-0 md:py-1';
 
 function fromVariant(variant) {
   return {
@@ -23,14 +23,15 @@ function fromVariant(variant) {
   };
 }
 
-function VariantRow({ product, variant }) {
+function VariantRow({ product, variant, notify }) {
   const [form, setForm] = useState(() => fromVariant(variant));
   const [localError, setLocalError] = useState(null);
   const [adjusting, setAdjusting] = useState(false);
+  const label = describeOptions(variant.optionValues);
   const save = useProductMutation(product.id, (body) => updateVariant(variant.id, body), {
     returnsProduct: false,
+    onSuccess: () => notify(`${label} saved.`),
   });
-  const label = describeOptions(variant.optionValues);
   const set = (key) => (event) =>
     setForm((f) => ({
       ...f,
@@ -39,6 +40,7 @@ function VariantRow({ product, variant }) {
 
   function submit() {
     const { body, error } = variantChanges(variant, form);
+    notify(null);
     setLocalError(error ?? null);
     if (error || !Object.keys(body).length) return;
     save.mutate(body);
@@ -128,6 +130,7 @@ function VariantRow({ product, variant }) {
               variant={variant}
               label={label}
               onDone={() => setAdjusting(false)}
+              onSaved={() => notify(`Stock updated for ${label}.`)}
             />
           </td>
         </tr>
@@ -143,7 +146,7 @@ function VariantRow({ product, variant }) {
   );
 }
 
-function NewVariantsForm({ product, missing }) {
+function NewVariantsForm({ product, missing, notify }) {
   const [rows, setRows] = useState(() =>
     missing.map((optionValues) => ({
       key: optionKeyOf(optionValues),
@@ -160,6 +163,7 @@ function NewVariantsForm({ product, missing }) {
     (variants) => createVariants(product.id, variants),
     {
       returnsProduct: false,
+      onSuccess: () => notify('Variants created.'),
     },
   );
   const update = (key, field, value) =>
@@ -169,6 +173,7 @@ function NewVariantsForm({ product, missing }) {
 
   function submit(event) {
     event.preventDefault();
+    notify(null);
     const chosen = rows.filter((row) => row.include);
     if (!chosen.length) return setLocalError('Select at least one variant to create.');
     const variants = [];
@@ -281,6 +286,7 @@ function NewVariantsForm({ product, missing }) {
 }
 
 export function VariantsPanel({ product }) {
+  const [notice, setNotice] = useState(null);
   const missing = missingCombinations(product);
   const optionsIncomplete = product.options.some((option) => !option.values.length);
   return (
@@ -292,6 +298,7 @@ export function VariantsPanel({ product }) {
           : 'This product has no options, so it has a single variant.'
       }
     >
+      <FormAlert tone="success">{notice}</FormAlert>
       {product.variants.length > 0 && (
         <div className="@container relative overflow-x-auto">
           <table className="stack-table stack-table-flush w-full text-sm">
@@ -330,6 +337,7 @@ export function VariantsPanel({ product }) {
                   key={`${variant.id}-${variant.sku}-${variant.priceCentavos}-${variant.compareAtPriceCentavos}-${variant.isActive}-${variant.lowStockThreshold}`}
                   product={product}
                   variant={variant}
+                  notify={setNotice}
                 />
               ))}
             </tbody>
@@ -346,6 +354,7 @@ export function VariantsPanel({ product }) {
           key={missing.map(optionKeyOf).join(',')}
           product={product}
           missing={missing}
+          notify={setNotice}
         />
       )}
       {product.variants.length === 0 && missing.length === 0 && (

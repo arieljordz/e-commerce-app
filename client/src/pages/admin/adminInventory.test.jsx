@@ -82,6 +82,7 @@ describe('admin stock adjustment', () => {
     // Retries of one adjustment are applied once by the API.
     expect(sent.headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
     expect(screen.queryByRole('form', { name: 'Adjust stock for S' })).not.toBeInTheDocument();
+    expect(screen.getByText('Stock updated for S.')).toBeInTheDocument();
   });
 });
 

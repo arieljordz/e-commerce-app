@@ -6,6 +6,7 @@ import { formatDateTime } from '../../features/orders/orderStatus.js';
 import { CheckboxField, Panel, SelectField } from '../../components/ui/Fields.jsx';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { Pagination } from '../../components/ui/Pagination.jsx';
 import { EmptyState, QueryState } from '../../components/ui/QueryState.jsx';
@@ -100,20 +101,22 @@ function toBody(form, { editing }) {
   return Object.keys(errors).length ? { errors } : { body };
 }
 
-function VoucherForm({ voucher, onDone }) {
+function VoucherForm({ voucher, onDone, onSaved }) {
   const queryClient = useQueryClient();
   const editing = Boolean(voucher);
   const [form, setForm] = useState(() => (voucher ? toForm(voucher) : blank));
   const [localErrors, setLocalErrors] = useState({});
   const save = useMutation({
     mutationFn: (body) => (editing ? updateVoucher(voucher.id, body) : createVoucher(body)),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'vouchers'] });
+      onSaved(`Voucher ${saved.code} ${editing ? 'saved' : 'created'}.`);
       onDone();
     },
   });
   const { fieldErrors, formError } = formErrorsOf(save.error);
   const errors = { ...fieldErrors, ...localErrors };
+  const formRef = useFocusInvalid(save.error, localErrors);
   const set = (key) => (e) =>
     setForm((f) => ({
       ...f,
@@ -123,6 +126,7 @@ function VoucherForm({ voucher, onDone }) {
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="space-y-4"
       onSubmit={(e) => {
@@ -245,6 +249,11 @@ const describe = (v) =>
 export function AdminVouchersPage() {
   const [filters, update] = useListParams({ status: ['active', 'inactive'] });
   const [editing, setEditing] = useState(null); // null | 'new' | voucher
+  const [notice, setNotice] = useState(null);
+  const open = (target) => {
+    setNotice(null);
+    setEditing(target);
+  };
   const params = { ...filters, limit: 50 };
   const vouchers = useQuery({
     queryKey: ['admin', 'vouchers', params],
@@ -257,17 +266,19 @@ export function AdminVouchersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Vouchers</h1>
         {!editing && (
-          <Button icon={AddIcon} onClick={() => setEditing('new')}>
+          <Button icon={AddIcon} onClick={() => open('new')}>
             New voucher
           </Button>
         )}
       </div>
+      <FormAlert tone="success">{notice}</FormAlert>
       {editing && (
         <Panel title={editing === 'new' ? 'New voucher' : `Edit ${editing.code}`}>
           <VoucherForm
             key={editing === 'new' ? 'new' : editing.id}
             voucher={editing === 'new' ? null : editing}
             onDone={() => setEditing(null)}
+            onSaved={setNotice}
           />
         </Panel>
       )}
@@ -306,7 +317,7 @@ export function AdminVouchersPage() {
                         {v.endsAt && ` · ends ${formatDateTime(v.endsAt)}`}
                       </p>
                     </div>
-                    <Button icon={EditIcon} variant="secondary" onClick={() => setEditing(v)}>
+                    <Button icon={EditIcon} variant="secondary" onClick={() => open(v)}>
                       Edit<span className="sr-only"> {v.code}</span>
                     </Button>
                   </li>

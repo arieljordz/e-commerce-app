@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TextField } from '../../components/ui/TextField.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { useFocusInvalid } from '../../components/ui/useFocusInvalid.js';
 import { FormAlert } from '../../components/ui/FormAlert.jsx';
 import { CheckboxField, TextAreaField } from '../../components/ui/Fields.jsx';
 import { flattenCategories, useAdminCategories } from './queries.js';
@@ -14,6 +15,7 @@ export function ProductDetailsForm({ product, submitLabel, onSubmit, pending, er
   const categories = useAdminCategories();
   const options = flattenCategories(categories.data);
   const { fieldErrors, formError } = formErrorsOf(error);
+  const formRef = useFocusInvalid(error);
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
 
   function toggleCategory(id) {
@@ -27,6 +29,7 @@ export function ProductDetailsForm({ product, submitLabel, onSubmit, pending, er
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();

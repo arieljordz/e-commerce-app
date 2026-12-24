@@ -65,6 +65,7 @@ function UploadForm({ product }) {
       className="space-y-3 rounded-md border border-dashed border-slate-300 p-4"
     >
       <FormAlert>{localError ?? upload.error?.message}</FormAlert>
+      {upload.isSuccess && !localError && <FormAlert tone="success">Image uploaded.</FormAlert>}
       <div>
         <label htmlFor={fileId} className="block text-sm font-medium text-slate-800">
           Image file
@@ -191,6 +192,9 @@ function ImageItem({ product, image, index }) {
         </div>
       </div>
       <FormAlert>{error?.message}</FormAlert>
+      {saveAlt.isSuccess && alt === image.alt && (
+        <FormAlert tone="success">Alt text saved.</FormAlert>
+      )}
       <form
         onSubmit={(event) => {
           event.preventDefault();
