@@ -150,3 +150,10 @@ Decision: In production Express serves `client/dist` when it has been built: has
 Alternatives: Keep two services (the page opens while the API sleeps, and client deploys do not restart the API); Vercel for the client (ADR-007, a second provider).
 Consequences: One address, no rewrite and no CORS in normal use. On a free instance the whole store, not only its data, waits for the server to wake. Every client deploy restarts the API. No new dependency (Render compresses responses at its edge) and no migration; going back means deploying the client separately again.
 Date: 2026-12-29
+
+## ADR-026 — Playwright browser tests on their own in-memory store (Accepted)
+Context: Phase 7 left browser tests out; the API journeys and the client tests each cover one side, but nothing checked them together. The local `server/.env` points at the production database (ADR-022), so browser tests must not use the normal dev server.
+Decision: Add `@playwright/test` (root dev dependency) with tests in `tests/e2e/`. The suite builds the client and starts its own server: the real Express app serving the build (as in ADR-025) on port 4310, an in-memory MongoDB replica set and the sandbox gateway, with every setting written in code. CI runs it as a separate job without secrets.
+Alternatives: Testing against `npm run dev` (would write to the live store); a separate Atlas test database (needs secrets in CI and cleanup between runs); Cypress (a second runner with no gain here).
+Consequences: Each developer downloads Chromium once (about 320 MB). Only Chromium is covered. The page security headers and same-origin setup are exercised as in production, but not HTTPS, secure cookies, PayMongo, Cloudinary or email. No production code changed; removing the folder, config, scripts and dependency undoes it.
+Date: 2026-12-29

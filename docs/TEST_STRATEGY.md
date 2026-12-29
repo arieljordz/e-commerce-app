@@ -20,7 +20,7 @@ Recommended stack: Vitest + React Testing Library for client; Node test runner o
 - Admin route and permission-aware navigation.
 
 ## E2E journeys
-Implemented in Phase 7 as API journeys (`server/tests/journeys.test.js`): each runs through the real HTTP API, cookies and a MongoDB replica set in memory, with the sandbox gateway for online payment. No browser automation (decided in Phase 7); UI behaviour is covered by the client tests.
+Covered twice: as API journeys (`server/tests/journeys.test.js`), which run through the real HTTP API, cookies and a MongoDB replica set in memory, and as browser tests (below), which check that the pages and the API work together.
 
 1. Guest browses and views a product.
 2. Customer registers, chooses variant, adds to cart and checks out COD.
@@ -28,5 +28,20 @@ Implemented in Phase 7 as API journeys (`server/tests/journeys.test.js`): each r
 4. Admin updates fulfillment and shipping reference.
 5. Customer completes online sandbox payment and webhook confirms payment.
 6. Unauthorized user attempts admin and cross-customer access.
+
+## Browser tests (Playwright)
+Added after Phase 7 (ADR-026). They live in `tests/e2e/` and run in Chromium.
+
+- First time on a machine: `npx playwright install chromium`.
+- Run all: `npm run test:e2e`. Interactive: `npm run test:e2e:ui`. One file or test: `npm run test:e2e -- checkout -g voucher`.
+- After a failure: `npx playwright show-report` (trace and screenshot of each failed test).
+
+How it works:
+- `support/globalSetup.js` builds the client into `tests/e2e/dist` and starts `support/server.js`: the real Express app and the built store on http://localhost:4310, with an in-memory MongoDB replica set and the sandbox payment gateway.
+- **It never reads `server/.env`**, which names the production database (ADR-022). All settings are written in `support/server.js`; keep it that way, and do not point these tests at a dev server or a deployed site.
+- Each test creates its own products and customers (`support/fixtures.js`), so tests run in parallel and in any order. Prepare data through the API; use the pages for what the test is about.
+- Find elements by role and label, as people do. Do not use CSS classes or fixed waits.
+- Tests tagged `@mobile` also run at phone size, where the buy and checkout buttons sit in a bar at the bottom.
+- Rate limits are raised because all tests share one IP address; the real limits are covered by `server/tests/rateLimits.test.js`.
 
 Never use production payment credentials or production customer data in automated tests.

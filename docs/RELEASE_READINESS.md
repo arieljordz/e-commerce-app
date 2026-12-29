@@ -58,7 +58,7 @@ CI (`.github/workflows/ci.yml`) runs the same commands on every push.
 ## Known limitations (accepted for v1)
 - Rate limits are per process (in memory): run a single API instance, or move to a shared store before scaling out.
 - No error-tracking service; errors go to Render logs with a request ID (users see it in error messages).
-- No browser-driven E2E tests; journeys run against the real API (decided in Phase 7).
+- Browser tests (added 2026-12-29, ADR-026) run in Chromium only, not Safari or Firefox.
 - Email is sent without a queue: a failed order email is logged, not retried.
 
 ## Launch checklist

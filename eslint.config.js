@@ -4,7 +4,15 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**'] },
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      'test-results/**',
+      'playwright-report/**',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],
@@ -21,6 +29,7 @@ export default [
     files: [
       'server/**/*.js',
       'scripts/**/*.js',
+      'tests/e2e/**/*.js',
       'client/scripts/**/*.js',
       '*.config.js',
       'client/vite.config.js',

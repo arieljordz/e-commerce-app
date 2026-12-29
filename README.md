@@ -65,12 +65,13 @@ Emails are printed in the API's terminal (console email driver) instead of being
 | `npm run format` / `npm run format:check` | Prettier (code only; Markdown docs are excluded) |
 | `npm run test` | Vitest for client and server. Server tests use a throwaway in-memory MongoDB (downloaded once, ~75 MB) and never touch Atlas |
 | `npm run admin:create -w server -- …` | Create or promote an admin (see above) |
+| `npm run test:e2e` | Playwright browser tests on a temporary in-memory database, never Atlas. Run `npx playwright install chromium` once first (see `docs/TEST_STRATEGY.md`) |
 | `npm run db:sync-indexes -w server -- --dry-run` | Show index changes; without `--dry-run` creates missing indexes (production has auto-indexing off) |
 | `npm run db:sample-photos -w server -- --apply` | Replace the sample products' placeholder images with stock photos (dry run without `--apply`; see `docs/SAMPLE_PRODUCT_PHOTOS.md`) |
 | `npm run build` | Production build of the client into `client/dist` |
 | `npm start` | Start the API; with `NODE_ENV=production` it also serves the built client |
 
-CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every push to `main` and on pull requests.
+CI (`.github/workflows/ci.yml`) runs lint, format check, tests, build and the browser tests on every push to `main` and on pull requests.
 
 > **Adding dependencies:** npm sometimes drops platform-specific optional packages (native bindings for Rolldown and Lightning CSS, used by Vite and Tailwind) from `package-lock.json` when installing. After installing, check that `npm run build` still works and that `git diff package-lock.json` does not remove `@rolldown/binding-*` or `lightningcss-*` entries (CI on Linux needs them). If it does, stop the dev servers, delete `node_modules` and `package-lock.json`, and run `npm install` again.
 
