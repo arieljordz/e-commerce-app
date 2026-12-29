@@ -270,7 +270,7 @@ One document per checkout attempt (an order can have several after retries).
 | Field | Type | Notes |
 |---|---|---|
 | `orderId` | ObjectId | |
-| `attemptNumber` | Number | 1, 2, 3… per order: the count of the order's existing attempts + 1. Absent on attempts created before this field (they still count) |
+| `attemptNumber` | Number | 1, 2, 3… per order: the count of the order's attempts + 1, from the same read that allowed a new attempt; placement always uses 1. Absent on attempts created before this field (they still count) |
 | `provider` | String | `paymongo` \| `sandbox` |
 | `channel` | String | `gcash` \| `maya` |
 | `amountCentavos`, `currency` | | must equal the order total at creation |
@@ -284,7 +284,7 @@ One document per checkout attempt (an order can have several after retries).
 Indexes:
 - `{ provider: 1, providerPaymentId: 1 }` unique, partial on `providerPaymentId` existing — webhook lookup.
 - `{ orderId: 1, createdAt: -1 }` — attempts of an order.
-- `{ orderId: 1, attemptNumber: 1 }` unique, partial on `attemptNumber` existing — two simultaneous "Pay now" requests compute the same number and only one attempt (one gateway checkout) is created. No backfill: existing attempts have no number, so the partial index cannot conflict with them, and counting still gives the next number. Build: `npm run db:sync-indexes -w server` (a local API start also builds missing indexes on the shared database, ADR-022). Rollback: drop `orderId_1_attemptNumber_1`; the leftover field is harmless.
+- `{ orderId: 1, attemptNumber: 1 }` unique, partial on `attemptNumber` existing — two "Pay now" requests that both saw the same attempts use the same number, however far apart they write, and only one attempt (one gateway checkout) is created. No backfill: existing attempts have no number, so the partial index cannot conflict with them, and counting still gives the next number. Build: `npm run db:sync-indexes -w server` (a local API start also builds missing indexes on the shared database, ADR-022). Rollback: drop `orderId_1_attemptNumber_1`; the leftover field is harmless.
 
 Never stored: card numbers, CVV, wallet credentials, full webhook payloads containing personal data.
 

@@ -56,24 +56,24 @@ export function createPaymentsService({
   }
 
   /**
-   * Opens a gateway checkout for an order that is awaiting payment. Called after
+   * Opens the first gateway checkout for a newly placed order. Called after
    * the order transaction commits; a gateway failure leaves the order waiting
    * (the customer can retry until the hold ends) and never marks anything paid.
+   * Always attempt 1: if a "Pay now" already took it, that attempt is returned.
    */
   async function startAttempt(order) {
-    return (await openAttempt(order)).payment;
+    return (await openAttempt(order, 1)).payment;
   }
 
   /**
-   * startAttempt, plus whether this call lost the race for the attempt number
-   * (then `payment` is the concurrent winner and the gateway was not called).
+   * Creates attempt `attemptNumber` and opens its checkout. The unique
+   * { orderId, attemptNumber } index lets one request through per number; any other
+   * gets `raceLost` and the winner's attempt, and the gateway is not called again.
+   * The number must come from the same read that decided a new attempt is allowed:
+   * counting again here would include an attempt created since, and skip past it.
    */
-  async function openAttempt(order) {
+  async function openAttempt(order, attemptNumber) {
     const gateway = requireProvider();
-    // Concurrent requests compute the same number; the unique { orderId, attemptNumber }
-    // index lets one through, and the other answers with the winner's attempt
-    // without calling the gateway.
-    const attemptNumber = (await Payment.countDocuments({ orderId: order._id })) + 1;
     let payment;
     try {
       payment = await Payment.create({
@@ -157,7 +157,10 @@ export function createPaymentsService({
         'The time to pay for this order has ended. It will be cancelled shortly.',
       );
     }
-    const latest = await latestAttempt(order._id);
+    // One read decides both whether a new attempt is allowed and its number (see
+    // openAttempt). Attempts made before numbering existed still count.
+    const attempts = await Payment.find({ orderId: order._id }).sort({ createdAt: -1 }).lean();
+    const latest = attempts[0];
     if (latest?.status === 'pending' && latest.checkoutUrl) return toPaymentDto(latest);
     // Another request is still opening a checkout: never open a second one.
     if (
@@ -166,7 +169,7 @@ export function createPaymentsService({
     ) {
       throw attemptInProgress();
     }
-    const { payment, raceLost } = await openAttempt(order);
+    const { payment, raceLost } = await openAttempt(order, attempts.length + 1);
     // Lost the attempt number to a simultaneous request whose gateway call has not finished.
     if (raceLost && payment.status === 'created') throw attemptInProgress();
     if (payment.status !== 'pending') {

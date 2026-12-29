@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import mongoose from 'mongoose';
+import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { useTestDatabase } from './support/database.js';
 import { buildTestApp, capturingEmailService } from './helpers.js';
@@ -299,6 +300,32 @@ function gateCheckout(provider) {
   };
 }
 
+/**
+ * Lets the next read of payment attempts finish, then holds its caller until
+ * release(): that request has decided on attempts that may since have changed.
+ */
+function holdNextAttemptRead() {
+  const { exec } = mongoose.Query.prototype;
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  let done;
+  const read = new Promise((resolve) => (done = resolve));
+  let held = false;
+  const spy = vi.spyOn(mongoose.Query.prototype, 'exec').mockImplementation(async function (
+    ...args
+  ) {
+    const hold = !held && this.model === Payment;
+    if (hold) held = true;
+    const result = await exec.apply(this, args);
+    if (hold) {
+      done();
+      await gate;
+    }
+    return result;
+  });
+  return { read, release, restore: () => spy.mockRestore() };
+}
+
 async function failedOrder({ app, customer, provider }) {
   const placed = await placeOnline(customer);
   await deliver(app, provider, sessionOf(placed), 'failed');
@@ -356,6 +383,50 @@ describe('idempotent payment attempts', () => {
       [1, 'failed'],
       [2, 'pending'],
     ]);
+  });
+
+  it('does not open a second checkout when another retry finishes after the attempts were read', async () => {
+    const ctx = await setup();
+    const orderNumber = await failedOrder(ctx);
+    const createCheckout = vi.spyOn(ctx.provider, 'createCheckout');
+    const url = `/api/v1/orders/${orderNumber}/payment-attempts`;
+
+    const hold = holdNextAttemptRead();
+    try {
+      const slow = ctx.customer.post(url).then((res) => res);
+      await hold.read;
+      const fast = await ctx.customer.post(url);
+      expect(fast.status).toBe(201);
+      hold.release();
+      const late = await slow;
+
+      expect(createCheckout).toHaveBeenCalledTimes(1);
+      expect(late.status).toBe(201);
+      expect(late.body.data.payment.checkoutUrl).toBe(fast.body.data.payment.checkoutUrl);
+      expect(await Payment.countDocuments()).toBe(2);
+    } finally {
+      hold.release();
+      hold.restore();
+    }
+  });
+
+  it('does not open a second checkout when a retry arrives before placement opens the first', async () => {
+    const ctx = await setup();
+    const createCheckout = vi.spyOn(ctx.provider, 'createCheckout');
+    const { startAttempt } = ctx.paymentsService;
+    let retry;
+    // The order is committed and visible to the customer before its first attempt exists.
+    vi.spyOn(ctx.paymentsService, 'startAttempt').mockImplementation(async (order) => {
+      retry = await ctx.customer.post(`/api/v1/orders/${order.orderNumber}/payment-attempts`);
+      return startAttempt(order);
+    });
+
+    const placed = await placeOnline(ctx.customer);
+    expect(placed.status).toBe(201);
+    expect(retry.status).toBe(201);
+    expect(createCheckout).toHaveBeenCalledTimes(1);
+    expect(placed.body.data.payment.checkoutUrl).toBe(retry.body.data.payment.checkoutUrl);
+    expect(await Payment.countDocuments()).toBe(1);
   });
 
   it('numbers attempts after ones made before numbering, and moves past an abandoned one', async () => {
