@@ -9,8 +9,9 @@ Local development and production share **one database**: the production Atlas da
 |---|---|---|
 | `server/.env` | `npm run dev`, `admin:create`, `db:sync-indexes`, `db:seed-sample` (`node --env-file-if-exists=.env`) | Local API. Connects to the production database. |
 | `server/.env.production` | Nothing: a reference copy | The values set in Render → Environment ("Add from .env" accepts the file). |
-| `client/.env` | `npm run dev` (Vite) | Local storefront. Optional: the code defaults are the same values. Per-machine overrides go in `client/.env.local`. |
-| `client/.env.production` | `vite build` on your own machine only | Hosts build from Git and never see it; set client values in the Render service that builds the client (or in Vercel). |
+| `client/.env` | `npm run dev` (Vite) | Local storefront. Optional: without it the defaults below apply. |
+
+There is no `client/.env.production`: Render builds from Git and would never see it. If the live store needs `VITE_APP_NAME`, set it in Render → Environment.
 
 Every file is laid out in the same section order, each variable with a comment: server — 1 Runtime, 2 URLs and network, 3 Database, 4 Security secrets, 5 Product image storage, 6 Online payments, 7 Email; client — 1 API, 2 Branding. Keep that order when adding variables, so local and production files can be compared line by line.
 
@@ -113,14 +114,14 @@ NODE_ENV=production
 # PORT is set by Render
 CLIENT_ORIGIN=https://<your-service>.onrender.com
 APP_URL=https://<your-service>.onrender.com
-# Starting value; raise it with the TRUST_PROXY check in the deployment doc
-TRUST_PROXY=1
+# Right for one Render service; see the TRUST_PROXY check in the deployment doc
+TRUST_PROXY=3
 ACCESS_TOKEN_SECRET=<random, different from local>
 # EMAIL_PROVIDER=smtp plus the SMTP_* variables once the SMTP account exists
 # PAYMENT_PROVIDER=paymongo plus the PAYMONGO_* variables once PayMongo is set up
 ```
 
-`client/.env` and `client/.env.production`:
+`client/.env` (local, optional):
 ```sh
 # 1. API (keep it relative)
 VITE_API_BASE_URL=/api/v1

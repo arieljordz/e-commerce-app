@@ -2,7 +2,7 @@
 
 **Recommended: one Render web service** that serves the store and the API from one address (ADR-025). Two older setups with a separate client still work and are described under [Separate client](#separate-client-alternative).
 
-> The one-service steps have not been run on Render yet. Verify each one during the first deployment and tick off the blockers in [RELEASE_READINESS.md](RELEASE_READINESS.md).
+> The one-service setup has been live on Render since 2026-12-29. Before real customers use it, run the full smoke test and tick off the blockers in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 
 ## One Render service
 1. New → Web Service from the repository. Choose the name carefully: customers see it in the address, `https://<service>.onrender.com`.
@@ -31,7 +31,7 @@ The Backend notes below about the environment, email and payments apply here too
 4. Keep the old services for a few days as the way back, then delete them. On the free plan, awake services share the same monthly hours.
 
 ### TRUST_PROXY
-It tells the API how many proxies stand in front of it, so rate limits count each visitor separately. Too low, and visitors share limits such as 5 sign-ups an hour. Too high, and a visitor can fake an address. Start with `1` and check with:
+It tells the API how many proxies stand in front of it, so rate limits count each visitor separately. Too low, and visitors share limits such as 5 sign-ups an hour. Too high, and a visitor can fake an address. On Render with one service, use `3`. Check it after the first deploy, and again if the hosting changes:
 
 ```sh
 curl -s -o /dev/null -D - https://<service>.onrender.com/api/v1/store
@@ -42,7 +42,7 @@ Look at `r=` (requests left) in the `RateLimit` header:
 2. Repeat from another network, such as mobile data. It must start its own count near 999.
 3. Add `-H "X-Forwarded-For: 1.2.3.4"`. The count must continue. If it starts again near 999, `TRUST_PROXY` is too high.
 
-Checked on 2026-12-29 against the live API called directly: one visitor was spread over at least three counts, so `1` (the value in `server/.env.production`) is too low there. Expect a higher value.
+Checked on the live one-service store on 2026-12-29: with `1`, one visitor was spread over several counts; with `3`, one visitor had one count and a faked address did not change it. Step 2 (another network) was not checked.
 
 ## Separate client (alternative)
 The browser only ever talks to the client's address, which forwards `/api/*` to the Render API (ADR-007). Payment-gateway webhooks call the Render URL directly.
