@@ -10,7 +10,7 @@ Local development and production share **one database**: the production Atlas da
 | `server/.env` | `npm run dev`, `admin:create`, `db:sync-indexes`, `db:seed-sample` (`node --env-file-if-exists=.env`) | Local API. Connects to the production database. |
 | `server/.env.production` | Nothing: a reference copy | The values set in Render → Environment ("Add from .env" accepts the file). |
 | `client/.env` | `npm run dev` (Vite) | Local storefront. Optional: the code defaults are the same values. Per-machine overrides go in `client/.env.local`. |
-| `client/.env.production` | `vite build` on your own machine only | Vercel builds from Git and never sees it; set client values in Vercel → Settings → Environment Variables. |
+| `client/.env.production` | `vite build` on your own machine only | Hosts build from Git and never see it; set client values in the Render service that builds the client (or in Vercel). |
 
 Every file is laid out in the same section order, each variable with a comment: server — 1 Runtime, 2 URLs and network, 3 Database, 4 Security secrets, 5 Product image storage, 6 Online payments, 7 Email; client — 1 API, 2 Branding. Keep that order when adding variables, so local and production files can be compared line by line.
 
@@ -27,7 +27,7 @@ Every file is laid out in the same section order, each variable with a comment: 
 ## Client (Vite; public values only)
 | Variable | Default | Notes |
 |---|---|---|
-| `VITE_API_BASE_URL` | `/api/v1` | Keep it **relative**. Vite proxies `/api` to `localhost:5000` in dev; `client/vercel.json` rewrites `/api` to Render in production. This keeps auth cookies first-party (ADR-007). |
+| `VITE_API_BASE_URL` | `/api/v1` | Keep it **relative**. Vite proxies `/api` to `localhost:5000` in dev; in production the API serves the store itself (ADR-025). This keeps auth cookies first-party. |
 | `VITE_APP_NAME` | `My Online Store` | Fallback store name, shown until the name saved in **Store settings** loads (or if it cannot be loaded). Also the fixed name in `index.html`, the web manifest and the offline page, which only change on rebuild. |
 
 No secrets may use the `VITE_` prefix — everything with it is bundled into public browser code.
@@ -39,9 +39,9 @@ Validated at startup by `server/src/config/env.js`. Invalid or missing values st
 |---|---|---|---|
 | `NODE_ENV` | no | `development` | `development` \| `test` \| `production`. Production disables automatic index builds. |
 | `PORT` | no | `5000` | Render sets this itself. |
-| `CLIENT_ORIGIN` | **yes** | — | Comma-separated allowed browser origins for CORS, e.g. `https://my-store.vercel.app`. Must be `https://` in production. Each entry is reduced to its origin (scheme, host, port), so a trailing slash or a pasted page URL still matches what browsers send. |
+| `CLIENT_ORIGIN` | **yes** | — | Comma-separated addresses the store is opened from, e.g. `https://my-store.onrender.com`. With one service this is its own address. Must be `https://` in production. Each entry is reduced to its origin (scheme, host, port), so a trailing slash or a pasted page URL still matches what browsers send. |
 | `MONGODB_URI` | **yes** | — | Atlas connection string (`mongodb+srv://…`). Atlas clusters are replica sets, so transactions work (ADR-008). |
-| `TRUST_PROXY` | no | `0` | Proxy hops to trust for client IP/HTTPS. `0` locally; set on Render (see deployment doc). |
+| `TRUST_PROXY` | no | `0` | Proxy hops to trust for client IP/HTTPS. `0` locally; on Render find it with the [check in the deployment doc](VERCEL_RENDER_DEPLOYMENT.md#trust_proxy). |
 | `LOG_LEVEL` | no | `info` | `fatal`…`trace` or `silent`. |
 | `ACCESS_TOKEN_SECRET` | **yes** | — | Signs the 15-minute access token (HS256). Random, ≥ 32 characters, **different** in local and production. Rotating it signs everyone out of their access tokens (refresh tokens still work). |
 | `IP_HASH_SECRET` | **yes** | — | Keys the hash stored instead of raw IP addresses (sessions, audit log). Random, ≥ 32 characters, the **same** in local and production because they share one database. |
@@ -88,7 +88,7 @@ PORT=5000
 LOG_LEVEL=info
 # 2. URLs and network
 CLIENT_ORIGIN=http://localhost:5173
-# APP_URL=https://<your-project>.vercel.app
+# APP_URL=https://<your-service>.onrender.com
 TRUST_PROXY=0
 # 3. Database (the production database, shared)
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/<database>?retryWrites=true&w=majority
@@ -111,8 +111,9 @@ EMAIL_PROVIDER=console
 ```sh
 NODE_ENV=production
 # PORT is set by Render
-CLIENT_ORIGIN=https://<your-project>.vercel.app
-APP_URL=https://<your-project>.vercel.app
+CLIENT_ORIGIN=https://<your-service>.onrender.com
+APP_URL=https://<your-service>.onrender.com
+# Starting value; raise it with the TRUST_PROXY check in the deployment doc
 TRUST_PROXY=1
 ACCESS_TOKEN_SECRET=<random, different from local>
 # EMAIL_PROVIDER=smtp plus the SMTP_* variables once the SMTP account exists

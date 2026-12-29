@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
-    // Same-origin API in development, mirroring the Vercel rewrite in production.
+    // Same-origin API in development, as in production, where the API serves the store (ADR-025).
     proxy: {
       '/api': { target: 'http://localhost:5000', changeOrigin: false },
       // Images saved by the API's local storage driver (STORAGE_PROVIDER=local).

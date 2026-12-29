@@ -7,8 +7,8 @@ export function PrivacyPage() {
   return (
     <PolicyArticle title="Privacy Policy">
       <p>
-        {storeName} respects your privacy and processes personal data in line with the Data Privacy Act
-        of 2012 (Republic Act No. 10173).
+        {storeName} respects your privacy and processes personal data in line with the Data Privacy
+        Act of 2012 (Republic Act No. 10173).
       </p>
       <h2>What we collect</h2>
       <ul>

@@ -2,6 +2,7 @@ import { loadEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
 import { connectDatabase, disconnectDatabase } from './database/connect.js';
 import { createApp } from './app.js';
+import { findClientBuild } from './middleware/clientApp.js';
 
 let config;
 try {
@@ -21,7 +22,11 @@ try {
   process.exit(1);
 }
 
-const app = createApp({ config, logger });
+// Production only: locally, an old client/dist would hide what the Vite dev server shows.
+const clientDir = config.isProduction ? findClientBuild() : undefined;
+logger.info(clientDir ? 'Serving the store and the API' : 'Serving the API only');
+
+const app = createApp({ config, logger, clientDir });
 
 // Checks the email provider once; a failure is logged but does not stop the API.
 if (config.emailProvider === 'console' && config.isProduction) {

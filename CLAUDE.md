@@ -8,8 +8,7 @@ Build a production-minded, single-store general e-commerce application. The firs
 - Backend: Node.js + Express + JavaScript; no TypeScript.
 - Database: MongoDB Atlas + Mongoose.
 - Styling: Tailwind CSS.
-- Client deployment: Vercel.
-- API deployment: Render.
+- Deployment: one Render web service; Express serves the built client and the API (ADR-025). Hosting the client separately (Vercel or a Render static site) stays possible.
 - Product image storage: Cloudinary (or a replaceable object-storage adapter).
 - API style: versioned REST API under `/api/v1`.
 - Authentication: secure server-managed session or short-lived access token with refresh strategy; prefer HttpOnly, Secure, SameSite cookies in production. Never store long-lived credentials in localStorage.

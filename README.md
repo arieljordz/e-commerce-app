@@ -11,7 +11,7 @@ This package is a **project guidance and planning kit**, not a prebuilt running 
 - COD + GCash/Maya through a supported payment gateway
 - Manual shipping fee and admin-managed fulfillment
 - Configurable product variants and SKU-level stock
-- Vercel frontend + Render backend
+- One Render web service for the store and the API
 - Modular single-store design with clean seams for possible future multi-vendor expansion
 
 ## Quick start
@@ -68,7 +68,7 @@ Emails are printed in the API's terminal (console email driver) instead of being
 | `npm run db:sync-indexes -w server -- --dry-run` | Show index changes; without `--dry-run` creates missing indexes (production has auto-indexing off) |
 | `npm run db:sample-photos -w server -- --apply` | Replace the sample products' placeholder images with stock photos (dry run without `--apply`; see `docs/SAMPLE_PRODUCT_PHOTOS.md`) |
 | `npm run build` | Production build of the client into `client/dist` |
-| `npm start` | Start the API (production) |
+| `npm start` | Start the API; with `NODE_ENV=production` it also serves the built client |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, tests and build on every push to `main` and on pull requests.
 
@@ -89,6 +89,6 @@ This store uses PayMongo (ADR-018). The `sandbox` provider (a local test payment
 See `docs/FOLDER_STRUCTURE.md`. Adapt it to your existing repository rather than replacing working code blindly.
 
 ## Deployment
-See `docs/VERCEL_RENDER_DEPLOYMENT.md`. Production server values are kept in `server/.env.production` as a reference copy and set in Render; client values are set in Vercel (or in the Render static site, which also needs the rewrites described there). Never commit env files.
+See `docs/VERCEL_RENDER_DEPLOYMENT.md`. Production server values are kept in `server/.env.production` as a reference copy and set in Render; the recommended setup is one Render service that serves the store and the API (ADR-025), so client values are set there too. Never commit env files.
 
 Before going live, work through the go/no-go report and launch checklist in `docs/RELEASE_READINESS.md`. Production email uses any SMTP account (`EMAIL_PROVIDER=smtp`, see `docs/ENVIRONMENT_VARIABLES.md`).

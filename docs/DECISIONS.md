@@ -26,7 +26,7 @@ Reason: GCash/Maya support, fees, onboarding and API details depend on provider 
 Decision: Store-managed shipping fee and admin-updated fulfillment timeline; no courier API in v1.
 Reason: Keep operations simple while validating demand.
 
-## ADR-007 — Same-origin API through a Vercel rewrite
+## ADR-007 — Same-origin API through a Vercel rewrite (hosting superseded by ADR-025)
 Context: v1 uses default domains (`*.vercel.app` client, `*.onrender.com` API). Calling the API cross-site would need `SameSite=None` cookies, which browsers increasingly block as third-party cookies.
 Decision: The client calls a relative `/api/v1`. `client/vercel.json` rewrites `/api/*` to Render; Vite's dev proxy does the same locally. Auth cookies (Phase 1) will be first-party on the Vercel origin with `HttpOnly; Secure; SameSite=Lax`.
 Alternatives: Direct cross-site calls with `SameSite=None` (fragile); custom domain with `shop.` / `api.` subdomains (best long-term; revisit when a domain is bought).
@@ -143,3 +143,10 @@ Decision: Keep the volt/pine brand and Tailwind-only styling. Add one client dep
 Alternatives: A component or animation library (more code to download and a second styling system); Google Fonts (needs a CSP exception and sends visitor IPs to a third party); the system font (no download, but a plainer look).
 Consequences: Category photos, an admin-editable hero banner, best sellers and quick-add from product cards need schema or API work and are left for later. Deploy the API with the client: until then the field is missing and online payment is not mentioned on the home page, product pages or footer. No migration; reverting the client is enough to roll back.
 Date: 2026-12-23
+
+## ADR-025 — One Render service for the store and the API (Accepted)
+Context: The store ran as a Render static site plus a Render API. That takes two service slots, needs an `/api` rewrite and security headers kept by hand in the dashboard, and passes every API call through an extra proxy. The owner asked for one service.
+Decision: In production Express serves `client/dist` when it has been built: hashed `/assets` cached for a year, other files rechecked, and `index.html` for page addresses. Unknown `/api`, `/uploads` and `/assets` addresses and missing files stay JSON 404s. Pages get the same security headers as `client/vercel.json`; a test compares the two. Without a build the service is API-only, so separate hosting keeps working unchanged.
+Alternatives: Keep two services (the page opens while the API sleeps, and client deploys do not restart the API); Vercel for the client (ADR-007, a second provider).
+Consequences: One address, no rewrite and no CORS in normal use. On a free instance the whole store, not only its data, waits for the server to wake. Every client deploy restarts the API. No new dependency (Render compresses responses at its edge) and no migration; going back means deploying the client separately again.
+Date: 2026-12-29

@@ -46,6 +46,7 @@ import { createStorage, LOCAL_UPLOAD_DIR } from './integrations/storage/index.js
 import { createAuthenticate } from './middleware/authenticate.js';
 import { originCheck } from './middleware/originCheck.js';
 import { createRateLimiters } from './middleware/rateLimit.js';
+import { createClientApp } from './middleware/clientApp.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -150,9 +151,18 @@ export function createServices({ config, logger, emailService, storage, paymentP
 
 /**
  * Builds the Express app without connecting to the database or listening,
- * so tests can exercise it directly with supertest.
+ * so tests can exercise it directly with supertest. With `clientDir` it also serves
+ * the built store from that directory.
  */
-export function createApp({ config, logger, emailService, storage, rateLimits, paymentProvider }) {
+export function createApp({
+  config,
+  logger,
+  emailService,
+  storage,
+  rateLimits,
+  paymentProvider,
+  clientDir,
+}) {
   const app = express();
   const services = createServices({ config, logger, emailService, storage, paymentProvider });
   // The server process runs the payment expiry job with these services.
@@ -175,6 +185,8 @@ export function createApp({ config, logger, emailService, storage, rateLimits, p
         res.setHeader('X-Request-Id', id);
         return id;
       },
+      // One page view loads several of the store's files; they would drown the API's lines.
+      autoLogging: { ignore: (req) => req.url.startsWith('/assets/') },
       // Keep logs small and free of query strings, which may carry tokens.
       serializers: {
         req: (req) => ({ id: req.id, method: req.method, path: req.url?.split('?')[0] }),
@@ -281,6 +293,8 @@ export function createApp({ config, logger, emailService, storage, rateLimits, p
       express.static(LOCAL_UPLOAD_DIR, { index: false, dotfiles: 'deny', maxAge: '1h' }),
     );
   }
+
+  if (clientDir) app.use(createClientApp(clientDir));
 
   app.use(notFound);
   app.use(errorHandler);

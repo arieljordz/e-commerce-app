@@ -5,14 +5,14 @@
 ## 1. High level
 
 ```
-Browser ──► Vercel (React SPA, /api/* rewrite) ──► Render (Express API /api/v1) ──► MongoDB Atlas
-                                                         │
-                                                         ├─► Cloudinary (product images)
-                                                         ├─► Payment gateway (GCash/Maya)  ◄── signed webhooks
-                                                         └─► Email provider (console driver in dev)
+Browser ──► Render (Express: built React SPA + API /api/v1) ──► MongoDB Atlas
+                │
+                ├─► Cloudinary (product images)
+                ├─► Payment gateway (GCash/Maya)  ◄── signed webhooks
+                └─► Email provider (console driver in dev)
 ```
 
-One Express process (modular monolith), one database. The SPA contains both the storefront and the admin dashboard; admin routes are guarded in the UI for usability and enforced by the API.
+One Express process (modular monolith), one database. In production it also serves the built client (ADR-025, `server/src/middleware/clientApp.js`); in development Vite serves the client and proxies `/api`. The SPA contains both the storefront and the admin dashboard; admin routes are guarded in the UI for usability and enforced by the API.
 
 ## 2. Backend layering
 
@@ -81,7 +81,7 @@ Side effects after commit: emails and other external calls happen **after** a tr
 | Rotation | Every refresh issues a new refresh token and marks the old one replaced. Presenting a replaced token revokes the whole session family (theft detection) |
 | Logout | Revokes the session and clears both cookies |
 | Password reset | Single-use token (hashed), 30-minute expiry; same response whether or not the email exists; success revokes all sessions of the user |
-| CSRF | Same-origin API (ADR-007) + `SameSite=Lax` cookies + `Origin` check on every non-GET request (must equal an allowed origin). GET handlers never change state |
+| CSRF | Same-origin API (ADR-025) + `SameSite=Lax` cookies + `Origin` check on every non-GET request (must equal an allowed origin). GET handlers never change state |
 | Rate limits | Login: 5 / 15 min per IP+email. Register, forgot-password: 5 / hour per IP. Refresh: 30 / 15 min per IP. Per customer: checkout preview 60 / 15 min (also caps voucher-code guessing), order placement 20 / 15 min, reviews 20 / hour. Webhooks: 300 / min per IP. Whole API: 1000 / 5 min per IP, health checks exempt. In-memory store (single Render instance); move to a shared store if the API is ever scaled out |
 | `authenticate` middleware | Verifies the access token, then loads the user (one indexed read) and rejects `isActive: false`. Deactivation takes effect immediately |
 | `requireRole('admin')` | On every `/admin/*` router |
