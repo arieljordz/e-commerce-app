@@ -15,8 +15,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
-  // Every test uses its own products and customers, so they can run side by side.
-  workers: 2,
+  // Tests can run side by side (each has its own products and customers), but one at a time
+  // keeps a developer machine responsive and takes about as long.
+  workers: isCI ? 2 : 1,
   timeout: 45_000,
   expect: { timeout: 10_000 },
   reporter: [[isCI ? 'github' : 'list'], ['html', { open: 'never' }]],
