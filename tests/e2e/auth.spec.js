@@ -18,8 +18,7 @@ test('a customer registers, signs out and signs in again', async ({ page }) => {
   await expect(page).toHaveURL('/account');
 
   await page.getByRole('button', { name: 'Sign out' }).click();
-  // Not checked: the page it lands on. From an account page the sign-in redirect can win
-  // over SignOutButton's own move to the home page.
+  await expect(page).toHaveURL('/');
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Sign in' })).toBeVisible();
   expect((await page.request.get(`${API}/auth/me`)).status()).toBe(401);
 

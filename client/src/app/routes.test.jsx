@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { adminUser, customerUser, mockSession, renderApp } from '../test/renderApp.jsx';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -61,6 +61,19 @@ describe('routing and guards', () => {
 
     expect(await heading('Profile')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/account');
+  });
+
+  it.each([
+    ['a customer', customerUser, '/account'],
+    ['an admin', adminUser, '/admin'],
+  ])('takes %s who signs out to the home page', async (_who, user, path) => {
+    mockSession(user, { 'POST /auth/logout': [204] });
+    const router = renderApp(path);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await heading('Everyday finds, delivered nationwide.')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
   });
 
   it.each(['/nope', '/admin/nope'])('shows not found for %s', async (path) => {

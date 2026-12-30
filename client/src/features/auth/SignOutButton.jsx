@@ -15,8 +15,9 @@ export function SignOutButton({
 
   async function handleClick() {
     setBusy(true);
+    // Leave first: on a protected page, signing out would make its guard redirect to sign-in.
+    await navigate('/', { replace: true });
     await logout();
-    navigate('/', { replace: true });
   }
 
   return (
