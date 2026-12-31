@@ -12,7 +12,6 @@ import { useStoreName } from '../features/catalog/queries.js';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 import { useUnreadCount } from '../features/notifications/queries.js';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
-import { OfflineNotice } from '../features/pwa/OfflineNotice.jsx';
 import {
   CategoriesIcon,
   CustomersIcon,
@@ -123,7 +122,6 @@ export function AdminLayout() {
         </div>
       </aside>
       <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-8">
-        <OfflineNotice />
         <Suspense fallback={<PageLoading label="Loading page…" />}>
           <Outlet />
         </Suspense>

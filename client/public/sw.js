@@ -1,70 +1,77 @@
-// Service worker (ADR-021). Makes the store installable and shows a clear offline page.
+// Service worker (ADR-021, ADR-027). Opens the store from a saved copy of the build, so the
+// page appears at once even while the server that also serves it is asleep.
 //
 // Deliberately small:
-// - API responses are never cached: prices, stock, carts, accounts and orders must be live,
-//   and nothing personal is left on the device after sign-out.
-// - Pages are always fetched from the network; only when that fails is the offline page shown.
-// - Hashed /assets are already cached for a year by the browser (client/vercel.json).
-// Bump VERSION when the precached files change, so old caches are removed.
-const VERSION = 'v3'; // v3: offline page shows the bag mark
-const CACHE = `offline-${VERSION}`;
-const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/offline.css', '/theme-init.js', '/favicon.svg'];
+// - API requests are never cached or intercepted: prices, stock, carts, accounts and orders
+//   must be live, and nothing personal is left on the device after sign-out.
+// - Only the files of one build are cached. They are the same for every visitor.
+// - A new build waits until the visitor presses Reload (or closes every tab), because pages
+//   already open still need the script files of their own build.
+//
+// The build fills in the two values below (scripts/serviceWorkerPrecache.js). VERSION is made
+// from the content of the files, so it changes by itself.
+const VERSION = '__VERSION__';
+const PRECACHE = ['__PRECACHE__'];
+
+const PREFIX = 'store-build-';
+const CACHE = PREFIX + VERSION;
+// `offline-` caches were made by the first version of this worker.
+const OWN_CACHES = [PREFIX, 'offline-'];
+const PAGE = '/index.html';
+const OFFLINE_PAGE = '/offline.html';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+  // Names under /assets contain a hash. The others must not come from the browser's own cache.
+  const requests = PRECACHE.map(
+    (path) => new Request(path, { cache: path.startsWith('/assets/') ? 'default' : 'reload' }),
   );
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
+  const isOld = (key) => key !== CACHE && OWN_CACHES.some((prefix) => key.startsWith(prefix));
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
-      )
+      .then((keys) => Promise.all(keys.filter(isOld).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
 
-/** Only same-origin page loads are handled; everything else goes to the network untouched. */
-function isPageLoad(request) {
-  if (request.method !== 'GET' || request.mode !== 'navigate') return false;
-  const url = new URL(request.url);
-  return url.origin === self.location.origin && !url.pathname.startsWith('/api/');
+const fromCache = (path) => caches.match(path, { cacheName: CACHE, ignoreVary: true });
+
+/** The same addresses the server answers with index.html (server/src/middleware/clientApp.js). */
+function isPageVisit(request, { pathname }) {
+  return (
+    request.mode === 'navigate' &&
+    !/^\/(api|uploads|assets)(\/|$)/i.test(pathname) &&
+    !/\.[^/]+$/.test(pathname)
+  );
 }
 
-async function pageOrOffline(request) {
+async function openPage(request) {
+  const page = await fromCache(PAGE);
+  if (page) return page;
+  // The browser dropped the saved copy.
   try {
     return await fetch(request);
   } catch {
-    const offline = await caches.match(OFFLINE_URL, { cacheName: CACHE });
-    return offline ?? Response.error();
+    return (await fromCache(OFFLINE_PAGE)) ?? Response.error();
   }
 }
 
 self.addEventListener('fetch', (event) => {
-  if (isPageLoad(event.request)) {
-    event.respondWith(pageOrOffline(event.request));
-    return;
-  }
-  // Offline-page assets, so the offline page renders without a connection.
-  const url = new URL(event.request.url);
-  if (
-    event.request.method === 'GET' &&
-    url.origin === self.location.origin &&
-    PRECACHE.includes(url.pathname) &&
-    url.pathname !== OFFLINE_URL
-  ) {
-    event.respondWith(
-      fetch(event.request).catch(async () => {
-        const cached = await caches.match(url.pathname, { cacheName: CACHE });
-        return cached ?? Response.error();
-      }),
-    );
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (isPageVisit(request, url)) {
+    event.respondWith(openPage(request));
+  } else if (PRECACHE.includes(url.pathname)) {
+    event.respondWith(fromCache(url.pathname).then((file) => file ?? fetch(request)));
   }
 });

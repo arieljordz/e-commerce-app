@@ -85,7 +85,7 @@ The service, build and start settings here are for a separate client. The notes 
 - Health checks: Render's health check path `/api/v1/health` (liveness, always 200). Uptime monitors use `/api/v1/health/ready` (503 while the database is unreachable).
 - Health check path: `/api/v1/health` (always 200 while the process is serving; body reports `database` state).
 - CORS is restricted to `CLIENT_ORIGIN`. Vercel preview deployments have their own URLs; add them to `CLIENT_ORIGIN` only if previews must call the API.
-- Free-tier services sleep when idle; the first request after a sleep is slow. Gateways retry webhooks, and webhook handling is idempotent.
+- Free-tier services sleep when idle; the first request after a sleep is slow. The store shows a "waking up" message and continues by itself (ADR-027). Returning visitors get the page at once from the service worker; on a first visit from a browser, Render's own loading screen appears instead. After a deploy, returning visitors keep the previous version until they press Reload or close every tab, so keep API changes compatible with the previous client. If the client is hosted separately, serve `/sw.js` with `Cache-Control: no-cache`. Gateways retry webhooks, and webhook handling is idempotent.
 
 ### Online payments (PayMongo)
 1. In the PayMongo dashboard (test mode first) copy the secret key.

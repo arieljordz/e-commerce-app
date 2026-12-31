@@ -17,7 +17,6 @@ import { CartLink } from '../features/cart/CartLink.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 import { useUnreadCount } from '../features/notifications/queries.js';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
-import { OfflineNotice } from '../features/pwa/OfflineNotice.jsx';
 import {
   AccountIcon,
   CartIcon,
@@ -143,7 +142,6 @@ export function StorefrontLayout() {
     <div className="flex min-h-dvh flex-col border-t-4 border-volt bg-white text-slate-900">
       <SkipLink />
       <RouteTitle />
-      <OfflineNotice />
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
         <div className="mx-auto flex max-w-[85rem] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 sm:py-3 lg:px-8">
           <Link

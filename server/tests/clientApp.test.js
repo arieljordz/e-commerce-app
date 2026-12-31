@@ -41,10 +41,13 @@ describe('store pages served by the API', () => {
     expect(asset.status).toBe(200);
     expect(asset.headers['cache-control']).toBe('public, max-age=31536000, immutable');
 
+    const page = await request(app).get('/index.html');
+    expect(page.headers['cache-control']).toBe('public, max-age=0');
+
     const worker = await request(app).get('/sw.js');
     expect(worker.status).toBe(200);
     expect(worker.headers['content-type']).toMatch(/javascript/);
-    expect(worker.headers['cache-control']).toBe('public, max-age=0');
+    expect(worker.headers['cache-control']).toBe('no-cache');
   });
 
   it.each(['/api', '/api/v1/does-not-exist', '/assets/index-old.js', '/uploads/x', '/gone.png'])(

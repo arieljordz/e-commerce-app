@@ -46,8 +46,16 @@ export function createClientApp(dir) {
     '/assets',
     express.static(path.join(dir, 'assets'), { index: false, immutable: true, maxAge: '1y' }),
   );
-  // Everything else (sw.js, icons, manifest) keeps its name, so browsers must ask again.
-  router.use(express.static(dir, { index: false }));
+  // Everything else (icons, manifest) keeps its name, so browsers must ask again. The service
+  // worker decides which build visitors get, so nothing may answer with an old copy of it.
+  router.use(
+    express.static(dir, {
+      index: false,
+      setHeaders: (res, file) => {
+        if (path.basename(file) === 'sw.js') res.set('Cache-Control', 'no-cache');
+      },
+    }),
+  );
 
   router.use((req, res, next) => {
     const isRead = req.method === 'GET' || req.method === 'HEAD';

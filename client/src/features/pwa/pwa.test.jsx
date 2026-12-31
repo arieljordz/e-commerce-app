@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { InstallAppButton } from './InstallAppButton.jsx';
-import { OfflineNotice } from './OfflineNotice.jsx';
+import { ConnectionNotice } from './ConnectionNotice.jsx';
+import { UpdateNotice } from './UpdateNotice.jsx';
+import { announceUpdate } from './pwaState.js';
 import { registerServiceWorker } from './registerServiceWorker.js';
 
 function setOnline(value) {
@@ -17,12 +19,12 @@ afterEach(() => {
 
 describe('offline notice', () => {
   it('appears while offline and goes away when the connection returns', () => {
-    render(<OfflineNotice />);
-    expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument();
+    render(<ConnectionNotice />);
+    expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument();
     setOnline(false);
-    expect(screen.getByRole('status')).toHaveTextContent(/You're offline/);
+    expect(screen.getByRole('status')).toHaveTextContent(/You are offline/);
     setOnline(true);
-    expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument();
   });
 });
 
@@ -60,9 +62,51 @@ describe('install button', () => {
   });
 });
 
+/** Enough of the browser's service worker objects to play an update through. */
+function fakeBrowser({ controller = {} } = {}) {
+  const registration = Object.assign(new EventTarget(), { installing: null, waiting: null });
+  const container = Object.assign(new EventTarget(), {
+    controller,
+    register: vi.fn(async () => registration),
+  });
+  const windowRef = { document: { readyState: 'complete' }, location: { reload: vi.fn() } };
+  const start = () =>
+    act(async () => {
+      registerServiceWorker({
+        enabled: true,
+        navigatorRef: { serviceWorker: container },
+        windowRef,
+      });
+    });
+  const install = () => {
+    const worker = Object.assign(new EventTarget(), { state: 'installing', postMessage: vi.fn() });
+    registration.installing = worker;
+    act(() => {
+      registration.dispatchEvent(new Event('updatefound'));
+      Object.assign(registration, { installing: null, waiting: worker });
+      worker.state = 'installed';
+      worker.dispatchEvent(new Event('statechange'));
+    });
+    return worker;
+  };
+  const changeController = () =>
+    act(() => {
+      container.controller = {};
+      container.dispatchEvent(new Event('controllerchange'));
+    });
+  return {
+    container,
+    registration,
+    reload: windowRef.location.reload,
+    start,
+    install,
+    changeController,
+  };
+}
+
 describe('service worker registration', () => {
   it('registers /sw.js in production builds after the page has loaded', () => {
-    const register = vi.fn(async () => {});
+    const { container } = fakeBrowser();
     const listeners = {};
     const windowRef = {
       document: { readyState: 'loading' },
@@ -71,13 +115,13 @@ describe('service worker registration', () => {
     expect(
       registerServiceWorker({
         enabled: true,
-        navigatorRef: { serviceWorker: { register } },
+        navigatorRef: { serviceWorker: container },
         windowRef,
       }),
     ).toBe(true);
-    expect(register).not.toHaveBeenCalled();
+    expect(container.register).not.toHaveBeenCalled();
     listeners.load();
-    expect(register).toHaveBeenCalledWith('/sw.js');
+    expect(container.register).toHaveBeenCalledWith('/sw.js');
   });
 
   it('does nothing in development or without service worker support', () => {
@@ -87,5 +131,52 @@ describe('service worker registration', () => {
     ).toBe(false);
     expect(registerServiceWorker({ enabled: true, navigatorRef: {} })).toBe(false);
     expect(register).not.toHaveBeenCalled();
+  });
+});
+
+describe('new version', () => {
+  const MESSAGE = 'A new version is ready.';
+  afterEach(() => act(() => announceUpdate(null)));
+
+  it('is offered once installed, and Reload switches to it before reloading', async () => {
+    const browser = fakeBrowser();
+    render(<UpdateNotice />);
+    await browser.start();
+    expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument();
+
+    const worker = browser.install();
+    expect(screen.getByRole('status')).toHaveTextContent(MESSAGE);
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(worker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    expect(browser.reload).not.toHaveBeenCalled();
+    browser.changeController();
+    expect(browser.reload).toHaveBeenCalledOnce();
+  });
+
+  it('is offered when it was already waiting from an earlier visit', async () => {
+    const browser = fakeBrowser();
+    browser.registration.waiting = {};
+    render(<UpdateNotice />);
+    await browser.start();
+    expect(screen.getByText(MESSAGE)).toBeInTheDocument();
+  });
+
+  it('is offered when another tab switched, without reloading this one by itself', async () => {
+    const browser = fakeBrowser();
+    render(<UpdateNotice />);
+    await browser.start();
+    browser.changeController();
+    expect(browser.reload).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(browser.reload).toHaveBeenCalledOnce();
+  });
+
+  it('is not mentioned on a first visit', async () => {
+    const browser = fakeBrowser({ controller: null });
+    render(<UpdateNotice />);
+    await browser.start();
+    browser.install();
+    browser.changeController();
+    expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument();
   });
 });

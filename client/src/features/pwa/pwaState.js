@@ -1,10 +1,11 @@
-// Browser state the PWA components react to: connectivity and the install prompt.
+// Browser state the PWA components react to: connectivity, installation and updates.
 // `beforeinstallprompt` can fire before React mounts, so it is captured at import time.
 
 import { useSyncExternalStore } from 'react';
 
 let installEvent = null;
 let installed = false;
+let reloadToUpdate = null;
 const listeners = new Set();
 const notify = () => listeners.forEach((listener) => listener());
 
@@ -47,6 +48,21 @@ export function useCanInstall() {
     subscribe,
     () => Boolean(installEvent) && !installed,
     () => false,
+  );
+}
+
+/** Called when a newer build is ready; `reload` switches this page to it. */
+export function announceUpdate(reload) {
+  reloadToUpdate = reload;
+  notify();
+}
+
+/** The function that switches to the new version, or null while there is none. */
+export function useUpdate() {
+  return useSyncExternalStore(
+    subscribe,
+    () => reloadToUpdate,
+    () => null,
   );
 }
 

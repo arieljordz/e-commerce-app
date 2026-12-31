@@ -1,10 +1,9 @@
 import { render } from '@testing-library/react';
-import { RouterProvider, createMemoryRouter } from 'react-router';
+import { createMemoryRouter } from 'react-router';
 import { vi } from 'vitest';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '../app/queryClient.js';
 import { routes } from '../app/routes.jsx';
-import { AuthProvider } from '../features/auth/AuthProvider.jsx';
+import { App } from '../app/App.jsx';
 
 export const customerUser = {
   id: 'u1',
@@ -54,12 +53,6 @@ export function renderApp(path) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   // A fresh cache per test, without retries, so failures show immediately.
   const queryClient = createQueryClient({ retry: false });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </QueryClientProvider>,
-  );
+  render(<App router={router} queryClient={queryClient} />);
   return router;
 }

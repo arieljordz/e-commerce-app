@@ -55,7 +55,9 @@ describe('apiRequest', () => {
     });
   });
 
-  it('maps network failures to NETWORK_ERROR', async () => {
+  it('maps network failures to NETWORK_ERROR once the server has answered before', async () => {
+    mockFetch(async () => Response.json({ data: 'ok' }));
+    await apiRequest('/x');
     mockFetch(async () => {
       throw new TypeError('Failed to fetch');
     });

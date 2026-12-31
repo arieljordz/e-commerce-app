@@ -1,9 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { serviceWorkerPrecache } from './scripts/serviceWorkerPrecache.js';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), serviceWorkerPrecache()],
   server: {
     port: 5173,
     // Same-origin API in development, as in production, where the API serves the store (ADR-025).

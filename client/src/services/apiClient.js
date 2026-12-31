@@ -1,16 +1,31 @@
+import { untilServerAnswers } from './serverWakeUp.js';
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 /** Error thrown for any non-2xx API response, normalized from the API's error envelope. */
 export class ApiClientError extends Error {
-  constructor({ status, code, message, details, requestId }) {
+  constructor({ status, code, message, details, requestId, unreachable = false }) {
     super(message);
     this.name = 'ApiClientError';
     this.status = status;
     this.code = code;
     this.details = details;
     this.requestId = requestId;
+    /** The API was not reached: no network, or the hosting answered in its place. */
+    this.unreachable = unreachable;
   }
 }
+
+// Sent by the hosting while the API is stopped or starting.
+const GATEWAY_STATUSES = new Set([502, 503, 504]);
+
+const unreachableError = (status = 0) =>
+  new ApiClientError({
+    status,
+    code: 'NETWORK_ERROR',
+    message: 'Could not reach the server. Check your connection and try again.',
+    unreachable: true,
+  });
 
 async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) {
   // FormData (file uploads) is sent as multipart; the browser sets its boundary header.
@@ -30,14 +45,21 @@ async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) 
     });
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
-    throw new ApiClientError({
-      status: 0,
-      code: 'NETWORK_ERROR',
-      message: 'Could not reach the server. Check your connection and try again.',
-    });
+    throw unreachableError();
   }
 
-  const payload = response.status === 204 ? null : await response.json().catch(() => null);
+  let isJson = true;
+  const payload =
+    response.status === 204
+      ? null
+      : await response.json().catch((err) => {
+          if (err?.name === 'AbortError') throw err;
+          isJson = false;
+          return null;
+        });
+
+  // The API always answers a GET with JSON, so anything else is a page from the hosting.
+  if (method === 'GET' && !isJson) throw unreachableError(response.status);
 
   if (!response.ok) {
     const error = payload?.error ?? {};
@@ -47,10 +69,17 @@ async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) 
       message: error.message ?? 'Something went wrong. Please try again.',
       details: error.details,
       requestId: error.requestId,
+      unreachable: GATEWAY_STATUSES.has(response.status),
     });
   }
 
   return { data: payload?.data, meta: payload?.meta };
+}
+
+/** Only reads wait for a sleeping server: a repeated change could be applied twice. */
+function send(path, options) {
+  if ((options.method ?? 'GET') !== 'GET') return rawRequest(path, options);
+  return untilServerAnswers(() => rawRequest(path, options), { signal: options.signal });
 }
 
 // Endpoints where a 401 means "wrong credentials / no session", never "access token expired".
@@ -93,7 +122,7 @@ function refreshSession() {
  */
 export async function apiRequest(path, options = {}) {
   try {
-    return await rawRequest(path, options);
+    return await send(path, options);
   } catch (err) {
     const shouldRefresh =
       err instanceof ApiClientError &&

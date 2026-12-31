@@ -25,7 +25,7 @@ export default defineConfig({
     baseURL: BASE_URL,
     locale: 'en-PH',
     timezoneId: 'Asia/Manila',
-    // The offline page has its own unit tests; here it could only serve stale files.
+    // Only wakeUp.spec.js needs the service worker; elsewhere it could serve stale files.
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

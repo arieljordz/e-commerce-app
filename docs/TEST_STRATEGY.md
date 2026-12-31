@@ -42,6 +42,7 @@ How it works:
 - Each test creates its own products and customers (`support/fixtures.js`), so tests run in parallel and in any order. Prepare data through the API; use the pages for what the test is about.
 - Find elements by role and label, as people do. Do not use CSS classes or fixed waits.
 - Tests tagged `@mobile` also run at phone size, where the buy and checkout buttons sit in a bar at the bottom.
+- `wakeUp.spec.js` is the only file that allows the service worker. It reaches the store through its own small proxy, which it can stop and start like a sleeping host without disturbing other tests.
 - Rate limits are raised because all tests share one IP address; the real limits are covered by `server/tests/rateLimits.test.js`.
 
 Never use production payment credentials or production customer data in automated tests.
