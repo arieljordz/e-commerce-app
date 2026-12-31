@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { customerUser, mockSession, renderApp } from '../test/renderApp.jsx';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -14,6 +14,19 @@ async function activeHeaderLinks(path) {
     .filter((link) => link.getAttribute('aria-current') === 'page')
     .map((link) => link.title || link.textContent.trim());
 }
+
+describe('install button', () => {
+  it('joins the main menu once the browser offers installation', async () => {
+    mockSession(customerUser);
+    renderApp('/account');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    expect(within(nav).queryByRole('button', { name: 'Install app' })).not.toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true }));
+    });
+    expect(within(nav).getByRole('button', { name: 'Install app' })).toBeInTheDocument();
+  });
+});
 
 describe('storefront header highlighting', () => {
   it.each([

@@ -16,6 +16,8 @@ import { useStoreName } from '../features/catalog/queries.js';
 import { CartLink } from '../features/cart/CartLink.jsx';
 import { NotificationsLink } from '../features/notifications/NotificationsLink.jsx';
 import { useUnreadCount } from '../features/notifications/queries.js';
+import { InstallAppButton } from '../features/pwa/InstallAppButton.jsx';
+import { useInstallMethod } from '../features/pwa/pwaState.js';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
 import {
   AccountIcon,
@@ -132,6 +134,7 @@ export function StorefrontLayout() {
   const storeName = useStoreName();
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const canInstall = Boolean(useInstallMethod());
   const phone = useMediaQuery(PHONE);
   const onProductPage = Boolean(useMatch('/products/:slug'));
   const hasPageBar = onProductPage || pathname === '/checkout';
@@ -178,6 +181,16 @@ export function StorefrontLayout() {
                 </NavLink>
               </li>
               <AccountNav />
+              {canInstall && (
+                <li>
+                  {/* Icon-only from lg, where the row is tight; the text returns at xl. */}
+                  <InstallAppButton
+                    iconSize={ICON_MD}
+                    className={`${navClass({ isActive: false })} w-full lg:w-auto`}
+                    labelClassName="lg:max-xl:sr-only"
+                  />
+                </li>
+              )}
               <li className="flex items-center justify-between gap-3 px-3 pt-3 lg:p-0">
                 <span className="text-sm text-slate-600 lg:sr-only">Theme</span>
                 <ThemeToggle />

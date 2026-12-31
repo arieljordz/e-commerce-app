@@ -42,13 +42,27 @@ export function useOnline() {
   );
 }
 
-/** True when the browser has offered installation and the app is not installed yet. */
-export function useCanInstall() {
-  return useSyncExternalStore(
-    subscribe,
-    () => Boolean(installEvent) && !installed,
-    () => false,
-  );
+/** iPhone or iPad with the store open in a browser, not from the Home Screen. */
+function isIosBrowser() {
+  const { userAgent, maxTouchPoints, standalone } = navigator;
+  // iPads call themselves Macs, but no Mac has a touch screen.
+  const ios =
+    /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+  return ios && standalone !== true;
+}
+
+function installMethod() {
+  if (installed) return null;
+  if (installEvent) return 'prompt';
+  return isIosBrowser() ? 'ios' : null;
+}
+
+/**
+ * How the store can be installed here: 'prompt' (the browser offered its own dialog), 'ios'
+ * (only by hand, through Share), or null when it can't be or already is.
+ */
+export function useInstallMethod() {
+  return useSyncExternalStore(subscribe, installMethod, () => null);
 }
 
 /** Called when a newer build is ready; `reload` switches this page to it. */

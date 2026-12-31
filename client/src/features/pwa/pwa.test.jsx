@@ -28,6 +28,44 @@ describe('offline notice', () => {
   });
 });
 
+describe('install button on iPhone and iPad', () => {
+  const setNavigator = (values) =>
+    Object.entries(values).forEach(([key, value]) =>
+      Object.defineProperty(window.navigator, key, { configurable: true, get: () => value }),
+    );
+  afterEach(() => {
+    for (const key of ['userAgent', 'maxTouchPoints', 'standalone']) delete window.navigator[key];
+  });
+
+  it.each([
+    ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'],
+    ['iPad', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15'],
+  ])('shows the steps on %s, which has no install prompt', (_device, userAgent) => {
+    setNavigator({ userAgent, maxTouchPoints: 5, standalone: false });
+    render(<InstallAppButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Install app' }));
+    expect(screen.getByRole('dialog', { name: 'Install app' })).toHaveTextContent(
+      /Add to Home Screen/,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('is hidden when opened from the Home Screen, and on a Mac', () => {
+    setNavigator({ userAgent: 'Mozilla/5.0 (iPhone)', maxTouchPoints: 5, standalone: true });
+    const { unmount } = render(<InstallAppButton />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    unmount();
+    setNavigator({
+      userAgent: 'Mozilla/5.0 (Macintosh)',
+      maxTouchPoints: 0,
+      standalone: undefined,
+    });
+    render(<InstallAppButton />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
 describe('install button', () => {
   it('shows only after the browser offers installation, and opens its dialog', async () => {
     render(<InstallAppButton />);
