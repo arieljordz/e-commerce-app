@@ -31,8 +31,15 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /backup\.spec/ },
     // The phone layout has its own buy and checkout bars; only tests tagged @mobile run here.
     { name: 'mobile', use: { ...devices['Pixel 7'] }, grep: /@mobile/ },
+    // Replaces all data, so it waits until the other tests are done.
+    {
+      name: 'backup',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: /backup\.spec/,
+      dependencies: ['desktop', 'mobile'],
+    },
   ],
 });

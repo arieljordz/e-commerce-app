@@ -11,7 +11,7 @@ export const LOCAL_UPLOAD_DIR = path.resolve(
 
 /**
  * Storage adapter: { provider, upload(buffer, { mimeType, extension }) -> { publicId, url },
- * remove(publicId) }. Swap providers by implementing the same two methods.
+ * remove(publicId), exists?({ publicId, url }) }. Swap providers by implementing the same two methods.
  */
 export function createStorage({ config }) {
   const { provider, cloudinary } = config.storage;

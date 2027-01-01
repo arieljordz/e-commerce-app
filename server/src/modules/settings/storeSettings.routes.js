@@ -34,6 +34,11 @@ export const updateSettingsSchema = z.object({
  */
 export function createPublicStoreRouter({ storeSettingsService }) {
   const router = Router();
+  // Returning to an open page asks this; the answer that counts is the X-Data-Version header.
+  router.get('/version', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ data: { ok: true } });
+  });
   router.get('/', async (_req, res) => {
     const s = storeSettingsService.toDto(await storeSettingsService.get());
     res.set('Cache-Control', 'public, max-age=60');

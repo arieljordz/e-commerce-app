@@ -70,6 +70,7 @@ export { default as ReviewsIcon } from 'lucide-react/icons/star';
 export { default as CustomersIcon } from 'lucide-react/icons/users';
 export { default as TeamIcon } from 'lucide-react/icons/shield-check';
 export { default as SettingsIcon } from 'lucide-react/icons/settings';
+export { default as BackupIcon } from 'lucide-react/icons/database-backup';
 export { default as NotificationsIcon } from 'lucide-react/icons/bell';
 // Navigation
 export { default as ViewStoreIcon } from 'lucide-react/icons/external-link';
@@ -92,6 +93,8 @@ export { default as MoveUpIcon } from 'lucide-react/icons/arrow-up';
 export { default as MoveDownIcon } from 'lucide-react/icons/arrow-down';
 export { default as RetryIcon } from 'lucide-react/icons/refresh-cw';
 export { default as PublishIcon } from 'lucide-react/icons/send';
+export { default as DownloadIcon } from 'lucide-react/icons/download';
+export { default as RestoreIcon } from 'lucide-react/icons/archive-restore';
 export { default as InviteIcon } from 'lucide-react/icons/user-plus';
 // Feedback
 export { default as SuccessIcon } from 'lucide-react/icons/circle-check';

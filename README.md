@@ -68,6 +68,8 @@ Emails are printed in the API's terminal (console email driver) instead of being
 | `npm run test:e2e` | Playwright browser tests on a temporary in-memory database, never Atlas. Run `npx playwright install chromium` once first (see `docs/TEST_STRATEGY.md`) |
 | `npm run db:sync-indexes -w server -- --dry-run` | Show index changes; without `--dry-run` creates missing indexes (production has auto-indexing off) |
 | `npm run db:sample-photos -w server -- --apply` | Replace the sample products' placeholder images with stock photos (dry run without `--apply`; see `docs/SAMPLE_PRODUCT_PHOTOS.md`) |
+| `npm run backup -w server` | Save a backup of the whole store in `server/backups/` (see [Backup and restore](#backup-and-restore)) |
+| `npm run restore -w server -- <file> <new database>` | Restore a backup into a new, empty database |
 | `npm run build` | Production build of the client into `client/dist` |
 | `npm start` | Start the API; with `NODE_ENV=production` it also serves the built client |
 
@@ -80,6 +82,25 @@ Local development uses `STORAGE_PROVIDER=cloudinary`, like production: the datab
 
 ### Indexes for new collections
 Phase 2 adds the `categories`, `products`, `productVariants` and `inventoryMovements` collections; Phase 3 adds `carts`, `wishlists` and a store-wide history index on `inventoryMovements`; Phase 4 adds `addresses`, `orders` and `storeSettings`; Phase 5 adds `payments` and `paymentEvents`; Phase 6 adds `vouchers`, `voucherUsages`, `reviews`, `notifications` and two admin indexes on `orders`. Development builds their indexes on startup. For production, run `npm run db:sync-indexes -w server -- --dry-run`, review, then run it without `--dry-run`.
+
+## Backup and restore
+
+**In the admin** (Admin → Backup):
+- **Back up:** type your password and press **Download a backup**. The file holds private data, so keep it somewhere safe.
+- **Restore:** choose the file, compare the counts, download the store as it is now (your way back), then type `RESTORE` and your password. A restore **replaces everything**; it does not merge. Shoppers can look around but cannot order meanwhile, and have to sign in again afterwards.
+
+**What is in the file:** products, categories, customers (with password hashes), addresses, orders, payments, vouchers, stock movements, reviews, carts, wishlists, notifications, settings and the audit log. **Not in it:** product photos (they stay in Cloudinary), admin accounts, sign-in sessions, password reset links and environment variables.
+
+**From the command line**, for losing the whole database:
+
+```sh
+npm run backup -w server                              # saves server/backups/ecommerce-store-<date>.jsonl.gz
+npm run restore -w server -- <file> store-recovered   # only into a new, empty database
+```
+
+This backup also holds the admin accounts. Both commands use the database server in `MONGODB_URI`; after a restore, put the new database name there and restart. Keep copies away from this computer, and keep the environment variables somewhere safe too: the store cannot run without them.
+
+Limits: the admin page takes files up to 100 MB (400 MB unzipped), and the database needs room for a second copy during a restore. Details: ADR-028 in `docs/DECISIONS.md`.
 
 ## Important payment note
 GCash and Maya are payment methods, not a universal direct API contract. Select a gateway/provider that supports the methods and merchant onboarding available to your business in the Philippines. Keep provider-specific code behind `PaymentProvider`. Use sandbox credentials first and verify webhook signatures using the provider's official documentation.

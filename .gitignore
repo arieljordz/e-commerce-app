@@ -9,6 +9,8 @@ coverage/
 .vercel/
 # Development image uploads (STORAGE_PROVIDER=local)
 server/uploads/
+# Backups made by `npm run backup -w server`: personal data and password hashes
+server/backups/
 # Passwords of sample customers created by db:seed-sample
 server/.sample-customers.txt
 # Playwright (npm run test:e2e)

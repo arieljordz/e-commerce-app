@@ -18,6 +18,8 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 
 **Writes** — unknown body fields are stripped. Admin updates that can conflict (`store-settings`, products) send the `version` they read; a stale version returns `409 VERSION_CONFLICT`.
 
+**Data version** — every answer has an `X-Data-Version` header: the time of the last restore in ms, or 0. When it moves forward, the client reloads, because everything it has loaded is out of date.
+
 **Common status codes / error codes**
 
 | HTTP | `code` | When |
@@ -39,6 +41,7 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 | 413 | `PAYLOAD_TOO_LARGE` | Body over 100 KB (image uploads have their own limit) |
 | 413 | `FILE_TOO_LARGE` | Image over 5 MB |
 | 415 | `UNSUPPORTED_IMAGE_TYPE` | File bytes are not JPEG, PNG or WebP (declared type and file name are ignored) |
+| 423 | `RESTORE_IN_PROGRESS` | A backup is being restored: every change is refused, reading goes on. Try again in a minute |
 | 429 | `RATE_LIMITED` | Rate limit hit; `Retry-After` header set. Limits: ARCHITECTURE §4 (auth), plus per customer: checkout preview 60 / 15 min, order placement 20 / 15 min, reviews 20 / hour; webhooks 300 / min per IP; every API request 1000 / 5 min per IP (health checks exempt) |
 
 ---
@@ -48,6 +51,7 @@ Base path: `/api/v1`. JSON everywhere except payment webhooks (raw body).
 |---|---|---|
 | `GET /health` | 🌐 | `200 { data: { status: "ok", database, uptimeSeconds } }`. **Implemented.** Liveness for Render; never rate-limited |
 | `GET /health/ready` | 🌐 | **Implemented (Phase 7).** `200 { data: { status: "ready", database: "connected" } }`, otherwise `503` with `status: "unavailable"`. For uptime monitors |
+| `GET /store/version` | 🌐 | `{ ok: true }`; what counts is the `X-Data-Version` header. Never cached. Open pages ask it when they come back into view |
 | `GET /store` | 🌐 | **Implemented (Phase 7).** Public store details for the storefront header, footer, page titles and policy pages: `{ storeName, contactEmail, contactPhone, currency, shippingFeeCentavos, freeShippingThresholdCentavos, codEnabled, codMaxOrderTotalCentavos, onlinePaymentEnabled }`. `onlinePaymentEnabled` is true only when the admin has turned online payment on **and** the server has a gateway configured. Cached 60 s |
 
 ## Auth — Phase 1 (implemented)
@@ -180,3 +184,13 @@ Customer accounts only (admins `403`). The API computes every price, fee and tot
 | `POST /admin/reviews/:id/moderate` | `{ status: published\|rejected, reason? (≤ 300) }`. Pending→published/rejected, rejected→published, published→rejected; else `409 INVALID_STATE_TRANSITION`. Recomputes the product rating in the same transaction; audited; the customer is notified |
 | `GET /admin/store-settings`, `PATCH /admin/store-settings` | **Implemented (Phase 4).** `{ storeName, contactEmail, contactPhone, currency, shippingFeeCentavos, freeShippingThresholdCentavos (null = off), codEnabled, codMaxOrderTotalCentavos, onlinePaymentEnabled, onlinePaymentHoldMinutes, onlinePaymentConfigured, version, updatedAt }`. `PATCH` takes `version` plus any of `storeName, contactEmail, contactPhone, shippingFeeCentavos, freeShippingThresholdCentavos, codEnabled, codMaxOrderTotalCentavos, onlinePaymentEnabled, onlinePaymentHoldMinutes (10–120)`; stale `version` → `409 VERSION_CONFLICT`; enabling online payment while the server has no gateway (`onlinePaymentConfigured: false`) → `409 PAYMENT_PROVIDER_NOT_CONFIGURED`; audited as `settings.updated` |
 | `GET /admin/audit-logs` | `?entityType&entityId&actorId&action&from&to&page&limit`, newest first. `{ id, actorId, actorEmail, action, entityType, entityId, summary, changes, createdAt }` (no IP hash or request ID) |
+
+**Backup and restore (ADR-028)**
+| Method & path | Request | Notes |
+|---|---|---|
+| `GET /admin/backup` | — | `{ maxFileBytes, restore: { state: idle\|running\|done\|failed, restoreId, phase: loading\|finishing\|swapping\|done, loaded, total, finishedAt, error, result, photos } }`. Poll it to follow a restore. `result`: `{ backupCreatedAt, counts, cancelledOrders, cancelledOrderCount, lostPayments, lostPaymentCount }`; `photos`: `{ state, missing: [{ productId, name }], missingCount, unknown }` |
+| `POST /admin/backup/download` | `{ password }` | Gzipped JSON Lines. The connection breaks off when it fails halfway. Wrong password → `400 INVALID_PASSWORD`; 5 wrong tries per 15 min, shared with restore → `429`. Audited |
+| `POST /admin/backup/check` | multipart `file` | Checks every record, changes nothing. `{ createdAt, tables: [{ name, label, now, backup }], wayBackProblem }` |
+| `POST /admin/backup/restore` | multipart `password`, `confirm` = `RESTORE`, `file`, in this order | `202 { restoreId }`; runs in the background and checks the file again first. A second restore → `423`. Audited |
+
+A refused file → `422` with a message for people: `BACKUP_EMPTY`, `NOT_A_BACKUP`, `BACKUP_DAMAGED`, `BACKUP_OTHER_APP`, `BACKUP_TOO_NEW`, `BACKUP_UNKNOWN_TABLE`, `BACKUP_DUPLICATE`, `BACKUP_BROKEN_LINK`, `BACKUP_INVALID_RECORD`, `BACKUP_ADMIN_CONFLICT`, `BACKUP_TOO_LARGE`, `BACKUP_LINE_TOO_LONG`. An upload over `maxFileBytes` → `413`. A restore that fails later reports its reason in `restore.error` (e.g. `DATABASE_FULL`, `RESTORE_FAILED`, `RESTORE_INTERRUPTED`), and the data is as before.

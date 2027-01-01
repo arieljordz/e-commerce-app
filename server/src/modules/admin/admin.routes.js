@@ -5,6 +5,7 @@ import { createAdminInventoryRouter } from '../inventory/inventory.routes.js';
 import { createAdminSettingsRouter } from '../settings/storeSettings.routes.js';
 import { createAdminOrdersRouter } from '../orders/adminOrders.routes.js';
 import { createAdminVouchersRouter } from '../vouchers/vouchers.routes.js';
+import { createAdminBackupRouter } from '../backup/backup.routes.js';
 import { createAdminReviewsRouter } from '../reviews/reviews.routes.js';
 import {
   createAdminAdminsRouter,
@@ -21,7 +22,7 @@ import {
  * /api/v1/admin — every route below requires a signed-in admin. The role is
  * read from the database on each request (see authenticate).
  */
-export function createAdminRouter({ authenticate, services }) {
+export function createAdminRouter({ authenticate, services, rateLimits }) {
   const router = Router();
   router.use(authenticate, requireRole('admin'));
   router.use('/categories', createAdminCategoriesRouter(services));
@@ -36,5 +37,6 @@ export function createAdminRouter({ authenticate, services }) {
   router.use('/customers', createAdminCustomersRouter(services));
   router.use('/admins', createAdminAdminsRouter(services));
   router.use('/audit-logs', createAuditLogsRouter(services));
+  router.use('/backup', createAdminBackupRouter({ ...services, rateLimits }));
   return router;
 }

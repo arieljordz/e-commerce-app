@@ -13,6 +13,7 @@ import { NotificationsLink } from '../features/notifications/NotificationsLink.j
 import { useUnreadCount } from '../features/notifications/queries.js';
 import { ThemeToggle } from '../features/theme/ThemeToggle.jsx';
 import {
+  BackupIcon,
   CategoriesIcon,
   CustomersIcon,
   DashboardIcon,
@@ -40,6 +41,7 @@ const links = [
   { to: '/admin/customers', label: 'Customers', icon: CustomersIcon },
   { to: '/admin/team', label: 'Team & audit log', icon: TeamIcon },
   { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
+  { to: '/admin/backup', label: 'Backup', icon: BackupIcon },
 ];
 
 const linkClass = ({ isActive }) =>

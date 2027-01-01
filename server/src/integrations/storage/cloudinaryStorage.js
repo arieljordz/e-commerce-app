@@ -62,5 +62,18 @@ export function createCloudinaryStorage({
     async remove(publicId) {
       await call('destroy', { public_id: publicId, invalidate: 'true' });
     },
+
+    /** Whether a photo is still stored: true, false, or null when that cannot be told. */
+    async exists({ url }) {
+      // Only addresses of this account: `url` comes from a file that was uploaded.
+      if (!url.startsWith(`https://res.cloudinary.com/${cloudName}/`)) return null;
+      const response = await fetchImpl(url, {
+        method: 'HEAD',
+        redirect: 'error',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (response.status === 404) return false;
+      return response.ok ? true : null;
+    },
   };
 }

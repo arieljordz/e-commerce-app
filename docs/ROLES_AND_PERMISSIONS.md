@@ -12,6 +12,7 @@
 | Manage all orders/fulfillment | No | No | Yes |
 | Manage vouchers/store settings | No | No | Yes |
 | Moderate reviews | No | No | Yes |
+| Download and restore backups | No | No | Yes, after typing the password again |
 
 ## Enforcement
 - Authenticate on protected endpoints.

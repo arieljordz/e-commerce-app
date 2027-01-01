@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import mongoose from 'mongoose';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -41,6 +42,8 @@ import { createProductReviewsRouter } from './modules/reviews/reviews.routes.js'
 import { createAdminOrdersService } from './modules/orders/adminOrders.service.js';
 import { createAdminCustomersService } from './modules/admin/adminCustomers.service.js';
 import { createDashboardService } from './modules/admin/dashboard.service.js';
+import { createBackupService } from './modules/backup/backup.service.js';
+import { createRestoreGate, createRestoreLock } from './modules/backup/restoreLock.js';
 import { createEmailService } from './integrations/email/index.js';
 import { createStorage, LOCAL_UPLOAD_DIR } from './integrations/storage/index.js';
 import { createAuthenticate } from './middleware/authenticate.js';
@@ -53,7 +56,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
 /** Wires services together. Tests can pass replacements (e.g. a capturing email service). */
-export function createServices({ config, logger, emailService, storage, paymentProvider }) {
+export function createServices({ config, logger, emailService, storage, paymentProvider, backup }) {
   const email =
     emailService ??
     createEmailService({
@@ -63,11 +66,15 @@ export function createServices({ config, logger, emailService, storage, paymentP
       smtp: config.email.smtp,
     });
   const auditLogs = createAuditLogService({ ipHashSecret: config.ipHashSecret });
-  const authService = createAuthService({ config, emailService: email, logger });
+  const restoreLock = createRestoreLock({
+    getDb: () => (mongoose.connection.readyState === 1 ? mongoose.connection.db : undefined),
+  });
+  const authService = createAuthService({ config, emailService: email, logger, restoreLock });
   const usersService = createUsersService({ auditLogs });
   const imageStorage = storage ?? createStorage({ config });
   const inventoryService = createInventoryService({ auditLogs });
   const categoriesService = createCategoriesService({ auditLogs });
+  restoreLock.onDataReplaced(categoriesService.invalidate);
   const productsService = createProductsService({ auditLogs, storage: imageStorage, logger });
   const variantsService = createVariantsService({ auditLogs, inventoryService });
   const catalogService = createCatalogService({ categoriesService });
@@ -121,6 +128,14 @@ export function createServices({ config, logger, emailService, storage, paymentP
   });
   const adminCustomersService = createAdminCustomersService({ auditLogs, authService });
   const dashboardService = createDashboardService({ inventoryService });
+  const backupService = createBackupService({
+    auditLogs,
+    ipHashSecret: config.ipHashSecret,
+    restoreLock,
+    storage: imageStorage,
+    logger,
+    ...backup,
+  });
   return {
     emailService: email,
     storage: imageStorage,
@@ -146,6 +161,8 @@ export function createServices({ config, logger, emailService, storage, paymentP
     adminOrdersService,
     adminCustomersService,
     dashboardService,
+    backupService,
+    restoreLock,
   };
 }
 
@@ -162,13 +179,21 @@ export function createApp({
   rateLimits,
   paymentProvider,
   clientDir,
+  backup,
 }) {
   const app = express();
-  const services = createServices({ config, logger, emailService, storage, paymentProvider });
+  const services = createServices({
+    config,
+    logger,
+    emailService,
+    storage,
+    paymentProvider,
+    backup,
+  });
   // The server process runs the payment expiry job with these services.
   app.locals.services = services;
   const limiters = createRateLimiters(rateLimits);
-  const authenticate = createAuthenticate(services.authService.accessTokens);
+  const authenticate = createAuthenticate(services.authService.accessTokens, services.restoreLock);
 
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -208,8 +233,11 @@ export function createApp({
         callback(null, !origin || config.clientOrigins.includes(origin));
       },
       credentials: true,
+      exposedHeaders: ['X-Data-Version'],
     }),
   );
+  // Before everything that can change data, webhooks included.
+  app.use('/api/v1', createRestoreGate(services.restoreLock));
   // Payment webhooks need the raw body (signature over the exact bytes), so they are
   // mounted before the JSON parser. No Origin check: the gateway calls them server-to-server.
   app.use(
@@ -283,7 +311,7 @@ export function createApp({
       }),
     );
   }
-  api.use('/admin', createAdminRouter({ authenticate, services }));
+  api.use('/admin', createAdminRouter({ authenticate, services, rateLimits: limiters }));
   app.use('/api/v1', api);
 
   // Development image storage (production uses Cloudinary URLs directly).

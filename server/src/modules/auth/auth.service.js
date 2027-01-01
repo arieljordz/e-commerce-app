@@ -6,6 +6,7 @@ import { createAccessTokens } from './accessToken.js';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from './password.js';
 import { hashIp, randomToken, sha256 } from '../../utils/crypto.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { restoreInProgress } from '../backup/restoreLock.js';
 import { passwordResetEmail } from '../../integrations/email/templates.js';
 
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -27,7 +28,7 @@ const resetTokenInvalid = () =>
  * Every function that signs someone in returns { user, tokens } where tokens is
  * { accessToken, refreshToken, refreshExpiresAt } for authCookies.setAuthCookies.
  */
-export function createAuthService({ config, emailService, logger }) {
+export function createAuthService({ config, emailService, logger, restoreLock }) {
   const accessTokens = createAccessTokens(config.accessTokenSecret);
 
   async function issueSession(user, context, { familyId, expiresAt } = {}) {
@@ -107,6 +108,12 @@ export function createAuthService({ config, emailService, logger }) {
       throw sessionInvalid();
     }
 
+    // During a restore only admins stay signed in; customers' accounts are being replaced.
+    if (await restoreLock?.isLocked()) {
+      const owner = await User.findById(session.userId).select('role').lean();
+      if (owner?.role !== 'admin') throw restoreInProgress();
+    }
+
     // Claim the token atomically so two concurrent refreshes can't both rotate it.
     const claimed = await Session.findOneAndUpdate(
       { _id: session._id, replacedAt: null, revokedAt: null },
@@ -183,6 +190,12 @@ export function createAuthService({ config, emailService, logger }) {
     await revokeAllForUser(user._id);
   }
 
+  /** Asks a signed-in user to confirm who they are. */
+  async function isPasswordOf(userId, password) {
+    const user = await User.findById(userId).select('+passwordHash').lean();
+    return Boolean(user) && verifyPassword(user.passwordHash, password);
+  }
+
   /** Changes the password, signs out every other session and returns fresh tokens for this one. */
   async function changePassword(userId, { currentPassword, newPassword }, context) {
     const user = await User.findById(userId).select('+passwordHash');
@@ -208,6 +221,7 @@ export function createAuthService({ config, emailService, logger }) {
     forgotPassword,
     resetPassword,
     changePassword,
+    isPasswordOf,
     // Admin deactivation signs the account out everywhere.
     revokeAllForUser,
   };

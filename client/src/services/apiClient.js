@@ -1,3 +1,4 @@
+import { mustSkipHttpCache, noteDataVersion } from './dataVersion.js';
 import { untilServerAnswers } from './serverWakeUp.js';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
@@ -27,7 +28,8 @@ const unreachableError = (status = 0) =>
     unreachable: true,
   });
 
-async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) {
+/** `as: 'blob'` returns a successful answer as a file instead of JSON. */
+async function rawRequest(path, { method = 'GET', body, signal, headers, as } = {}) {
   // FormData (file uploads) is sent as multipart; the browser sets its boundary header.
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   let response;
@@ -36,6 +38,7 @@ async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) 
       method,
       signal,
       credentials: 'include',
+      ...(mustSkipHttpCache() && { cache: 'reload' }),
       headers: {
         Accept: 'application/json',
         ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
@@ -46,6 +49,20 @@ async function rawRequest(path, { method = 'GET', body, signal, headers } = {}) 
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     throw unreachableError();
+  }
+
+  noteDataVersion(response.headers.get('X-Data-Version'));
+
+  if (as === 'blob' && response.ok) {
+    try {
+      return { data: await response.blob() };
+    } catch {
+      throw new ApiClientError({
+        status: 0,
+        code: 'DOWNLOAD_INTERRUPTED',
+        message: 'The download broke off and nothing was saved. Try again.',
+      });
+    }
   }
 
   let isJson = true;
@@ -107,7 +124,11 @@ function refreshSession() {
     .then(
       () => true,
       // Another tab rotated the token a moment ago; our cookie is already the new one.
-      (err) => err instanceof ApiClientError && err.code === 'SESSION_ROTATED',
+      (err) => {
+        // The session may still be good; it just cannot be renewed during a restore.
+        if (err?.code === 'RESTORE_IN_PROGRESS') throw err;
+        return err instanceof ApiClientError && err.code === 'SESSION_ROTATED';
+      },
     )
     .finally(() => {
       refreshInFlight = null;

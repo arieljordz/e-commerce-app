@@ -23,6 +23,7 @@ export async function storeSetup({
   priceCentavos = 25000,
   online = false,
   env = {},
+  backup = { graceMs: 0 },
 } = {}) {
   const email = capturingEmailService();
   const app = buildTestApp(
@@ -30,6 +31,7 @@ export async function storeSetup({
     {
       emailService: email,
       rateLimits: { register: { windowMs: 60_000, limit: 1000 } },
+      backup,
     },
   );
   const admin = await adminAgent(app);

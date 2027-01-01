@@ -31,8 +31,10 @@ export function createAuthController({ authService, config }) {
         res.status(204).end();
       } catch (err) {
         // A dead session's cookies are useless; clear them so the client starts clean.
-        // SESSION_ROTATED keeps them: the cookie jar already holds the newer token.
-        if (err.code !== 'SESSION_ROTATED') clearAuthCookies(res, cookieOptions);
+        // SESSION_ROTATED keeps them: the cookie jar already holds the newer token. During a
+        // restore the session may still be good.
+        if (!['SESSION_ROTATED', 'RESTORE_IN_PROGRESS'].includes(err.code))
+          clearAuthCookies(res, cookieOptions);
         throw err;
       }
     },

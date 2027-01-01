@@ -349,6 +349,15 @@ Singleton document with `_id: "store"`.
 
 No secrets are stored here.
 
+### maintenance (ADR-028)
+One document, `_id: "restore"`, written only by a restore: the lock with its heartbeat, the "ready" mark, progress and the last result. Not a Mongoose model and not in backups. No index beyond `_id`. During a restore there are also `restoretmp_<id>_<name>` collections; they replace the real ones or are removed, at the latest when the server starts.
+
+### Backups and schema changes
+An old backup must still restore after the schema changes (`server/src/modules/backup/backup.format.js`):
+- New collection: add it to `TABLES` or to `NOT_BACKED_UP`. A test fails until you do.
+- New optional field, or one with a default: nothing to do.
+- New required field, a rename or any other change that old records do not pass: raise `FORMAT_VERSION` by 1 and add a function to `UPGRADES` that turns an old record into a new one.
+
 ---
 
 ## Transaction boundaries

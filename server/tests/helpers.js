@@ -54,7 +54,7 @@ export function memoryStorage() {
 
 export function buildTestApp(
   envOverrides,
-  { emailService, rateLimits, storage, paymentProvider, clientDir } = {},
+  { emailService, rateLimits, storage, paymentProvider, clientDir, backup } = {},
 ) {
   return createApp({
     config: testConfig(envOverrides),
@@ -64,5 +64,6 @@ export function buildTestApp(
     rateLimits,
     paymentProvider,
     clientDir,
+    backup,
   });
 }

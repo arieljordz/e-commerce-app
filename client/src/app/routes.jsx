@@ -85,6 +85,10 @@ const AdminSettingsPage = adminPage(
   'AdminSettingsPage',
   () => import('../pages/admin/AdminSettingsPage.jsx'),
 );
+const AdminBackupPage = adminPage(
+  'AdminBackupPage',
+  () => import('../pages/admin/AdminBackupPage.jsx'),
+);
 
 // Guards are UX only — the API enforces every permission server-side.
 export const routes = [
@@ -236,6 +240,11 @@ export const routes = [
             path: 'settings',
             element: <AdminSettingsPage />,
             handle: { title: 'Admin · Store settings' },
+          },
+          {
+            path: 'backup',
+            element: <AdminBackupPage />,
+            handle: { title: 'Admin · Backup and restore' },
           },
           { path: '*', element: <NotFoundPage />, handle: { title: 'Page not found' } },
         ],

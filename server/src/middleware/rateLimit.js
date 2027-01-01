@@ -52,6 +52,12 @@ export function createRateLimiters(overrides = {}) {
     register: limiter(limits.register),
     passwordReset: limiter(limits.passwordReset),
     passwordChange: limiter(limits.passwordChange, { keyGenerator: perUser }),
+    // Asking for the password again (backup, restore): as many wrong tries as signing in.
+    confirmPassword: limiter(limits.login, {
+      keyGenerator: perUser,
+      skipSuccessfulRequests: true,
+      requestWasSuccessful: (_req, res) => !res.locals.wrongPassword,
+    }),
     refresh: limiter(limits.refresh),
     checkout: limiter(limits.checkout, { keyGenerator: perUser }),
     placeOrder: limiter(limits.placeOrder, { keyGenerator: perUser }),
